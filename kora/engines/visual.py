@@ -96,17 +96,37 @@ class BaseVisualEngine(ABC):
 
 
 class ComfyUIVisualEngine(BaseVisualEngine):
-    """ComfyUI visual engine — wires to ComfyUI API."""
+    """ComfyUI visual engine — wires to ComfyUI API.
+
+    Requires ComfyUI running on base_url.
+    FP8 workflows for RTX 5000 16GB (Turing sm_75).
+    """
 
     def __init__(self, base_url: str = "http://127.0.0.1:8188") -> None:
         self._base_url = base_url
 
+    def _check_health(self) -> bool:
+        """Check if ComfyUI is reachable."""
+        import httpx
+
+        try:
+            r = httpx.get(f"{self._base_url}/system_stats", timeout=5.0)
+            return r.status_code == 200
+        except (httpx.ConnectError, httpx.TimeoutException):
+            return False
+
     def generate_image(self, request: VisualRequest, output_dir: Path) -> VisualResult:
-        # TODO: Wire to ComfyUI API
+        if not self._check_health():
+            return VisualResult(
+                request_id=request.id,
+                success=False,
+                error="ComfyUI not reachable at " + self._base_url,
+            )
+        # TODO: Wire to ComfyUI /prompt API with FLUX.1 FP8 workflow
         return VisualResult(
             request_id=request.id,
             success=False,
-            error="ComfyUI not yet wired",
+            error="ComfyUI image generation not yet wired",
         )
 
     def generate_scene_images(
@@ -115,11 +135,17 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         return [self.generate_image(r, output_dir) for r in requests]
 
     def run_workflow(self, request: WorkflowRunRequest) -> WorkflowRunResult:
+        if not self._check_health():
+            return WorkflowRunResult(
+                workflow_id=request.workflow_id,
+                success=False,
+                error="ComfyUI not reachable",
+            )
         # TODO: Wire to ComfyUI workflow execution
         return WorkflowRunResult(
             workflow_id=request.workflow_id,
             success=False,
-            error="ComfyUI not yet wired",
+            error="ComfyUI workflow execution not yet wired",
         )
 
 
