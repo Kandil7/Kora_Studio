@@ -7,16 +7,11 @@ from __future__ import annotations
 
 import json
 import sys
-import io
 from pathlib import Path
 
 import click
 from rich.console import Console
 from rich.table import Table
-
-# Force UTF-8 output on Windows
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 from kora import __version__
 from kora.core.assets import AssetRegistry
@@ -38,6 +33,14 @@ console = Console()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
     """Kora Studio — local-first AI-assisted production OS for Kora Comedy."""
+    # Force UTF-8 on Windows for Arabic text support
+    if sys.platform == "win32":
+        import io
+
+        if hasattr(sys.stdout, "buffer"):
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "buffer"):
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 
 @cli.command()
