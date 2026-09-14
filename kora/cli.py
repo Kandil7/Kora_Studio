@@ -755,6 +755,57 @@ def episode_status(episode_id: str) -> None:
         console.print("  Timeline: not built")
 
 
+@episode.command("render")
+@click.argument("episode_id")
+@click.option("--output", "-o", default=None, help="Output video path")
+@click.option("--fps", default=30, help="Video FPS")
+def episode_render(episode_id: str, output: str | None, fps: int) -> None:
+    """Render episode audio to MP4 video."""
+    from pathlib import Path
+
+    from kora.engines.video import VideoAssembler, VideoConfig
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    audio_dir = output_dir / "audio"
+
+    if not audio_dir.exists():
+        console.print(f"[red]No audio found for {episode_id}[/red]")
+        sys.exit(1)
+
+    audio_files = sorted(audio_dir.glob("*.mp3"))
+    if not audio_files:
+        console.print(f"[red]No audio files found in {audio_dir}[/red]")
+        sys.exit(1)
+
+    if output is None:
+        output = str(output_dir / f"{episode_id}.mp4")
+
+    console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]\n")
+
+    config = VideoConfig(fps=fps)
+    assembler = VideoAssembler(config)
+
+    if len(audio_files) == 1:
+        result = assembler.assemble_from_audio(
+            audio_path=str(audio_files[0]),
+            output_path=output,
+        )
+    else:
+        result = assembler.assemble_timeline(
+            audio_files=[str(f) for f in audio_files],
+            output_path=output,
+        )
+
+    if result.success:
+        console.print("[bold green]Video rendered![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Duration: {result.duration_seconds:.1f}s")
+        console.print(f"  Size: {result.file_size_bytes / 1024:.1f} KB")
+    else:
+        console.print(f"[red]Render failed: {result.error}[/red]")
+        sys.exit(1)
+
+
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 
