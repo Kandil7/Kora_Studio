@@ -901,5 +901,80 @@ def validate(as_json: bool) -> None:
         console.print("[bold yellow]Some providers unhealthy.[/bold yellow]")
 
 
+# ── Install commands ──────────────────────────────────────────────────────────
+
+
+@cli.command()
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def install(as_json: bool) -> None:
+    """Check system prerequisites for Kora Studio."""
+    from kora.core.installer import check_prerequisites
+
+    result = check_prerequisites()
+
+    if as_json:
+        data = {
+            "success": result.success,
+            "checks": result.checks,
+            "errors": result.errors,
+        }
+        console.print(json.dumps(data, indent=2))
+        return
+
+    console.print("[bold]Kora Studio Installation Check[/bold]\n")
+
+    for check in result.checks:
+        status = check["status"]
+        if status == "ok":
+            icon = "[green]✓[/green]"
+        elif status == "warning":
+            icon = "[yellow]![/yellow]"
+        else:
+            icon = "[red]✗[/red]"
+
+        console.print(f"  {icon} {check['name']}: {check.get('version', 'unknown')}")
+
+    if result.errors:
+        console.print("\n[bold red]Issues found:[/bold red]")
+        for err in result.errors:
+            console.print(f"  - {err}")
+    else:
+        console.print("\n[bold green]All checks passed![/bold green]")
+
+
+@cli.command()
+@click.option("--set", "set_key", help="Set a config value (key=value)")
+@click.option("--get", "get_key", help="Get a config value")
+def config(set_key: str | None, get_key: str | None) -> None:
+    """View or modify Kora Studio configuration."""
+    from kora.core.installer import KoraConfig
+
+    cfg = KoraConfig.load()
+
+    if set_key:
+        key, _, value = set_key.partition("=")
+        if not key or not value:
+            console.print("[red]Invalid format. Use: kora config --set key=value[/red]")
+            sys.exit(1)
+
+        if hasattr(cfg, key):
+            setattr(cfg, key, value)
+            cfg.save()
+            console.print(f"[green]Set {key} = {value}[/green]")
+        else:
+            console.print(f"[red]Unknown config key: {key}[/red]")
+            sys.exit(1)
+    elif get_key:
+        if hasattr(cfg, get_key):
+            console.print(f"{get_key} = {getattr(cfg, get_key)}")
+        else:
+            console.print(f"[red]Unknown config key: {get_key}[/red]")
+            sys.exit(1)
+    else:
+        console.print("[bold]Kora Studio Configuration[/bold]\n")
+        for key, value in cfg.model_dump().items():
+            console.print(f"  {key}: {value}")
+
+
 if __name__ == "__main__":
     cli()
