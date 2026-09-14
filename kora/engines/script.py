@@ -8,6 +8,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from enum import StrEnum
 
+import httpx
 from pydantic import BaseModel, Field
 
 
@@ -97,25 +98,203 @@ class BaseScriptEngine(ABC):
 class OllamaScriptEngine(BaseScriptEngine):
     """Script engine backed by Ollama LLM."""
 
-    def __init__(self, model: str = "qwen2.5-coder:7b") -> None:
+    def __init__(self, model: str = "qwen3.5:9b") -> None:
         self._model = model
+        from kora.providers.ollama import OllamaProvider
+
+        self._provider = OllamaProvider()
+        self._provider._timeout = 120.0
 
     def generate_from_brief(
         self, brief_text: str, character_bibles: dict[str, str]
     ) -> EpisodeScript:
-        """Generate script via Ollama. Returns placeholder until Ollama is wired."""
-        # TODO: Wire to Ollama provider for actual generation
+        """Generate script via Ollama."""
+        if not self._provider.is_available():
+            return EpisodeScript(
+                episode_id="error",
+                scenes=[SceneScript(id="scene01", dialogue="[Ollama not available]")],
+            )
+
+        bibles_text = ""
+        if character_bibles:
+            for name, bible in character_bibles.items():
+                bibles_text += f"\n\n### {name}\n{bible}"
+
+        prompt = f"""You are a comedy script writer for Kora Studio.
+Generate an Arabic comedy script.
+
+## Brief
+{brief_text}
+
+## Character Bibles
+{bibles_text}
+
+## Instructions
+Generate a JSON episode script with these fields:
+- episode_id: string (use the brief topic)
+- hook: string (opening line in Arabic)
+- punchline: string (main joke in Arabic)
+- afterbeat: string (closing line in Arabic)
+- scenes: array of objects with:
+  - id: string
+  - dialogue: string (in Arabic)
+  - action: string
+  - duration_estimate: number (seconds)
+  - characters: array of strings
+
+Write in Egyptian Arabic (colloquial). Make it funny and relatable.
+Return ONLY valid JSON, no markdown."""
+
+        try:
+            resp = httpx.post(
+                f"{self._provider._base_url}/api/generate",
+                json={"model": self._model, "prompt": prompt, "stream": False},
+                timeout=120.0,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                response_text = data.get("response", "")
+                return self._parse_script(response_text, "golden-episode")
+        except Exception:
+            pass
+
         return EpisodeScript(
-            episode_id="placeholder",
-            scenes=[SceneScript(id="scene01", dialogue="[TODO: generate]")],
+            episode_id="error",
+            scenes=[SceneScript(id="scene01", dialogue="[Generation failed]")],
         )
 
     def review_script(self, script: EpisodeScript) -> ScriptReview:
-        """Review script via Ollama. Returns placeholder."""
-        # TODO: Wire to Ollama for comedy review
-        return ScriptReview(approved=False, reviewer_notes="Review not yet wired")
+        """Review script via Ollama."""
+        if not self._provider.is_available():
+            return ScriptReview(approved=False, reviewer_notes="Ollama not available")
+
+        prompt = f"""Review this Arabic comedy script for Kora Studio.
+
+## Script
+{script.full_text}
+
+## Review Criteria (1-10)
+1. Comedy: Is it funny? Cultural relevance?
+2. Relatability: Will the target audience connect?
+3. Hook: Does the opening grab attention?
+4. Pacing: Are the scenes well-timed?
+
+Return JSON:
+- comedy_score: float
+- relatability_score: float
+- hook_effectiveness: float
+- pacing_notes: string
+- approved: boolean (score >= 7.0)
+- reviewer_notes: string
+
+Return ONLY valid JSON."""
+
+        try:
+            resp = self._provider._client.post(
+                f"{self._provider._base_url}/api/generate",
+                json={"model": self._model, "prompt": prompt, "stream": False},
+                timeout=30.0,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                response_text = data.get("response", "")
+                return self._parse_review(response_text)
+        except Exception:
+            pass
+
+        return ScriptReview(approved=False, reviewer_notes="Review generation failed")
 
     def revise_script(self, script: EpisodeScript, review: ScriptReview) -> EpisodeScript:
-        """Revise script based on review. Returns placeholder."""
-        # TODO: Wire to Ollama for revision
+        """Revise script based on review feedback."""
+        if not self._provider.is_available():
+            return script
+
+        prompt = f"""Revise this Arabic comedy script based on review feedback.
+
+## Original Script
+{script.full_text}
+
+## Review Feedback
+- Comedy Score: {review.comedy_score}/10
+- Notes: {review.reviewer_notes}
+- Pacing: {review.pacing_notes}
+
+## Instructions
+Improve the script addressing the feedback. Keep it in Egyptian Arabic.
+Return ONLY the revised script as JSON (same format as original)."""
+
+        try:
+            resp = self._provider._client.post(
+                f"{self._provider._base_url}/api/generate",
+                json={"model": self._model, "prompt": prompt, "stream": False},
+                timeout=60.0,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                response_text = data.get("response", "")
+                return self._parse_script(response_text, script.episode_id)
+        except Exception:
+            pass
+
         return script
+
+    def _parse_script(self, text: str, episode_id: str) -> EpisodeScript:
+        """Parse LLM response into EpisodeScript."""
+        import json
+        import re
+
+        json_match = re.search(r"\{[\s\S]*\}", text)
+        if not json_match:
+            return EpisodeScript(
+                episode_id=episode_id,
+                scenes=[SceneScript(id="scene01", dialogue=text)],
+            )
+
+        try:
+            data = json.loads(json_match.group())
+            scenes = []
+            for s in data.get("scenes", []):
+                scenes.append(
+                    SceneScript(
+                        id=s.get("id", f"scene{len(scenes) + 1:02d}"),
+                        dialogue=s.get("dialogue", ""),
+                        action=s.get("action", ""),
+                        duration_estimate=s.get("duration_estimate", 5.0),
+                        characters=s.get("characters", []),
+                    )
+                )
+            return EpisodeScript(
+                episode_id=data.get("episode_id", episode_id),
+                hook=data.get("hook", ""),
+                punchline=data.get("punchline", ""),
+                afterbeat=data.get("afterbeat", ""),
+                scenes=scenes,
+                status=ScriptStatus.DRAFT,
+            )
+        except json.JSONDecodeError:
+            return EpisodeScript(
+                episode_id=episode_id,
+                scenes=[SceneScript(id="scene01", dialogue=text)],
+            )
+
+    def _parse_review(self, text: str) -> ScriptReview:
+        """Parse LLM review response into ScriptReview."""
+        import json
+        import re
+
+        json_match = re.search(r"\{[\s\S]*\}", text)
+        if not json_match:
+            return ScriptReview(approved=False, reviewer_notes=text)
+
+        try:
+            data = json.loads(json_match.group())
+            return ScriptReview(
+                comedy_score=data.get("comedy_score", 5.0),
+                relatability_score=data.get("relatability_score", 5.0),
+                hook_effectiveness=data.get("hook_effectiveness", 5.0),
+                pacing_notes=data.get("pacing_notes", ""),
+                approved=data.get("approved", False),
+                reviewer_notes=data.get("reviewer_notes", ""),
+            )
+        except json.JSONDecodeError:
+            return ScriptReview(approved=False, reviewer_notes=text)
