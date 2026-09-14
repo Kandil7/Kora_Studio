@@ -1,0 +1,14 @@
+# MVP Readiness Checklist v1.1
+- [ ] Hardware doctor passes
+- [ ] Runtime fingerprint captured
+- [ ] Provider health checks pass
+- [ ] Model/workflow registries exist
+- [ ] Kory Bible/assets exist
+- [ ] Golden Episode fixture exists
+- [ ] Arabic fixture exists
+- [ ] Primary workflows validated
+- [ ] Timeline works
+- [ ] QC works
+- [ ] Manifest works
+- [ ] Private publishing boundary works
+- [ ] Human approval enforced

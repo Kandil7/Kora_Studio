@@ -1,0 +1,13 @@
+# Release Checklist v1.1
+- [ ] Objective met
+- [ ] Exit criteria met
+- [ ] Tests pass
+- [ ] Golden Episode regression pass
+- [ ] Target-hardware evidence current
+- [ ] ADRs updated
+- [ ] Model/workflow registry updated
+- [ ] Docs updated
+- [ ] Known issues documented
+- [ ] Rollback documented
+- [ ] Backup completed where required
+- [ ] Release notes written

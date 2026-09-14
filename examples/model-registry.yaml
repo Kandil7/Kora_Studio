@@ -1,0 +1,8 @@
+models:
+  - id: candidate-001
+    provider: candidate
+    source: candidate
+    revision: PIN_REQUIRED
+    target_architectures: [turing]
+    benchmark_status: EXPERIMENTAL
+    license_notes: REVIEW_REQUIRED

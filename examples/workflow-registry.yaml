@@ -1,0 +1,7 @@
+workflows:
+  - id: kory-image-primary-candidate
+    capability: image
+    backend: comfyui
+    revision: "0.1"
+    benchmark_status: EXPERIMENTAL
+    target_hardware: RTX5000-TURING-16GB
