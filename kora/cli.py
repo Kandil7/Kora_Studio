@@ -806,5 +806,49 @@ def dashboard() -> None:
         console.print("  Episodes: 0")
 
 
+# ── Validate commands ─────────────────────────────────────────────────────────
+
+
+@cli.command()
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def validate(as_json: bool) -> None:
+    """Validate all providers and system readiness."""
+    from kora.core.contracts import ProviderStatus
+    from kora.core.validator import ProviderValidator
+
+    validator = ProviderValidator()
+    providers = validator.validate_all()
+
+    if as_json:
+        import json
+
+        data = [p.model_dump() for p in providers]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    console.print("[bold]Provider Validation[/bold]\n")
+
+    all_healthy = True
+    for p in providers:
+        if p.status == ProviderStatus.HEALTHY:
+            icon = "[green]HEALTHY[/green]"
+        elif p.status == ProviderStatus.DEGRADED:
+            icon = "[yellow]DEGRADED[/yellow]"
+        else:
+            icon = "[red]UNHEALTHY[/red]"
+            all_healthy = False
+
+        console.print(f"  {p.name}: {icon}")
+        console.print(f"    {p.details}")
+        if p.models:
+            console.print(f"    Models: {', '.join(p.models[:3])}")
+
+    console.print()
+    if all_healthy:
+        console.print("[bold green]All providers healthy.[/bold green]")
+    else:
+        console.print("[bold yellow]Some providers unhealthy.[/bold yellow]")
+
+
 if __name__ == "__main__":
     cli()
