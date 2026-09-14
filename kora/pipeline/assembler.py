@@ -1,0 +1,215 @@
+"""Episode assembly pipeline — wires script → TTS → timeline.
+
+Reference: docs/09-runtime-flows.md, docs/11-episode-state-machine.md
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+
+from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
+from kora.engines.timeline import (
+    ClipType,
+    Timeline,
+    TimelineClip,
+    TimelineTrack,
+    TrackType,
+)
+from kora.engines.tts import (
+    EdgeTTSEngine,
+    TTSConfig,
+    TTSProvider,
+    TTSResult,
+    TTSSegment,
+)
+
+
+class AssemblyConfig(BaseModel):
+    """Configuration for episode assembly."""
+
+    episode_id: str
+    output_dir: str = "projects/.kora/outputs"
+    tts_provider: TTSProvider = TTSProvider.EDGE_TTS
+    tts_speaker: str = "ar-EG-ShakirNeural"
+    tts_speed: float = 1.0
+    fps: int = 30
+    resolution: tuple[int, int] = (1920, 1080)
+
+
+class AssemblyResult(BaseModel):
+    """Result of episode assembly."""
+
+    episode_id: str
+    script: EpisodeScript | None = None
+    tts_result: TTSResult | None = None
+    timeline: Timeline | None = None
+    review: ScriptReview | None = None
+    success: bool = False
+    error: str = ""
+    steps_completed: list[str] = Field(default_factory=list)
+
+
+class EpisodeAssembler:
+    """Orchestrates the episode assembly pipeline.
+
+    Pipeline: brief → script → comedy review → TTS → timeline
+    """
+
+    def __init__(self, config: AssemblyConfig | None = None) -> None:
+        self._config = config or AssemblyConfig(episode_id="default")
+        self._script_engine = OllamaScriptEngine()
+        self._tts_engine = EdgeTTSEngine()
+
+    def assemble_from_brief(
+        self, brief_text: str, character_bibles: dict[str, str] | None = None
+    ) -> AssemblyResult:
+        """Run the full assembly pipeline from a brief."""
+        result = AssemblyResult(episode_id=self._config.episode_id)
+        bibles = character_bibles or {}
+
+        try:
+            # Step 1: Generate script
+            script = self._script_engine.generate_from_brief(brief_text, bibles)
+            result.script = script
+            result.steps_completed.append("script")
+
+            # Step 2: Comedy review
+            review = self._script_engine.review_script(script)
+            result.review = review
+            result.steps_completed.append("review")
+
+            # Step 3: TTS
+            tts_result = self._generate_tts(script)
+            result.tts_result = tts_result
+            result.steps_completed.append("tts")
+
+            # Step 4: Build timeline
+            timeline = self._build_timeline(script, tts_result)
+            result.timeline = timeline
+            result.steps_completed.append("timeline")
+
+            result.success = True
+
+        except Exception as e:
+            result.error = str(e)
+
+        return result
+
+    def assemble_from_script(self, script: EpisodeScript) -> AssemblyResult:
+        """Run pipeline from an existing script (skip generation)."""
+        result = AssemblyResult(episode_id=self._config.episode_id)
+
+        try:
+            result.script = script
+            result.steps_completed.append("script")
+
+            # TTS
+            tts_result = self._generate_tts(script)
+            result.tts_result = tts_result
+            result.steps_completed.append("tts")
+
+            # Timeline
+            timeline = self._build_timeline(script, tts_result)
+            result.timeline = timeline
+            result.steps_completed.append("timeline")
+
+            result.success = True
+
+        except Exception as e:
+            result.error = str(e)
+
+        return result
+
+    def _generate_tts(self, script: EpisodeScript) -> TTSResult:
+        """Generate TTS for all script scenes."""
+        output_dir = Path(self._config.output_dir) / script.episode_id / "audio"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        config = TTSConfig(
+            provider=self._config.tts_provider,
+            speaker=self._config.tts_speaker,
+            speed=self._config.tts_speed,
+        )
+
+        # Build segments from script
+        segments = []
+        for i, scene in enumerate(script.scenes):
+            if scene.dialogue:
+                segments.append(
+                    TTSSegment(
+                        id=f"scene_{i + 1:03d}",
+                        text=scene.dialogue,
+                        duration_estimate=scene.duration_estimate or 5.0,
+                    )
+                )
+
+        if not segments:
+            # Use full text if no scenes
+            full_text = script.full_text
+            if full_text:
+                segments.append(TTSSegment(id="full", text=full_text, duration_estimate=10.0))
+
+        if not segments:
+            return TTSResult(episode_id=script.episode_id)
+
+        return self._tts_engine.synthesize_batch(segments, config, output_dir)
+
+    def _build_timeline(self, script: EpisodeScript, tts: TTSResult) -> Timeline:
+        """Build a timeline from script + TTS results."""
+        fps = self._config.fps
+        w, h = self._config.resolution
+
+        # Video track: one clip per scene
+        video_clips = []
+        frame_offset = 0
+        for i, scene in enumerate(script.scenes):
+            duration_sec = scene.duration_estimate or 5.0
+            duration_frames = int(duration_sec * fps)
+            video_clips.append(
+                TimelineClip(
+                    id=f"vid_{i + 1:03d}",
+                    type=ClipType.IMAGE,
+                    start_frame=frame_offset,
+                    duration_frames=duration_frames,
+                )
+            )
+            frame_offset += duration_frames
+
+        # Audio track: one clip per TTS segment
+        audio_clips = []
+        frame_offset = 0
+        for seg in tts.segments:
+            duration_sec = seg.duration_estimate or 5.0
+            duration_frames = int(duration_sec * fps)
+            audio_clips.append(
+                TimelineClip(
+                    id=f"aud_{seg.id}",
+                    type=ClipType.TTS,
+                    source_asset_id=seg.id,
+                    source_path=seg.audio_path,
+                    start_frame=frame_offset,
+                    duration_frames=duration_frames,
+                )
+            )
+            frame_offset += duration_frames
+
+        tracks = [
+            TimelineTrack(
+                id="video_main", type=TrackType.VIDEO, name="Main video", clips=video_clips
+            ),
+            TimelineTrack(
+                id="audio_dialogue", type=TrackType.AUDIO, name="Dialogue", clips=audio_clips
+            ),
+        ]
+
+        timeline = Timeline(
+            episode_id=script.episode_id,
+            fps=fps,
+            resolution=(w, h),
+            tracks=tracks,
+        )
+        timeline.calculate_duration()
+
+        return timeline
