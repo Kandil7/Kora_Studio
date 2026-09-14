@@ -119,3 +119,39 @@ class TestBaseEngines:
             assert False, "Should have raised TypeError"
         except TypeError:
             pass
+
+
+class TestEdgeTTSEngine:
+    """EdgeTTSEngine — wired to edge-tts package."""
+
+    def test_get_speakers(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine()
+        speakers = engine.get_available_speakers()
+        assert "ar-EG-ShakirNeural" in speakers
+        assert "ar-EG-SalmaNeural" in speakers
+
+    def test_synthesize(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        with TemporaryDirectory() as tmpdir:
+            engine = EdgeTTSEngine()
+            cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+            path = engine.synthesize("مرحبا بيك", cfg, Path(tmpdir) / "test.mp3")
+            assert path.exists()
+            assert path.stat().st_size > 0
+
+    def test_synthesize_batch(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        with TemporaryDirectory() as tmpdir:
+            engine = EdgeTTSEngine()
+            cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+            segments = [
+                TTSSegment(id="s1", text="مرحبا", duration_estimate=1.0),
+                TTSSegment(id="s2", text="إزيك", duration_estimate=1.0),
+            ]
+            result = engine.synthesize_batch(segments, cfg, Path(tmpdir))
+            assert len(result.segments) == 2
+            assert all(s.audio_path is not None for s in result.segments)

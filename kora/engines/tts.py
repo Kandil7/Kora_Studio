@@ -102,21 +102,55 @@ class BaseSTTEngine(ABC):
 class EdgeTTSEngine(BaseTTSEngine):
     """Edge TTS engine — free, no API key required.
 
-    Good for development and testing. OQ-002 will determine
-    production Egyptian Arabic TTS provider.
+    Uses Microsoft Azure Neural TTS via edge-tts package.
+    Egyptian Arabic voices: ar-EG-SalmaNeural, ar-EG-ShakirNeural.
     """
 
     def synthesize(self, text: str, config: TTSConfig, output_path: Path) -> Path:
-        # TODO: Wire to edge-tts package
-        raise NotImplementedError("Edge TTS not yet wired — install edge-tts")
+        import asyncio
+
+        import edge_tts
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        voice = config.speaker or "ar-EG-ShakirNeural"
+
+        async def _generate() -> None:
+            communicate = edge_tts.Communicate(text, voice)
+            await communicate.save(str(output_path))
+
+        asyncio.run(_generate())
+        return output_path
 
     def synthesize_batch(
         self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
     ) -> TTSResult:
-        raise NotImplementedError("Edge TTS not yet wired")
+        import asyncio
+
+        import edge_tts
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        voice = config.speaker or "ar-EG-ShakirNeural"
+        results: list[TTSSegment] = []
+
+        async def _generate_all() -> None:
+            for seg in segments:
+                path = output_dir / f"{seg.id}.mp3"
+                communicate = edge_tts.Communicate(seg.text, voice)
+                await communicate.save(str(path))
+                results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+
+        asyncio.run(_generate_all())
+
+        return TTSResult(
+            episode_id="batch",
+            segments=results,
+            total_duration=sum(s.duration_estimate for s in segments),
+            output_dir=str(output_dir),
+            provider=config.provider,
+        )
 
     def get_available_speakers(self) -> list[str]:
-        return ["ar-EG-SalmaNeural", "ar-EG-AhmedNeural"]
+        return ["ar-EG-ShakirNeural", "ar-EG-SalmaNeural"]
 
 
 class PlaceholderTTSEngine(BaseTTSEngine):

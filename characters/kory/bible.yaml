@@ -36,11 +36,13 @@ visual:
   negative_prompt: "realistic, photographic, scary, violent"
 
 voice:
-  provider: "tbd"
-  model: "tbd"
-  speaker: "kory_main"
+  provider: "edge-tts"
+  model: "ar-EG-ShakirNeural"
+  speaker: "ar-EG-ShakirNeural"
   pitch: "medium-high"
   speed: "fast"
+  production_provider: "voicetut-tts"
+  production_speaker: "Omar"
 
 notes: >
   Kory is the primary IP character and the moat of Kora Comedy.
