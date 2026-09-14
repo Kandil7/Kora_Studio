@@ -7,13 +7,20 @@ from __future__ import annotations
 
 import json
 import sys
+import io
 from pathlib import Path
 
 import click
 from rich.console import Console
 from rich.table import Table
 
+# Force UTF-8 output on Windows
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+
 from kora import __version__
+from kora.core.assets import AssetRegistry
+from kora.core.bible import load_bible
 from kora.core.hardware import detect_system_info
 from kora.core.model_registry import (
     BenchmarkStatus,
@@ -370,6 +377,132 @@ def workflow_status(workflow_id: str) -> None:
     console.print(f"  Known issues: {', '.join(w.known_issues) or '—'}")
     console.print(f"  License:      {w.license_notes or '—'}")
     console.print(f"  Validated:    {w.validated_at}" if w.validated_at else "  Validated:    —")
+
+
+# ── Character bible commands ─────────────────────────────────────────────────
+
+
+@cli.group()
+def kory() -> None:
+    """Character bible management."""
+    pass
+
+
+@kory.command("show")
+@click.option("--path", "-p", "bible_path", default="characters/kory/bible.yaml")
+def kory_show(bible_path: str) -> None:
+    """Display the character bible."""
+    path = Path(bible_path)
+    if not path.exists():
+        console.print(f"[red]Bible not found: {path}[/red]")
+        sys.exit(1)
+
+    bible = load_bible(path)
+    console.print(f"[bold]{bible.name}[/bold] ({bible.name_arabic or '—'})")
+    console.print(f"  Tagline:  {bible.tagline or '—'}")
+    console.print(f"  Version:  {bible.bible_version}")
+    console.print("\n  [bold]Personality:[/bold]")
+    console.print(f"  {bible.personality.strip()[:200]}")
+    console.print("\n  [bold]Catchphrases:[/bold]")
+    for c in bible.catchphrases:
+        console.print(f"    - {c}")
+    console.print("\n  [bold]Visual:[/bold]")
+    console.print(f"    Style: {bible.visual.art_style}")
+    console.print(f"    Colors: {', '.join(bible.visual.color_palette)}")
+    console.print(f"    Features: {bible.visual.facial_features[:100]}")
+    console.print("\n  [bold]Voice:[/bold]")
+    console.print(f"    Provider: {bible.voice.provider}")
+    console.print(f"    Speaker: {bible.voice.speaker}")
+    console.print(f"    Speed: {bible.voice.speed}")
+
+
+@kory.command("validate")
+@click.option("--path", "-p", "bible_path", default="characters/kory/bible.yaml")
+def kory_validate(bible_path: str) -> None:
+    """Validate a character bible."""
+    path = Path(bible_path)
+    if not path.exists():
+        console.print(f"[red]Bible not found: {path}[/red]")
+        sys.exit(1)
+
+    try:
+        bible = load_bible(path)
+        # Validation passed if model_validate succeeds
+        issues = []
+        if not bible.personality:
+            issues.append("Missing personality description")
+        if not bible.visual.art_style:
+            issues.append("Missing visual art style")
+        if bible.voice.provider == "tbd":
+            issues.append("Voice provider not set (TBD)")
+        if bible.visual.reference_images:
+            for ref in bible.visual.reference_images:
+                if not Path(ref).exists():
+                    issues.append(f"Reference image not found: {ref}")
+
+        if issues:
+            console.print("[yellow]Validation warnings:[/yellow]")
+            for issue in issues:
+                console.print(f"  - {issue}")
+        else:
+            console.print("[green]Bible is valid.[/green]")
+    except Exception as e:
+        console.print(f"[red]Validation failed: {e}[/red]")
+        sys.exit(1)
+
+
+# ── Asset commands ────────────────────────────────────────────────────────────
+
+
+@cli.group()
+def asset() -> None:
+    """Asset registry management."""
+    pass
+
+
+@asset.command("list")
+@click.option("--type", "-t", "asset_type", default=None)
+@click.option("--episode", "-e", default=None)
+@click.option("--json", "as_json", is_flag=True)
+def asset_list(asset_type: str | None, episode: str | None, as_json: bool) -> None:
+    """List tracked assets."""
+    # For now, use in-memory registry (v0.2 will add SQLite persistence)
+    registry = AssetRegistry()
+
+    if as_json:
+        data = [a.model_dump(mode="json") for a in registry.list_all()]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    assets = registry.list_all()
+    if asset_type:
+        assets = [a for a in assets if a.type == asset_type]
+    if episode:
+        assets = [a for a in assets if a.episode_id == episode]
+
+    if not assets:
+        console.print("[dim]No assets registered.[/dim]")
+        return
+
+    table = Table(title="Asset Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Type")
+    table.add_column("Episode")
+    table.add_column("Character")
+    table.add_column("Status")
+    table.add_column("Path")
+
+    for a in assets:
+        table.add_row(
+            a.id,
+            a.type.value,
+            a.episode_id or "—",
+            a.character_id or "—",
+            a.status.value,
+            a.path,
+        )
+
+    console.print(table)
 
 
 if __name__ == "__main__":
