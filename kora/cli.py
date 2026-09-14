@@ -15,7 +15,14 @@ from rich.table import Table
 
 from kora import __version__
 from kora.core.hardware import detect_system_info
+from kora.core.model_registry import (
+    BenchmarkStatus,
+    load_model_registry,
+)
 from kora.core.providers import check_comfyui, check_ollama
+from kora.core.workflow_registry import (
+    load_workflow_registry,
+)
 
 console = Console()
 
@@ -216,6 +223,153 @@ def _save_report(checks: list[dict[str, object]]) -> None:
 def version() -> None:
     """Show Kora Studio version."""
     console.print(f"kora {__version__}")
+
+
+# ── Model registry commands ──────────────────────────────────────────────────
+
+
+@cli.group()
+def model() -> None:
+    """Model registry management."""
+    pass
+
+
+@model.command("list")
+@click.option("--status", "-s", type=click.Choice([s.value for s in BenchmarkStatus]), default=None)
+@click.option("--json", "as_json", is_flag=True)
+def model_list(status: str | None, as_json: bool) -> None:
+    """List registered models."""
+    registry = load_model_registry(Path("configs/model-registry.yaml"))
+
+    if status:
+        bs = BenchmarkStatus(status)
+        models = registry.list_by_status(bs)
+    else:
+        models = registry.models
+
+    if as_json:
+        data = [m.model_dump(mode="json", exclude_none=True) for m in models]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    if not models:
+        console.print("[dim]No models registered.[/dim]")
+        return
+
+    table = Table(title="Model Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Provider")
+    table.add_column("Status", style="green")
+    table.add_column("Architectures")
+    table.add_column("VRAM (MB)")
+    table.add_column("Quality")
+
+    for m in models:
+        archs = ", ".join(m.target_architectures) if m.target_architectures else "—"
+        vram = str(m.peak_vram_mb) if m.peak_vram_mb else "—"
+        quality = f"{m.quality_score:.1f}" if m.quality_score else "—"
+        table.add_row(m.id, m.provider, m.benchmark_status.value, archs, vram, quality)
+
+    console.print(table)
+
+
+@model.command("status")
+@click.argument("model_id")
+def model_status(model_id: str) -> None:
+    """Show detailed status for a specific model."""
+    registry = load_model_registry(Path("configs/model-registry.yaml"))
+    m = registry.get(model_id)
+
+    if not m:
+        console.print(f"[red]Model '{model_id}' not found.[/red]")
+        sys.exit(1)
+
+    console.print(f"[bold]{m.id}[/bold]")
+    console.print(f"  Provider:     {m.provider}")
+    console.print(f"  Source:       {m.source}")
+    console.print(f"  Revision:     {m.revision or '—'}")
+    console.print(f"  Status:       {m.benchmark_status.value}")
+    console.print(f"  Architectures: {', '.join(m.target_architectures) or '—'}")
+    console.print(f"  VRAM class:   {m.expected_vram_class or '—'}")
+    console.print(f"  Peak VRAM:    {m.peak_vram_mb} MB" if m.peak_vram_mb else "  Peak VRAM:    —")
+    console.print(f"  Quality:      {m.quality_score}" if m.quality_score else "  Quality:      —")
+    console.print(f"  License:      {m.license_notes or '—'}")
+    console.print(f"  Validated:    {m.validated_at}" if m.validated_at else "  Validated:    —")
+
+
+# ── Workflow registry commands ───────────────────────────────────────────────
+
+
+@cli.group()
+def workflow() -> None:
+    """Workflow registry management."""
+    pass
+
+
+@workflow.command("list")
+@click.option("--capability", "-c", default=None)
+@click.option("--json", "as_json", is_flag=True)
+def workflow_list(capability: str | None, as_json: bool) -> None:
+    """List registered workflows."""
+    registry = load_workflow_registry(Path("configs/workflow-registry.yaml"))
+
+    if capability:
+        workflows = registry.list_by_capability(capability)
+    else:
+        workflows = registry.workflows
+
+    if as_json:
+        data = [w.model_dump(mode="json", exclude_none=True) for w in workflows]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    if not workflows:
+        console.print("[dim]No workflows registered.[/dim]")
+        return
+
+    table = Table(title="Workflow Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Capability")
+    table.add_column("Backend")
+    table.add_column("Revision")
+    table.add_column("Status", style="green")
+    table.add_column("Hardware")
+
+    for w in workflows:
+        table.add_row(
+            w.id,
+            w.capability,
+            w.backend,
+            w.revision,
+            w.benchmark_status.value,
+            w.target_hardware,
+        )
+
+    console.print(table)
+
+
+@workflow.command("status")
+@click.argument("workflow_id")
+def workflow_status(workflow_id: str) -> None:
+    """Show detailed status for a specific workflow."""
+    registry = load_workflow_registry(Path("configs/workflow-registry.yaml"))
+    w = registry.get(workflow_id)
+
+    if not w:
+        console.print(f"[red]Workflow '{workflow_id}' not found.[/red]")
+        sys.exit(1)
+
+    console.print(f"[bold]{w.id}[/bold]")
+    console.print(f"  Capability:   {w.capability}")
+    console.print(f"  Backend:      {w.backend}")
+    console.print(f"  Revision:     {w.revision}")
+    console.print(f"  Status:       {w.benchmark_status.value}")
+    console.print(f"  Hardware:     {w.target_hardware}")
+    console.print(f"  Models:       {', '.join(w.model_refs) or '—'}")
+    console.print(f"  VRAM class:   {w.expected_vram_class or '—'}")
+    console.print(f"  Known issues: {', '.join(w.known_issues) or '—'}")
+    console.print(f"  License:      {w.license_notes or '—'}")
+    console.print(f"  Validated:    {w.validated_at}" if w.validated_at else "  Validated:    —")
 
 
 if __name__ == "__main__":
