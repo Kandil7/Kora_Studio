@@ -755,5 +755,56 @@ def episode_status(episode_id: str) -> None:
         console.print("  Timeline: not built")
 
 
+# ── Dashboard commands ────────────────────────────────────────────────────────
+
+
+@cli.command()
+def dashboard() -> None:
+    """Show system dashboard — overview of all components."""
+    from kora.core.hardware import detect_system_info
+    from kora.core.providers import check_comfyui, check_ollama
+
+    console.print("[bold]Kora Studio Dashboard[/bold]\n")
+
+    # System
+    info = detect_system_info()
+    console.print("[bold]System:[/bold]")
+    console.print(f"  GPU: {info.gpu.name} ({info.gpu.vram_total_gb:.1f} GB)")
+    console.print(f"  RAM: {info.total_ram_gb:.1f} GB")
+    console.print(f"  Disk: {info.disk_free_gb:.1f} GB free")
+
+    # Providers
+    console.print("\n[bold]Providers:[/bold]")
+    ollama = check_ollama()
+    if ollama.available:
+        console.print(f"  Ollama: [green]UP[/green] ({len(ollama.models)} models)")
+    else:
+        console.print("  Ollama: [red]DOWN[/red]")
+
+    comfy = check_comfyui()
+    if comfy.available:
+        console.print("  ComfyUI: [green]UP[/green]")
+    else:
+        console.print("  ComfyUI: [red]DOWN[/red]")
+
+    # Engines
+    console.print("\n[bold]Engines:[/bold]")
+    console.print("  Script: OllamaScriptEngine (placeholder)")
+    console.print("  TTS: EdgeTTSEngine (wired)")
+    console.print("  Visual: ComfyUIVisualEngine (stub)")
+    console.print("  QC: QCEngine (14 rules)")
+
+    # Stats
+    console.print("\n[bold]Stats:[/bold]")
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs")
+    if output_dir.exists():
+        episodes = [d.name for d in output_dir.iterdir() if d.is_dir()]
+        console.print(f"  Episodes: {len(episodes)}")
+    else:
+        console.print("  Episodes: 0")
+
+
 if __name__ == "__main__":
     cli()
