@@ -54,19 +54,27 @@ class OllamaProvider(BaseProvider):
     def list_models(self) -> list[str]:
         return self.health_check().models
 
-    def test_inference(
-        self, model: str, prompt: str = "Say hello in one word."
-    ) -> tuple[bool, str]:
-        """Test a specific model with a simple prompt. Returns (success, response_text)."""
+    def generate(self, model: str, prompt: str, timeout: float = 120.0) -> tuple[bool, str]:
+        """Generate text using a model. Returns (success, response_text)."""
         try:
             resp = httpx.post(
                 f"{self._base_url}/api/generate",
                 json={"model": model, "prompt": prompt, "stream": False},
-                timeout=30.0,
+                timeout=timeout,
             )
             if resp.status_code == 200:
                 data = resp.json()
                 return True, data.get("response", "")
             return False, f"HTTP {resp.status_code}"
+        except httpx.TimeoutException:
+            return False, "Request timed out"
+        except httpx.ConnectError:
+            return False, "Connection refused"
         except Exception as e:
             return False, str(e)
+
+    def test_inference(
+        self, model: str, prompt: str = "Say hello in one word."
+    ) -> tuple[bool, str]:
+        """Test a specific model with a simple prompt. Returns (success, response_text)."""
+        return self.generate(model, prompt, timeout=30.0)

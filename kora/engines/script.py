@@ -8,7 +8,6 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from enum import StrEnum
 
-import httpx
 from pydantic import BaseModel, Field
 
 
@@ -103,16 +102,23 @@ class OllamaScriptEngine(BaseScriptEngine):
         from kora.providers.ollama import OllamaProvider
 
         self._provider = OllamaProvider()
-        self._provider._timeout = 120.0
+        self._engine_name = "script"
 
     def generate_from_brief(
         self, brief_text: str, character_bibles: dict[str, str]
     ) -> EpisodeScript:
         """Generate script via Ollama."""
+        from kora.core.errors import ErrorCode, KoraError, classify_exception
+
         if not self._provider.is_available():
             return EpisodeScript(
                 episode_id="error",
                 scenes=[SceneScript(id="scene01", dialogue="[Ollama not available]")],
+                review_notes=KoraError(
+                    code=ErrorCode.PROVIDER_UNAVAILABLE,
+                    message="Ollama not available",
+                    engine=self._engine_name,
+                ).message,
             )
 
         bibles_text = ""
@@ -146,25 +152,32 @@ Write in Egyptian Arabic (colloquial). Make it funny and relatable.
 Return ONLY valid JSON, no markdown."""
 
         try:
-            resp = httpx.post(
-                f"{self._provider._base_url}/api/generate",
-                json={"model": self._model, "prompt": prompt, "stream": False},
+            success, response_text = self._provider.generate(
+                model=self._model,
+                prompt=prompt,
                 timeout=120.0,
             )
-            if resp.status_code == 200:
-                data = resp.json()
-                response_text = data.get("response", "")
+            if success:
                 return self._parse_script(response_text, "golden-episode")
-        except Exception:
-            pass
-
-        return EpisodeScript(
-            episode_id="error",
-            scenes=[SceneScript(id="scene01", dialogue="[Generation failed]")],
-        )
+            else:
+                return EpisodeScript(
+                    episode_id="error",
+                    scenes=[
+                        SceneScript(id="scene01", dialogue=f"[Generation failed: {response_text}]")
+                    ],
+                )
+        except Exception as e:
+            error = classify_exception(e, self._engine_name)
+            return EpisodeScript(
+                episode_id="error",
+                scenes=[SceneScript(id="scene01", dialogue=f"[{error.code.value}]")],
+                review_notes=error.message,
+            )
 
     def review_script(self, script: EpisodeScript) -> ScriptReview:
         """Review script via Ollama."""
+        from kora.core.errors import classify_exception
+
         if not self._provider.is_available():
             return ScriptReview(approved=False, reviewer_notes="Ollama not available")
 
@@ -190,22 +203,22 @@ Return JSON:
 Return ONLY valid JSON."""
 
         try:
-            resp = self._provider._client.post(
-                f"{self._provider._base_url}/api/generate",
-                json={"model": self._model, "prompt": prompt, "stream": False},
+            success, response_text = self._provider.generate(
+                model=self._model,
+                prompt=prompt,
                 timeout=30.0,
             )
-            if resp.status_code == 200:
-                data = resp.json()
-                response_text = data.get("response", "")
+            if success:
                 return self._parse_review(response_text)
-        except Exception:
-            pass
+        except Exception as e:
+            error = classify_exception(e, self._engine_name)
+            return ScriptReview(approved=False, reviewer_notes=error.message)
 
         return ScriptReview(approved=False, reviewer_notes="Review generation failed")
 
     def revise_script(self, script: EpisodeScript, review: ScriptReview) -> EpisodeScript:
         """Revise script based on review feedback."""
+
         if not self._provider.is_available():
             return script
 
@@ -224,14 +237,12 @@ Improve the script addressing the feedback. Keep it in Egyptian Arabic.
 Return ONLY the revised script as JSON (same format as original)."""
 
         try:
-            resp = self._provider._client.post(
-                f"{self._provider._base_url}/api/generate",
-                json={"model": self._model, "prompt": prompt, "stream": False},
+            success, response_text = self._provider.generate(
+                model=self._model,
+                prompt=prompt,
                 timeout=60.0,
             )
-            if resp.status_code == 200:
-                data = resp.json()
-                response_text = data.get("response", "")
+            if success:
                 return self._parse_script(response_text, script.episode_id)
         except Exception:
             pass

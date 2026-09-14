@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from kora.core.state_machine import EpisodeState, InvalidTransitionError, validate_transition
 from kora.engines.qc import QCEngine, QCReport
 from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
 from kora.engines.timeline import (
@@ -37,6 +38,7 @@ class AssemblyConfig(BaseModel):
     tts_speed: float = 1.0
     fps: int = 30
     resolution: tuple[int, int] = (1920, 1080)
+    min_comedy_score: float = 7.0
 
 
 class AssemblyResult(BaseModel):
@@ -51,12 +53,14 @@ class AssemblyResult(BaseModel):
     success: bool = False
     error: str = ""
     steps_completed: list[str] = Field(default_factory=list)
+    state: EpisodeState = EpisodeState.DRAFT
 
 
 class EpisodeAssembler:
     """Orchestrates the episode assembly pipeline.
 
     Pipeline: brief → script → comedy review → TTS → timeline
+    Enforces state machine transitions and comedy gate.
     """
 
     def __init__(self, config: AssemblyConfig | None = None) -> None:
@@ -64,6 +68,15 @@ class EpisodeAssembler:
         self._script_engine = OllamaScriptEngine()
         self._tts_engine = EdgeTTSEngine()
         self._qc_engine = QCEngine()
+        self._state = EpisodeState.DRAFT
+
+    def _transition(self, target: EpisodeState) -> None:
+        """Enforce state machine transition."""
+        try:
+            validate_transition(self._state, target)
+            self._state = target
+        except InvalidTransitionError as e:
+            raise RuntimeError(f"Pipeline state error: {e}") from e
 
     def assemble_from_brief(
         self, brief_text: str, character_bibles: dict[str, str] | None = None
@@ -74,34 +87,56 @@ class EpisodeAssembler:
 
         try:
             # Step 1: Generate script
+            self._transition(EpisodeState.SCRIPTING)
             script = self._script_engine.generate_from_brief(brief_text, bibles)
             result.script = script
             result.steps_completed.append("script")
 
-            # Step 2: Comedy review
+            # Step 2: Comedy review (GATE)
+            self._transition(EpisodeState.SCRIPTING)
             review = self._script_engine.review_script(script)
             result.review = review
             result.steps_completed.append("review")
 
+            # Comedy gate: reject if score too low
+            if review.comedy_score < self._config.min_comedy_score:
+                min_score = self._config.min_comedy_score
+                result.error = f"Comedy gate rejected: {review.comedy_score} < {min_score}"
+                self._transition(EpisodeState.FAILED)
+                result.state = self._state
+                return result
+
+            self._transition(EpisodeState.SCRIPT_APPROVED)
+
             # Step 3: TTS
+            self._transition(EpisodeState.AUDIO_READY)
             tts_result = self._generate_tts(script)
             result.tts_result = tts_result
             result.steps_completed.append("tts")
 
             # Step 4: Build timeline
+            self._transition(EpisodeState.VISUALS_READY)
             timeline = self._build_timeline(script, tts_result)
             result.timeline = timeline
             result.steps_completed.append("timeline")
 
             # Step 5: QC
+            self._transition(EpisodeState.RENDERING)
             qc_report = self._run_qc(timeline)
             result.qc_report = qc_report
             result.steps_completed.append("qc")
 
+            self._transition(EpisodeState.READY_TO_PUBLISH)
             result.success = True
+            result.state = self._state
 
         except Exception as e:
             result.error = str(e)
+            try:
+                self._transition(EpisodeState.FAILED)
+            except RuntimeError:
+                self._state = EpisodeState.FAILED
+            result.state = self._state
 
         return result
 
