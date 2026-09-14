@@ -1,0 +1,71 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CheckpointLoaderSimple",
+      "pos": [100, 100],
+      "size": [315, 98],
+      "properties": {},
+      "widgets_values": ["flux1-dev-fp8.safetensors"]
+    },
+    {
+      "id": 2,
+      "type": "CLIPTextEncode",
+      "pos": [500, 100],
+      "size": [400, 200],
+      "properties": {},
+      "widgets_values": ["Arabic kitchen scene, warm lighting, cooking ingredients, high quality, detailed"]
+    },
+    {
+      "id": 3,
+      "type": "CLIPTextEncode",
+      "pos": [500, 350],
+      "size": [400, 200],
+      "properties": {},
+      "widgets_values": ["blurry, low quality, distorted, ugly, text, watermark"]
+    },
+    {
+      "id": 4,
+      "type": "EmptyLatentImage",
+      "pos": [100, 300],
+      "size": [315, 106],
+      "properties": {},
+      "widgets_values": [1920, 1080, 1]
+    },
+    {
+      "id": 5,
+      "type": "KSampler",
+      "pos": [1000, 100],
+      "size": [315, 262],
+      "properties": {},
+      "widgets_values": [42, "randomize", 25, 7.5, "euler", "normal", 1]
+    },
+    {
+      "id": 6,
+      "type": "VAEDecode",
+      "pos": [1400, 100],
+      "size": [210, 46],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [1400, 200],
+      "size": [315, 270],
+      "properties": {},
+      "widgets_values": ["scene_kitchen"]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 5, 0, "MODEL"],
+    [2, 2, 0, 5, 1, "CONDITIONING"],
+    [3, 3, 0, 5, 2, "CONDITIONING"],
+    [4, 4, 0, 5, 3, "LATENT"],
+    [5, 5, 0, 6, 0, "LATENT"],
+    [6, 1, 1, 6, 1, "VAE"],
+    [7, 6, 0, 7, 0, "IMAGE"]
+  ]
+}

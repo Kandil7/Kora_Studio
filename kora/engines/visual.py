@@ -116,18 +116,56 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             return False
 
     def generate_image(self, request: VisualRequest, output_dir: Path) -> VisualResult:
+        import time
+
+        import httpx
+
         if not self._check_health():
             return VisualResult(
                 request_id=request.id,
                 success=False,
                 error="ComfyUI not reachable at " + self._base_url,
             )
-        # TODO: Wire to ComfyUI /prompt API with FLUX.1 FP8 workflow
-        return VisualResult(
-            request_id=request.id,
-            success=False,
-            error="ComfyUI image generation not yet wired",
-        )
+
+        workflow = self._build_image_workflow(request)
+
+        try:
+            start = time.time()
+            r = httpx.post(
+                f"{self._base_url}/prompt",
+                json={"prompt": workflow},
+                timeout=120.0,
+            )
+
+            if r.status_code == 200:
+                data = r.json()
+                prompt_id = data.get("prompt_id")
+
+                if prompt_id:
+                    result = self._wait_for_completion(prompt_id, timeout=120.0)
+                    if result:
+                        output_path = output_dir / f"{request.id}.png"
+                        output_dir.mkdir(parents=True, exist_ok=True)
+                        self._download_image(result, output_path)
+                        return VisualResult(
+                            request_id=request.id,
+                            output_path=str(output_path),
+                            seed_used=workflow.get("seed", 0),
+                            generation_time=time.time() - start,
+                            success=True,
+                        )
+
+            return VisualResult(
+                request_id=request.id,
+                success=False,
+                error=f"ComfyUI API error: {r.status_code}",
+            )
+        except Exception as e:
+            return VisualResult(
+                request_id=request.id,
+                success=False,
+                error=str(e),
+            )
 
     def generate_scene_images(
         self, requests: list[VisualRequest], output_dir: Path
@@ -135,18 +173,154 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         return [self.generate_image(r, output_dir) for r in requests]
 
     def run_workflow(self, request: WorkflowRunRequest) -> WorkflowRunResult:
+        import time
+
+        import httpx
+
         if not self._check_health():
             return WorkflowRunResult(
                 workflow_id=request.workflow_id,
                 success=False,
                 error="ComfyUI not reachable",
             )
-        # TODO: Wire to ComfyUI workflow execution
-        return WorkflowRunResult(
-            workflow_id=request.workflow_id,
-            success=False,
-            error="ComfyUI workflow execution not yet wired",
-        )
+
+        try:
+            workflow = self._load_workflow(request.workflow_id)
+            if request.parameters:
+                workflow.update(request.parameters)
+
+            start = time.time()
+            r = httpx.post(
+                f"{self._base_url}/prompt",
+                json={"prompt": workflow},
+                timeout=120.0,
+            )
+
+            if r.status_code == 200:
+                data = r.json()
+                prompt_id = data.get("prompt_id")
+
+                if prompt_id:
+                    result = self._wait_for_completion(prompt_id, timeout=120.0)
+                    if result:
+                        output_dir = Path(request.output_dir)
+                        output_dir.mkdir(parents=True, exist_ok=True)
+                        output_files = []
+                        for img_info in result.get("images", []):
+                            filename = img_info.get("filename", "output.png")
+                            output_path = output_dir / filename
+                            self._download_image(img_info, output_path)
+                            output_files.append(str(output_path))
+
+                        return WorkflowRunResult(
+                            workflow_id=request.workflow_id,
+                            output_files=output_files,
+                            execution_time=time.time() - start,
+                            success=True,
+                        )
+
+            return WorkflowRunResult(
+                workflow_id=request.workflow_id,
+                success=False,
+                error=f"ComfyUI API error: {r.status_code}",
+            )
+        except Exception as e:
+            return WorkflowRunResult(
+                workflow_id=request.workflow_id,
+                success=False,
+                error=str(e),
+            )
+
+    def _build_image_workflow(self, request: VisualRequest) -> dict:
+        """Build ComfyUI workflow for image generation."""
+        import random
+
+        seed = request.seed if request.seed is not None else random.randint(0, 2**32)
+        return {
+            "1": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {"ckpt_name": "flux1-dev-fp8.safetensors"},
+            },
+            "2": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"text": request.prompt},
+            },
+            "3": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"text": request.negative_prompt or "blurry, low quality"},
+            },
+            "4": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {"width": request.width, "height": request.height, "batch_size": 1},
+            },
+            "5": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "seed": seed,
+                    "steps": request.steps,
+                    "cfg": request.cfg_scale,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
+                    "denoise": 1,
+                },
+            },
+            "6": {"class_type": "VAEDecode", "inputs": {}},
+            "7": {
+                "class_type": "SaveImage",
+                "inputs": {"filename_prefix": request.id},
+            },
+        }
+
+    def _wait_for_completion(self, prompt_id: str, timeout: float = 120.0) -> dict | None:
+        """Wait for ComfyUI workflow completion."""
+        import time
+
+        import httpx
+
+        start = time.time()
+        while time.time() - start < timeout:
+            try:
+                r = httpx.get(f"{self._base_url}/history/{prompt_id}", timeout=5.0)
+                if r.status_code == 200:
+                    data = r.json()
+                    if prompt_id in data:
+                        outputs = data[prompt_id].get("outputs", {})
+                        for node_id, node_output in outputs.items():
+                            if "images" in node_output:
+                                return node_output
+            except Exception:
+                pass
+            time.sleep(1.0)
+        return None
+
+    def _download_image(self, image_info: dict, output_path: Path) -> bool:
+        """Download image from ComfyUI."""
+        import httpx
+
+        filename = image_info.get("filename", "")
+        subfolder = image_info.get("subfolder", "")
+        img_type = image_info.get("type", "output")
+
+        params = {"filename": filename, "subfolder": subfolder, "type": img_type}
+        try:
+            r = httpx.get(f"{self._base_url}/view", params=params, timeout=30.0)
+            if r.status_code == 200:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_bytes(r.content)
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _load_workflow(self, workflow_id: str) -> dict:
+        """Load workflow from file."""
+        import json
+
+        workflow_path = Path(f"examples/workflows/{workflow_id}.json")
+        if workflow_path.exists():
+            with open(workflow_path) as f:
+                return json.load(f)
+        return {}
 
 
 class PlaceholderVisualEngine(BaseVisualEngine):

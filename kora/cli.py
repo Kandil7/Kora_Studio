@@ -976,5 +976,84 @@ def config(set_key: str | None, get_key: str | None) -> None:
             console.print(f"  {key}: {value}")
 
 
+# ── Visual commands ───────────────────────────────────────────────────────────
+
+
+@cli.group()
+def visual() -> None:
+    """Visual generation commands."""
+    pass
+
+
+@visual.command("generate")
+@click.option("--prompt", "-p", required=True, help="Image prompt")
+@click.option("--character", "-c", default=None, help="Character ID")
+@click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
+@click.option("--width", default=1024, help="Image width")
+@click.option("--height", default=1024, help="Image height")
+@click.option("--steps", default=20, help="Generation steps")
+@click.option("--cfg", default=7.0, help="CFG scale")
+@click.option("--seed", default=None, type=int, help="Random seed")
+def visual_generate(
+    prompt: str,
+    character: str | None,
+    output: str,
+    width: int,
+    height: int,
+    steps: int,
+    cfg: float,
+    seed: int | None,
+) -> None:
+    """Generate an image using ComfyUI."""
+    from kora.engines.visual import ComfyUIVisualEngine, VisualRequest
+
+    engine = ComfyUIVisualEngine()
+    request = VisualRequest(
+        id=character or "generated",
+        prompt=prompt,
+        width=width,
+        height=height,
+        steps=steps,
+        cfg_scale=cfg,
+        seed=seed,
+    )
+
+    console.print("[bold]Generating image...[/bold]\n")
+    result = engine.generate_image(request, Path(output))
+
+    if result.success:
+        console.print("[bold green]Image generated![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Time: {result.generation_time:.1f}s")
+    else:
+        console.print(f"[red]Generation failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+@visual.command("workflow")
+@click.argument("workflow_id")
+@click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
+def visual_workflow(workflow_id: str, output: str) -> None:
+    """Run a ComfyUI workflow."""
+    from kora.engines.visual import ComfyUIVisualEngine, WorkflowRunRequest
+
+    engine = ComfyUIVisualEngine()
+    request = WorkflowRunRequest(
+        workflow_id=workflow_id,
+        output_dir=output,
+    )
+
+    console.print(f"[bold]Running workflow {workflow_id}...[/bold]\n")
+    result = engine.run_workflow(request)
+
+    if result.success:
+        console.print("[bold green]Workflow complete![/bold green]")
+        console.print(f"  Files: {len(result.output_files)}")
+        console.print(f"  Time: {result.execution_time:.1f}s")
+    else:
+        console.print(f"[red]Workflow failed: {result.error}[/red]")
+        sys.exit(1)
+
+
 if __name__ == "__main__":
     cli()
