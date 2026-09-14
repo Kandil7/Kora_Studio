@@ -1,45 +1,242 @@
+<div align="center">
+
 # Kora Studio
 
-Local-first AI-assisted production OS for Kora Comedy.
+**Local-first AI-assisted production OS for Kora Comedy**
+
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-272%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
+
+---
+
+**Kora Studio** is a complete AI-powered video production pipeline for creating Arabic comedy content. From script generation to final video rendering, everything runs locally on your machine.
+
+[Quick Start](#quick-start) · [Features](#features) · [CLI Reference](#cli-reference) · [Architecture](#architecture) · [Development](#development)
+
+---
+
+</div>
 
 ## Features
 
-- **Script Generation** — AI-powered Arabic comedy scripts via Ollama
-- **TTS** — Arabic text-to-speech via edge-tts
-- **Timeline** — JSON-based render timeline
-- **QC** — 14 quality control rules
-- **Video Assembly** — Audio to MP4 via FFmpeg
-- **Analytics** — Episode metrics tracking
-- **Backup** — Database backup and restore
+<table>
+<tr>
+<td width="50%">
+
+### 🎬 Script Generation
+AI-powered Arabic comedy scripts using Ollama LLMs. Generate hook, punchline, and scenes with cultural relevance.
+
+### 🗣️ Text-to-Speech
+Arabic TTS via edge-tts with Egyptian Arabic voices (ShakirNeural, SalmaNeural). Multi-segment synthesis.
+
+### 📐 Timeline Engine
+JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurate editing.
+
+</td>
+<td width="50%">
+
+### ✅ Quality Control
+14 automated QC rules checking file integrity, video/audio specs, subtitles, and brand guidelines.
+
+### 🎥 Video Assembly
+Audio to MP4 via FFmpeg. Support for background images, subtitles, and custom encoding.
+
+### 📊 Analytics & Backup
+Episode metrics tracking, production analytics, SQLite backup/restore, and disaster recovery.
+
+</td>
+</tr>
+</table>
 
 ## Quick Start
 
+### 1. Install
+
 ```bash
-# Install
 pip install kora-studio
+```
 
-# Check prerequisites
+### 2. Check Prerequisites
+
+```bash
 kora install
+```
 
-# Configure
+### 3. Configure
+
+```bash
 kora config --set default_model=qwen3.5:9b
+kora config --set default_tts_speaker=ar-EG-ShakirNeural
+```
 
-# Run diagnostics
+### 4. Run Diagnostics
+
+```bash
 kora doctor
+```
 
-# Generate episode
+### 5. Generate Episode
+
+```bash
+# Create a brief
+cat > brief.md << 'EOF'
+## Hook
+هل تعلم أن الذكاء الاصطناعي يستطيع أن يطبخ لك؟
+
+## Punchline
+الذكاء الاصطناعي يمكنه أن يكون شيفك الشخصي!
+
+## Characters
+- كريم: شاب مصري مهتم بالتكنولوجيا
+- سارة: عالمة ذكاء اصطناعي
+EOF
+
+# Assemble episode
 kora episode assemble brief.md --episode-id ep001
 
 # Render video
 kora episode render ep001
 ```
 
-## Requirements
+## System Requirements
 
-- Python >= 3.11
-- FFmpeg (for video rendering)
-- Ollama (for script generation)
-- edge-tts (for text-to-speech)
+| Component | Minimum | Recommended |
+|-----------|---------|-------------|
+| **Python** | 3.11+ | 3.12 |
+| **RAM** | 8 GB | 16 GB+ |
+| **GPU** | None (CPU mode) | RTX 5000 16GB |
+| **Disk** | 10 GB | 50 GB+ |
+| **OS** | Windows/Linux/macOS | Windows 11 + WSL2 |
+
+### Optional Components
+
+| Component | Purpose | Required |
+|-----------|---------|----------|
+| **Ollama** | Script generation | Yes (for AI scripts) |
+| **FFmpeg** | Video rendering | Yes (for video output) |
+| **ComfyUI** | Visual generation | No (for images/video) |
+
+## Architecture
+
+```
+kora-studio/
+├── kora/
+│   ├── core/                    # Core modules
+│   │   ├── analytics.py         # Episode metrics
+│   │   ├── assets.py            # Asset registry
+│   │   ├── backup.py            # Backup/DR
+│   │   ├── bible.py             # Character config
+│   │   ├── contracts.py         # API schemas
+│   │   ├── database.py          # SQLite persistence
+│   │   ├── episode.py           # Episode aggregate
+│   │   ├── hardware.py          # GPU/RAM detection
+│   │   ├── installer.py         # Installation checks
+│   │   ├── model_registry.py    # Model tracking
+│   │   ├── retry.py             # Error recovery
+│   │   ├── state_machine.py     # Episode states
+│   │   ├── validator.py         # Provider health
+│   │   └── workflow_registry.py # Workflow tracking
+│   ├── engines/                 # Processing engines
+│   │   ├── qc.py               # Quality control (14 rules)
+│   │   ├── script.py           # Script generation
+│   │   ├── timeline.py         # Timeline engine
+│   │   ├── tts.py              # Text-to-speech
+│   │   ├── video.py            # Video assembly
+│   │   └── visual.py           # Image generation
+│   ├── pipeline/                # Assembly pipeline
+│   │   └── assembler.py        # Episode assembler
+│   └── providers/               # Backend providers
+│       ├── base.py             # Provider ABC
+│       ├── comfyui.py          # ComfyUI provider
+│       └── ollama.py           # Ollama provider
+├── characters/                  # Character bibles
+│   └── kory/bible.yaml
+├── examples/                    # Example files
+│   ├── golden-episode/
+│   └── workflows/
+├── tests/                       # Test suite
+│   └── unit/                   # 272 tests
+└── docs/                        # Documentation
+```
+
+## Pipeline
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Brief     │────▶│   Script    │────▶│    TTS      │
+│  (Input)    │     │  (Ollama)   │     │ (edge-tts)  │
+└─────────────┘     └─────────────┘     └─────────────┘
+                                                │
+                                                ▼
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│   Video     │◀────│    QC       │◀────│  Timeline   │
+│  (FFmpeg)   │     │ (14 rules)  │     │   (JSON)    │
+└─────────────┘     └─────────────┘     └─────────────┘
+```
+
+## CLI Reference
+
+### System Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora install` | Check system prerequisites |
+| `kora config` | View/modify configuration |
+| `kora doctor` | System diagnostics |
+| `kora dashboard` | Overview of all components |
+| `kora validate` | Provider health checks |
+| `kora version` | Show version |
+
+### Episode Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora episode assemble` | Script → TTS → Timeline |
+| `kora episode render` | Audio → MP4 video |
+| `kora episode status` | Check episode status |
+
+### Script Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora script generate` | Generate script from brief |
+| `kora script review` | Review script comedy score |
+
+### Visual Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora visual generate` | Generate image with ComfyUI |
+| `kora visual workflow` | Run ComfyUI workflow |
+
+### Registry Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora model list` | List registered models |
+| `kora model add` | Add model to registry |
+| `kora workflow list` | List registered workflows |
+| `kora workflow add` | Add workflow to registry |
+| `kora kory show` | Show character bible |
+| `kora kory validate` | Validate character bible |
+| `kora asset list` | List assets |
+
+### QC Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora qc check` | Run QC checks on output |
+| `kora qc rules` | List all QC rules |
+
+### Timeline Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora timeline show` | Show timeline structure |
+| `kora timeline validate` | Validate timeline |
 
 ## Configuration
 
@@ -59,29 +256,68 @@ Kora Studio stores configuration in `kora.json`:
 }
 ```
 
-## CLI Commands
+### Configuration Options
 
-| Command | Description |
-|---------|-------------|
-| `kora install` | Check system prerequisites |
-| `kora config` | View/modify configuration |
-| `kora doctor` | System diagnostics |
-| `kora dashboard` | Overview of all components |
-| `kora validate` | Provider health checks |
-| `kora episode assemble` | Script → TTS → Timeline |
-| `kora episode render` | Audio → MP4 video |
-| `kora episode status` | Check episode status |
-| `kora model list` | List registered models |
-| `kora workflow list` | List registered workflows |
-| `kora kory show` | Show character bible |
-| `kora asset list` | List assets |
-| `kora script generate` | Generate script |
-| `kora script review` | Review script |
-| `kora timeline show` | Show timeline |
-| `kora qc check` | Run QC checks |
-| `kora version` | Show version |
+| Key | Default | Description |
+|-----|---------|-------------|
+| `ollama_url` | `http://localhost:11434` | Ollama API endpoint |
+| `comfyui_url` | `http://localhost:8188` | ComfyUI API endpoint |
+| `default_model` | `qwen3.5:9b` | Default LLM model |
+| `default_tts_speaker` | `ar-EG-ShakirNeural` | Default TTS voice |
+| `default_fps` | `30` | Video frame rate |
+| `default_resolution` | `[1920, 1080]` | Video resolution |
+| `output_dir` | `projects/.kora/outputs` | Output directory |
+| `backup_dir` | `projects/.kora/backups` | Backup directory |
+| `database_path` | `projects/.kora/kora.db` | SQLite database path |
+
+## Providers
+
+### Ollama (Required)
+
+Local LLM inference for script generation.
+
+```bash
+# Install Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Pull model
+ollama pull qwen3.5:9b
+
+# Start service
+ollama serve
+```
+
+### edge-tts (Required)
+
+Arabic text-to-speech via Microsoft Edge.
+
+```bash
+pip install edge-tts
+
+# List voices
+edge-tts --list-voices | grep ar-EG
+```
+
+### ComfyUI (Optional)
+
+Visual generation with FLUX.1 FP8.
+
+```bash
+# Install ComfyUI
+git clone https://github.com/comfyanonymous/ComfyUI.git
+cd ComfyUI
+pip install -r requirements.txt
+
+# Download FLUX.1 dev FP8 (~13GB)
+# Place in ComfyUI/models/checkpoints/
+
+# Start ComfyUI
+python main.py --listen 0.0.0.0 --port 8188
+```
 
 ## Development
+
+### Setup
 
 ```bash
 # Clone repository
@@ -96,8 +332,153 @@ pytest
 
 # Run linter
 ruff check kora/ tests/
+
+# Fix lint issues
+ruff check kora/ tests/ --fix
 ```
+
+### Testing
+
+```bash
+# Run all tests
+pytest
+
+# Run specific test file
+pytest tests/unit/test_script.py
+
+# Run with coverage
+pytest --cov=kora
+
+# Run with verbose output
+pytest -v
+```
+
+### Code Style
+
+Kora Studio uses Ruff for linting and formatting:
+
+```bash
+# Check for issues
+ruff check kora/ tests/
+
+# Fix issues
+ruff check kora/ tests/ --fix
+
+# Format code
+ruff format kora/ tests/
+```
+
+## Git Workflow
+
+```
+main (release-only)
+ └── develop (integration)
+      ├── feature/* (features)
+      ├── fix/* (bug fixes)
+      └── release/* (release prep)
+```
+
+### Branch Naming
+
+- `feature/v1.0-feature-name` — New features
+- `fix/issue-description` — Bug fixes
+- `release/v1.0.0` — Release preparation
+
+### Commits
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add new feature
+fix: fix bug
+docs: update documentation
+style: formatting changes
+refactor: code refactoring
+test: add tests
+chore: maintenance tasks
+```
+
+## Project Structure
+
+```
+kora-studio/
+├── kora/                    # Main package
+│   ├── core/               # Core modules (14 files)
+│   ├── engines/            # Processing engines (6 files)
+│   ├── pipeline/           # Assembly pipeline
+│   └── providers/          # Backend providers
+├── characters/             # Character configuration
+├── examples/               # Example files
+├── tests/                  # Test suite (272 tests)
+├── docs/                   # Documentation
+├── pyproject.toml          # Project configuration
+├── README.md               # This file
+└── LICENSE                 # License file
+```
+
+## Statistics
+
+| Metric | Value |
+|--------|-------|
+| **Version** | 1.0.0 |
+| **CLI Commands** | 20 |
+| **Core Modules** | 14 |
+| **Engine Modules** | 6 |
+| **Test Files** | 20 |
+| **Total Tests** | 272 |
+| **Lines of Code** | ~8,000 |
+
+## Roadmap
+
+### v1.0 (Current)
+- [x] Script generation (Ollama)
+- [x] TTS (edge-tts)
+- [x] Timeline engine
+- [x] QC engine (14 rules)
+- [x] Video assembly (FFmpeg)
+- [x] Visual generation (ComfyUI)
+- [x] Analytics & backup
+- [x] Installation & configuration
+
+### v1.1 (Planned)
+- [ ] ComfyUI model management
+- [ ] Batch processing
+- [ ] Web UI dashboard
+- [ ] Multi-language support
+
+### v2.0 (Future)
+- [ ] Cloud deployment
+- [ ] Real-time collaboration
+- [ ] Advanced analytics
+- [ ] Mobile app
+
+## Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## Support
+
+- **Documentation:** [docs/](docs/)
+- **Issues:** [GitHub Issues](https://github.com/kora-studio/kora-studio/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/kora-studio/kora-studio/discussions)
 
 ## License
 
-Proprietary - Kora Studio
+This project is proprietary software. See [LICENSE](LICENSE) for details.
+
+---
+
+<div align="center">
+
+**Built with ❤️ for Kora Comedy**
+
+[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kora-studio/kora-studio)
+[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/korastudio)
+
+</div>
