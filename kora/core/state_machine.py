@@ -5,10 +5,10 @@ Reference: docs/11-episode-state-machine.md
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class EpisodeState(str, Enum):
+class EpisodeState(StrEnum):
     """All valid episode states."""
 
     DRAFT = "DRAFT"
