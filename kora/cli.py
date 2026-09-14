@@ -508,5 +508,161 @@ def asset_list(asset_type: str | None, episode: str | None, as_json: bool) -> No
     console.print(table)
 
 
+# ── Script commands ───────────────────────────────────────────────────────────
+
+
+@cli.group()
+def script() -> None:
+    """Script generation and review."""
+    pass
+
+
+@script.command("generate")
+@click.argument("brief")
+@click.option("--episode", "-e", default="draft", help="Episode ID")
+@click.option("--model", "-m", default="qwen2.5-coder:7b", help="LLM model")
+def script_generate(brief: str, episode: str, model: str) -> None:
+    """Generate a script from a brief text."""
+    from kora.engines.script import OllamaScriptEngine
+
+    engine = OllamaScriptEngine(model=model)
+    script_result = engine.generate_from_brief(brief, {})
+
+    console.print(f"[bold]Generated script for {episode}[/bold]")
+    console.print(f"  Scenes: {len(script_result.scenes)}")
+    console.print(f"  Hook: {script_result.hook or '(none)'}")
+    console.print(f"  Punchline: {script_result.punchline or '(none)'}")
+    console.print(f"  Duration: {script_result.total_duration:.1f}s")
+
+
+@script.command("review")
+@click.argument("episode")
+def script_review(episode: str) -> None:
+    """Run comedy review on a script."""
+    from kora.engines.script import EpisodeScript, OllamaScriptEngine
+
+    engine = OllamaScriptEngine()
+    script_obj = EpisodeScript(episode_id=episode)
+    review = engine.review_script(script_obj)
+
+    console.print(f"[bold]Review for {episode}[/bold]")
+    console.print(f"  Comedy:      {review.comedy_score}/10")
+    console.print(f"  Relatability:{review.relatability_score}/10")
+    console.print(f"  Hook:        {review.hook_effectiveness}/10")
+    console.print(f"  Brand fit:   {'Yes' if review.brand_fit else 'No'}")
+    console.print(f"  Approved:    {'Yes' if review.approved else 'No'}")
+
+
+# ── Timeline commands ─────────────────────────────────────────────────────────
+
+
+@cli.group()
+def timeline() -> None:
+    """Timeline management and rendering."""
+    pass
+
+
+@timeline.command("show")
+@click.argument("episode")
+def timeline_show(episode: str) -> None:
+    """Show timeline info for an episode."""
+    from kora.engines.timeline import Timeline, TimelineTrack, TrackType
+
+    # Placeholder: build a sample timeline
+    tl = Timeline(
+        episode_id=episode,
+        tracks=[
+            TimelineTrack(id="v1", type=TrackType.VIDEO, name="Main video"),
+            TimelineTrack(id="a1", type=TrackType.AUDIO, name="Dialogue"),
+        ],
+    )
+
+    console.print(f"[bold]Timeline: {episode}[/bold]")
+    console.print(f"  FPS: {tl.fps}")
+    console.print(f"  Resolution: {tl.resolution[0]}x{tl.resolution[1]}")
+    console.print(f"  Tracks: {len(tl.tracks)}")
+    console.print(f"  Duration: {tl.duration_frames} frames ({tl.duration_seconds:.1f}s)")
+
+
+@timeline.command("validate")
+@click.argument("episode")
+def timeline_validate(episode: str) -> None:
+    """Validate timeline structure."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+    # Placeholder validation
+    report = engine.check_timeline(
+        {
+            "tracks": [{"id": "v1"}, {"id": "a1"}],
+            "fps": 30,
+            "resolution": [1920, 1080],
+        }
+    )
+
+    if report.status.value == "PASS":
+        console.print(f"[green]Timeline {episode}: PASS[/green]")
+    else:
+        console.print(f"[red]Timeline {episode}: FAIL[/red]")
+        for f in report.findings:
+            console.print(f"  [{f.severity.value}] {f.message}")
+
+
+# ── QC commands ───────────────────────────────────────────────────────────────
+
+
+@cli.group()
+def qc() -> None:
+    """Quality control checks."""
+    pass
+
+
+@qc.command("check")
+@click.argument("path", type=click.Path(exists=False))
+@click.option("--type", "-t", "check_type", default="file", help="Check type: file, timeline")
+def qc_check(path: str, check_type: str) -> None:
+    """Run QC checks on a file or artifact."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+
+    if check_type == "file":
+        report = engine.check_file(Path(path))
+    else:
+        console.print(f"[yellow]Unknown check type: {check_type}[/yellow]")
+        return
+
+    if report.status.value == "PASS":
+        console.print(f"[green]QC: PASS[/green] ({path})")
+    else:
+        console.print(f"[red]QC: FAIL[/red] ({path})")
+        for f in report.findings:
+            console.print(f"  [{f.severity.value}] {f.rule_id}: {f.message}")
+
+
+@qc.command("rules")
+@click.option("--category", "-c", default=None)
+def qc_rules(category: str | None) -> None:
+    """List QC rules."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+    rules = engine.get_rules(category)
+
+    table = Table(title="QC Rules")
+    table.add_column("ID", style="cyan")
+    table.add_column("Name")
+    table.add_column("Category")
+    table.add_column("Severity")
+
+    for r in rules:
+        sev_style = {"BLOCKER": "red", "ERROR": "red", "WARNING": "yellow", "INFO": "dim"}.get(
+            r.severity.value, ""
+        )
+        table.add_row(r.id, r.name, r.category, f"[{sev_style}]{r.severity.value}[/{sev_style}]")
+
+    console.print(table)
+
+
 if __name__ == "__main__":
     cli()

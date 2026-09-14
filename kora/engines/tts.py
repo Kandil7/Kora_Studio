@@ -1,0 +1,162 @@
+"""TTS engine — text-to-speech generation and transcription.
+
+Reference: docs/09-runtime-flows.md, docs/08-domain-model.md
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from enum import StrEnum
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+
+
+class TTSProvider(StrEnum):
+    """Supported TTS providers."""
+
+    ELEVENLABS = "elevenlabs"
+    EDGE_TTS = "edge-tts"
+    CUSTOM = "custom"
+
+
+class AudioFormat(StrEnum):
+    """Audio output formats."""
+
+    WAV = "wav"
+    MP3 = "mp3"
+    OGG = "ogg"
+
+
+class TTSConfig(BaseModel):
+    """Configuration for TTS generation."""
+
+    provider: TTSProvider = TTSProvider.EDGE_TTS
+    speaker: str = ""
+    language: str = "ar"
+    speed: float = 1.0
+    pitch: float = 1.0
+    output_format: AudioFormat = AudioFormat.WAV
+
+
+class TTSSegment(BaseModel):
+    """A single TTS segment (one line of dialogue)."""
+
+    id: str
+    text: str
+    speaker: str = ""
+    duration_estimate: float = 0.0
+    audio_path: str | None = None
+
+
+class TTSResult(BaseModel):
+    """Result of TTS generation for an episode script."""
+
+    episode_id: str
+    segments: list[TTSSegment] = Field(default_factory=list)
+    total_duration: float = 0.0
+    output_dir: str = ""
+    provider: TTSProvider = TTSProvider.EDGE_TTS
+
+
+class STTResult(BaseModel):
+    """Result of speech-to-text transcription."""
+
+    text: str = ""
+    segments: list[dict] = Field(default_factory=list)
+    language: str = "ar"
+    duration: float = 0.0
+    confidence: float = 0.0
+
+
+class BaseTTSEngine(ABC):
+    """Abstract base for TTS generation backends."""
+
+    @abstractmethod
+    def synthesize(self, text: str, config: TTSConfig, output_path: Path) -> Path:
+        """Synthesize text to audio file. Returns path to generated audio."""
+
+    @abstractmethod
+    def synthesize_batch(
+        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+    ) -> TTSResult:
+        """Synthesize multiple segments. Returns complete result with durations."""
+
+    @abstractmethod
+    def get_available_speakers(self) -> list[str]:
+        """List available speaker/voice IDs for this provider."""
+
+
+class BaseSTTEngine(ABC):
+    """Abstract base for speech-to-text (Whisper) backends."""
+
+    @abstractmethod
+    def transcribe(self, audio_path: Path, language: str = "ar") -> STTResult:
+        """Transcribe audio file to text."""
+
+    @abstractmethod
+    def transcribe_with_timestamps(self, audio_path: Path, language: str = "ar") -> STTResult:
+        """Transcribe with word-level timestamps."""
+
+
+class EdgeTTSEngine(BaseTTSEngine):
+    """Edge TTS engine — free, no API key required.
+
+    Good for development and testing. OQ-002 will determine
+    production Egyptian Arabic TTS provider.
+    """
+
+    def synthesize(self, text: str, config: TTSConfig, output_path: Path) -> Path:
+        # TODO: Wire to edge-tts package
+        raise NotImplementedError("Edge TTS not yet wired — install edge-tts")
+
+    def synthesize_batch(
+        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+    ) -> TTSResult:
+        raise NotImplementedError("Edge TTS not yet wired")
+
+    def get_available_speakers(self) -> list[str]:
+        return ["ar-EG-SalmaNeural", "ar-EG-AhmedNeural"]
+
+
+class PlaceholderTTSEngine(BaseTTSEngine):
+    """Placeholder TTS for testing. Returns empty audio paths."""
+
+    def synthesize(self, text: str, config: TTSConfig, output_path: Path) -> Path:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_bytes(b"")
+        return output_path
+
+    def synthesize_batch(
+        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+    ) -> TTSResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        results = []
+        for seg in segments:
+            path = output_dir / f"{seg.id}.wav"
+            path.write_bytes(b"")
+            results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+        return TTSResult(
+            episode_id="placeholder",
+            segments=results,
+            total_duration=sum(s.duration_estimate for s in segments),
+            output_dir=str(output_dir),
+            provider=config.provider,
+        )
+
+    def get_available_speakers(self) -> list[str]:
+        return ["placeholder"]
+
+
+class PlaceholderSTTEngine(BaseSTTEngine):
+    """Placeholder STT for testing."""
+
+    def transcribe(self, audio_path: Path, language: str = "ar") -> STTResult:
+        return STTResult(text="[placeholder transcription]", language=language)
+
+    def transcribe_with_timestamps(self, audio_path: Path, language: str = "ar") -> STTResult:
+        return STTResult(
+            text="[placeholder transcription]",
+            segments=[{"start": 0.0, "end": 1.0, "text": "[placeholder]"}],
+            language=language,
+        )
