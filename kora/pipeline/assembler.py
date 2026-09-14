@@ -93,7 +93,6 @@ class EpisodeAssembler:
             result.steps_completed.append("script")
 
             # Step 2: Comedy review (GATE)
-            self._transition(EpisodeState.SCRIPTING)
             review = self._script_engine.review_script(script)
             result.review = review
             result.steps_completed.append("review")

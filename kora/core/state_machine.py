@@ -32,7 +32,7 @@ class EpisodeState(StrEnum):
 
 # Valid transitions: current state -> set of allowed next states
 VALID_TRANSITIONS: dict[EpisodeState, set[EpisodeState]] = {
-    EpisodeState.DRAFT: {EpisodeState.IDEA_APPROVED, EpisodeState.FAILED},
+    EpisodeState.DRAFT: {EpisodeState.IDEA_APPROVED, EpisodeState.SCRIPTING, EpisodeState.FAILED},
     EpisodeState.IDEA_APPROVED: {EpisodeState.SCRIPTING, EpisodeState.FAILED},
     EpisodeState.SCRIPTING: {EpisodeState.SCRIPT_APPROVED, EpisodeState.FAILED},
     EpisodeState.SCRIPT_APPROVED: {EpisodeState.AUDIO_READY, EpisodeState.FAILED},

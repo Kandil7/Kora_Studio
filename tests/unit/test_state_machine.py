@@ -111,9 +111,9 @@ class TestInvalidTransitions:
 class TestGetAllowedTransitions:
     """Verify get_allowed_transitions returns correct sets."""
 
-    def test_draft_allows_two(self) -> None:
+    def test_draft_allows_three(self) -> None:
         allowed = get_allowed_transitions(EpisodeState.DRAFT)
-        assert allowed == {EpisodeState.IDEA_APPROVED, EpisodeState.FAILED}
+        assert allowed == {EpisodeState.IDEA_APPROVED, EpisodeState.SCRIPTING, EpisodeState.FAILED}
 
     def test_blocked_allows_nothing(self) -> None:
         allowed = get_allowed_transitions(EpisodeState.BLOCKED)

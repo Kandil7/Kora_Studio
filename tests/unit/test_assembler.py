@@ -43,6 +43,7 @@ class TestEpisodeAssembler:
             config = AssemblyConfig(
                 episode_id="test_ep",
                 output_dir=tmpdir,
+                min_comedy_score=0.0,  # Disable comedy gate for testing
             )
             assembler = EpisodeAssembler(config)
             result = assembler.assemble_from_brief("Test brief about Kory")
