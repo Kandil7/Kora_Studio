@@ -1,47 +1,103 @@
-# Kora Studio Operating Pack v1.1
+# Kora Studio
 
-**Status:** Execution Baseline | **Date:** 2026-09-14 | **Target:** OpenCode
+Local-first AI-assisted production OS for Kora Comedy.
 
-**Hardware baseline:** NVIDIA Quadro RTX 5000 Laptop GPU — Turing — 16 GB VRAM
+## Features
 
-## Purpose
-An executable operating/control layer for Kora Studio: decisions, architecture, contracts, benchmarks, workflows, QC, release gates and OpenCode behavior.
+- **Script Generation** — AI-powered Arabic comedy scripts via Ollama
+- **TTS** — Arabic text-to-speech via edge-tts
+- **Timeline** — JSON-based render timeline
+- **QC** — 14 quality control rules
+- **Video Assembly** — Audio to MP4 via FFmpeg
+- **Analytics** — Episode metrics tracking
+- **Backup** — Database backup and restore
 
-### Hierarchy
-Kora Comedy → Kory (original IP) → Kora Studio (local-first production OS)
+## Quick Start
 
-AI is production infrastructure, not the brand promise.
+```bash
+# Install
+pip install kora-studio
 
-## v1.1 remediation
-- Split the v1.0 monolith into selectively readable files.
-- Replace boilerplate ADRs with decision-specific reasoning.
-- Add first-class Arabic/Egyptian pipeline.
-- Add ComfyUI lifecycle/workflow governance.
-- Add machine-readable contracts.
-- Add error taxonomy and benchmark protocol.
-- Add backup/disaster recovery and cost tracking.
-- Explicitly map releases → milestones → vertical slices.
-- Strengthen OpenCode control rules.
-- Extract all 20 core documents (00-27) as individual files.
-- Extract 6 agent definitions into `.opencode/agents/`.
+# Check prerequisites
+kora install
 
-## Read first
-`.opencode/AGENTS.md` → `docs/00-project-charter.md` → `docs/04-strategic-decisions.md` → `docs/06-mvp-definition.md` → relevant architecture/domain docs → ADRs → current release → vertical slice/checklist.
+# Configure
+kora config --set default_model=qwen3.5:9b
 
-## Confidence labels
-CONFIRMED | ASSUMPTION | RECOMMENDED DEFAULT | OPEN QUESTION | EVIDENCE-BACKED | BLOCKED
+# Run diagnostics
+kora doctor
 
-## Non-negotiables
-1. RTX 5000 Turing 16 GB is the hard baseline.
-2. Heavy GPU concurrency defaults to 1.
-3. Kora Studio owns domain state, contracts, scheduling and artifacts.
-4. ComfyUI is an execution backend/provider.
-5. Models are registry-managed and replaceable.
-6. Timeline JSON is render source-of-truth.
-7. Every production episode has a manifest.
-8. QC and human approval precede public publishing.
-9. No speculative distributed infrastructure.
-10. No secrets or model weights in Git.
+# Generate episode
+kora episode assemble brief.md --episode-id ep001
 
-## First execution path
-Operating Pack accepted → `kora doctor` → hardware/runtime fingerprint → benchmark harness → model/workflow registry → Golden Episode → evidence-backed promotion.
+# Render video
+kora episode render ep001
+```
+
+## Requirements
+
+- Python >= 3.11
+- FFmpeg (for video rendering)
+- Ollama (for script generation)
+- edge-tts (for text-to-speech)
+
+## Configuration
+
+Kora Studio stores configuration in `kora.json`:
+
+```json
+{
+  "ollama_url": "http://localhost:11434",
+  "comfyui_url": "http://localhost:8188",
+  "default_model": "qwen3.5:9b",
+  "default_tts_speaker": "ar-EG-ShakirNeural",
+  "default_fps": 30,
+  "default_resolution": [1920, 1080],
+  "output_dir": "projects/.kora/outputs",
+  "backup_dir": "projects/.kora/backups",
+  "database_path": "projects/.kora/kora.db"
+}
+```
+
+## CLI Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora install` | Check system prerequisites |
+| `kora config` | View/modify configuration |
+| `kora doctor` | System diagnostics |
+| `kora dashboard` | Overview of all components |
+| `kora validate` | Provider health checks |
+| `kora episode assemble` | Script → TTS → Timeline |
+| `kora episode render` | Audio → MP4 video |
+| `kora episode status` | Check episode status |
+| `kora model list` | List registered models |
+| `kora workflow list` | List registered workflows |
+| `kora kory show` | Show character bible |
+| `kora asset list` | List assets |
+| `kora script generate` | Generate script |
+| `kora script review` | Review script |
+| `kora timeline show` | Show timeline |
+| `kora qc check` | Run QC checks |
+| `kora version` | Show version |
+
+## Development
+
+```bash
+# Clone repository
+git clone https://github.com/kora-studio/kora-studio.git
+cd kora-studio
+
+# Install in development mode
+pip install -e ".[dev]"
+
+# Run tests
+pytest
+
+# Run linter
+ruff check kora/ tests/
+```
+
+## License
+
+Proprietary - Kora Studio

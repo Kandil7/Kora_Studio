@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+include pyproject.toml
+recursive-include kora *.py
+recursive-include characters *.yaml
+recursive-include examples *.md *.json
+recursive-include docs *.md
