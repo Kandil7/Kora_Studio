@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from kora.engines.qc import QCEngine, QCReport
 from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
 from kora.engines.timeline import (
     ClipType,
@@ -46,6 +47,7 @@ class AssemblyResult(BaseModel):
     tts_result: TTSResult | None = None
     timeline: Timeline | None = None
     review: ScriptReview | None = None
+    qc_report: QCReport | None = None
     success: bool = False
     error: str = ""
     steps_completed: list[str] = Field(default_factory=list)
@@ -61,6 +63,7 @@ class EpisodeAssembler:
         self._config = config or AssemblyConfig(episode_id="default")
         self._script_engine = OllamaScriptEngine()
         self._tts_engine = EdgeTTSEngine()
+        self._qc_engine = QCEngine()
 
     def assemble_from_brief(
         self, brief_text: str, character_bibles: dict[str, str] | None = None
@@ -90,6 +93,11 @@ class EpisodeAssembler:
             result.timeline = timeline
             result.steps_completed.append("timeline")
 
+            # Step 5: QC
+            qc_report = self._run_qc(timeline)
+            result.qc_report = qc_report
+            result.steps_completed.append("qc")
+
             result.success = True
 
         except Exception as e:
@@ -114,6 +122,11 @@ class EpisodeAssembler:
             timeline = self._build_timeline(script, tts_result)
             result.timeline = timeline
             result.steps_completed.append("timeline")
+
+            # QC
+            qc_report = self._run_qc(timeline)
+            result.qc_report = qc_report
+            result.steps_completed.append("qc")
 
             result.success = True
 
@@ -213,3 +226,12 @@ class EpisodeAssembler:
         timeline.calculate_duration()
 
         return timeline
+
+    def _run_qc(self, timeline: Timeline) -> QCReport:
+        """Run QC checks on the timeline."""
+        timeline_data = {
+            "tracks": [{"id": t.id} for t in timeline.tracks],
+            "fps": timeline.fps,
+            "resolution": list(timeline.resolution),
+        }
+        return self._qc_engine.check_timeline(timeline_data)
