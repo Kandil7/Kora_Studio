@@ -664,5 +664,96 @@ def qc_rules(category: str | None) -> None:
     console.print(table)
 
 
+# ── Episode assembly commands ─────────────────────────────────────────────────
+
+
+@cli.group()
+def episode() -> None:
+    """Episode assembly pipeline."""
+    pass
+
+
+@episode.command("assemble")
+@click.argument("brief")
+@click.option("--episode-id", "-e", default="ep001", help="Episode ID")
+@click.option("--speaker", "-s", default="ar-EG-ShakirNeural", help="TTS speaker")
+@click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
+def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> None:
+    """Assemble an episode from a brief (script → TTS → timeline)."""
+    from kora.pipeline.assembler import AssemblyConfig, EpisodeAssembler
+
+    console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
+
+    config = AssemblyConfig(
+        episode_id=episode_id,
+        output_dir=output,
+        tts_speaker=speaker,
+    )
+    assembler = EpisodeAssembler(config)
+    result = assembler.assemble_from_brief(brief)
+
+    # Report results
+    console.print("[bold]Pipeline Steps:[/bold]")
+    for step in result.steps_completed:
+        console.print(f"  [green]✓[/green] {step}")
+
+    if result.script:
+        console.print("\n[bold]Script:[/bold]")
+        console.print(f"  Scenes: {len(result.script.scenes)}")
+        console.print(f"  Hook: {result.script.hook or '(none)'}")
+        console.print(f"  Punchline: {result.script.punchline or '(none)'}")
+
+    if result.review:
+        console.print("\n[bold]Review:[/bold]")
+        console.print(f"  Comedy: {result.review.comedy_score}/10")
+        console.print(f"  Approved: {'Yes' if result.review.approved else 'No'}")
+
+    if result.tts_result:
+        console.print("\n[bold]TTS:[/bold]")
+        console.print(f"  Segments: {len(result.tts_result.segments)}")
+        console.print(f"  Duration: {result.tts_result.total_duration:.1f}s")
+
+    if result.timeline:
+        console.print("\n[bold]Timeline:[/bold]")
+        console.print(f"  Tracks: {len(result.timeline.tracks)}")
+        frames = result.timeline.duration_frames
+        secs = result.timeline.duration_seconds
+        console.print(f"  Duration: {frames} frames ({secs:.1f}s)")
+
+    if result.success:
+        console.print("\n[bold green]Assembly complete![/bold green]")
+    else:
+        console.print(f"\n[bold red]Assembly failed: {result.error}[/bold red]")
+        sys.exit(1)
+
+
+@episode.command("status")
+@click.argument("episode_id")
+def episode_status(episode_id: str) -> None:
+    """Show assembly status for an episode."""
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    if not output_dir.exists():
+        console.print(f"[yellow]No output found for {episode_id}[/yellow]")
+        return
+
+    console.print(f"[bold]Episode: {episode_id}[/bold]")
+
+    # Check for artifacts
+    audio_dir = output_dir / "audio"
+    if audio_dir.exists():
+        audio_files = list(audio_dir.glob("*.mp3"))
+        console.print(f"  Audio: {len(audio_files)} files")
+    else:
+        console.print("  Audio: not generated")
+
+    timeline_file = output_dir / "timeline.json"
+    if timeline_file.exists():
+        console.print("  Timeline: present")
+    else:
+        console.print("  Timeline: not built")
+
+
 if __name__ == "__main__":
     cli()
