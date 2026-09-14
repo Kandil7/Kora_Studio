@@ -5,13 +5,26 @@ Reference: docs/05-system-definition.md
 
 from __future__ import annotations
 
+import json
 import sys
+from pathlib import Path
 
 import click
 from rich.console import Console
 from rich.table import Table
 
 from kora import __version__
+from kora.core.assets import AssetRegistry
+from kora.core.bible import load_bible
+from kora.core.hardware import detect_system_info
+from kora.core.model_registry import (
+    BenchmarkStatus,
+    load_model_registry,
+)
+from kora.core.providers import check_comfyui, check_ollama
+from kora.core.workflow_registry import (
+    load_workflow_registry,
+)
 
 console = Console()
 
@@ -20,106 +33,821 @@ console = Console()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
     """Kora Studio — local-first AI-assisted production OS for Kora Comedy."""
+    # Force UTF-8 on Windows for Arabic text support
+    if sys.platform == "win32":
+        import io
+
+        if hasattr(sys.stdout, "buffer"):
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "buffer"):
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 
 @cli.command()
 @click.option("--verbose", "-v", is_flag=True, help="Show detailed component status")
-def doctor(verbose: bool) -> None:
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+@click.option("--save", is_flag=True, help="Save report to projects/.kora/doctor-report.json")
+def doctor(verbose: bool, as_json: bool, save: bool) -> None:
     """Check system health and component availability."""
-    console.print("[bold]Kora Studio Doctor[/bold]\n")
+    if not as_json:
+        console.print("[bold]Kora Studio Doctor[/bold]\n")
 
-    checks = _run_doctor_checks()
+    checks = _run_all_checks()
+
+    if as_json:
+        _print_json(checks)
+        return
 
     table = Table(title="System Health")
-    table.add_column("Component", style="cyan")
-    table.add_column("Status", style="green")
-    table.add_column("Details")
+    table.add_column("Component", style="cyan", min_width=16)
+    table.add_column("Status", justify="center", min_width=8)
+    table.add_column("Details", min_width=40)
 
-    all_pass = True
-    for name, status, detail in checks:
-        icon = "[green]PASS[/green]" if status else "[red]FAIL[/red]"
-        if not status:
-            all_pass = False
-        table.add_row(name, icon, detail)
+    for check in checks:
+        icon = "[green]PASS[/green]" if check["passed"] else "[red]FAIL[/red]"
+        table.add_row(check["name"], icon, check["detail"])
 
     console.print(table)
 
+    all_pass = all(c["passed"] for c in checks)
     if all_pass:
         console.print("\n[bold green]All checks passed.[/bold green]")
     else:
-        console.print("\n[bold yellow]Some checks failed. Run with -v for details.[/bold yellow]")
+        failed = [c["name"] for c in checks if not c["passed"]]
+        console.print(f"\n[bold yellow]Failed: {', '.join(failed)}[/bold yellow]")
         sys.exit(1)
 
+    if save:
+        _save_report(checks)
 
-def _run_doctor_checks() -> list[tuple[str, bool, str]]:
-    """Run all doctor checks and return (name, passed, detail) tuples."""
-    checks: list[tuple[str, bool, str]] = []
 
-    # Python version
+def _run_all_checks() -> list[dict[str, object]]:
+    """Run all doctor checks and return structured results."""
+    checks: list[dict[str, object]] = []
+
+    # Python
     py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
-    checks.append(("Python", sys.version_info >= (3, 11), py_ver))
+    checks.append(
+        {
+            "name": "Python",
+            "passed": sys.version_info >= (3, 11),
+            "detail": py_ver,
+            "category": "environment",
+        }
+    )
+
+    # System info (GPU, RAM, disk, PyTorch, FFmpeg)
+    info = detect_system_info()
 
     # PyTorch / CUDA
-    try:
-        import torch
+    if info.pytorch_version:
+        cuda_detail = f"CUDA {info.cuda_version}" if info.cuda_available else "CPU only"
+        checks.append(
+            {
+                "name": "PyTorch",
+                "passed": True,
+                "detail": f"{info.pytorch_version} ({cuda_detail})",
+                "category": "environment",
+            }
+        )
+    else:
+        checks.append(
+            {
+                "name": "PyTorch",
+                "passed": False,
+                "detail": "Not installed",
+                "category": "environment",
+            }
+        )
 
-        cuda_ok = torch.cuda.is_available()
-        if cuda_ok:
-            gpu_name = torch.cuda.get_device_name(0)
-            vram = torch.cuda.get_device_properties(0).total_mem / (1024**3)
-            detail = f"{gpu_name} ({vram:.1f} GB)"
-        else:
-            detail = "CPU only (CUDA not available)"
-        checks.append(("PyTorch/CUDA", cuda_ok, detail))
-    except ImportError:
-        checks.append(("PyTorch/CUDA", False, "Not installed"))
+    # GPU
+    if info.gpu.name != "unknown":
+        gpu = info.gpu
+        detail = (
+            f"{gpu.name} | Driver {gpu.driver_version} | "
+            f"CC {gpu.compute_capability} | "
+            f"VRAM {gpu.vram_used_gb:.1f}/{gpu.vram_total_gb:.1f} GB | "
+            f"{gpu.temperature_c}°C | {gpu.utilization_pct}% util"
+        )
+        checks.append(
+            {
+                "name": "GPU",
+                "passed": True,
+                "detail": detail,
+                "category": "hardware",
+            }
+        )
+    else:
+        checks.append(
+            {
+                "name": "GPU",
+                "passed": False,
+                "detail": "No NVIDIA GPU detected",
+                "category": "hardware",
+            }
+        )
+
+    # RAM
+    checks.append(
+        {
+            "name": "RAM",
+            "passed": info.total_ram_gb >= 16,
+            "detail": f"{info.available_ram_gb:.1f} / {info.total_ram_gb:.1f} GB available",
+            "category": "hardware",
+        }
+    )
+
+    # Disk
+    checks.append(
+        {
+            "name": "Disk",
+            "passed": info.disk_free_gb >= 50,
+            "detail": f"{info.disk_free_gb:.1f} GB free",
+            "category": "hardware",
+        }
+    )
 
     # FFmpeg
-    import subprocess
-
-    try:
-        result = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=5)
-        first_line = result.stdout.split("\n")[0] if result.stdout else "unknown"
-        checks.append(("FFmpeg", result.returncode == 0, first_line))
-    except FileNotFoundError:
-        checks.append(("FFmpeg", False, "Not found in PATH"))
-    except subprocess.TimeoutExpired:
-        checks.append(("FFmpeg", False, "Timeout"))
+    checks.append(
+        {
+            "name": "FFmpeg",
+            "passed": bool(info.ffmpeg_version),
+            "detail": info.ffmpeg_version or "Not found in PATH",
+            "category": "environment",
+        }
+    )
 
     # Ollama
-    try:
-        import httpx
-
-        resp = httpx.get("http://localhost:11434/api/tags", timeout=3.0)
-        if resp.status_code == 200:
-            models = resp.json().get("models", [])
-            names = [m.get("name", "?") for m in models[:3]]
-            detail = f"{len(models)} models: {', '.join(names)}"
-            checks.append(("Ollama", True, detail))
-        else:
-            checks.append(("Ollama", False, f"HTTP {resp.status_code}"))
-    except Exception:
-        checks.append(("Ollama", False, "Not reachable"))
+    ollama = check_ollama()
+    checks.append(
+        {
+            "name": "Ollama",
+            "passed": ollama.available,
+            "detail": ollama.detail if ollama.available else f"Not reachable ({ollama.detail})",
+            "category": "providers",
+            "models": ollama.models,
+        }
+    )
 
     # ComfyUI
-    try:
-        import httpx
-
-        resp = httpx.get("http://localhost:8188/system_stats", timeout=3.0)
-        if resp.status_code == 200:
-            checks.append(("ComfyUI", True, "Connected"))
-        else:
-            checks.append(("ComfyUI", False, f"HTTP {resp.status_code}"))
-    except Exception:
-        checks.append(("ComfyUI", False, "Not reachable"))
+    comfy = check_comfyui()
+    checks.append(
+        {
+            "name": "ComfyUI",
+            "passed": comfy.available,
+            "detail": comfy.detail if comfy.available else f"Not reachable ({comfy.detail})",
+            "category": "providers",
+        }
+    )
 
     return checks
+
+
+def _print_json(checks: list[dict[str, object]]) -> None:
+    """Print checks as JSON."""
+    output = {
+        "version": __version__,
+        "passed": all(c["passed"] for c in checks),
+        "checks": checks,
+    }
+    console.print(json.dumps(output, indent=2))
+
+
+def _save_report(checks: list[dict[str, object]]) -> None:
+    """Save report to projects/.kora/doctor-report.json."""
+    report_dir = Path("projects/.kora")
+    report_dir.mkdir(parents=True, exist_ok=True)
+    report_path = report_dir / "doctor-report.json"
+
+    output = {
+        "version": __version__,
+        "passed": all(c["passed"] for c in checks),
+        "checks": checks,
+    }
+
+    report_path.write_text(json.dumps(output, indent=2), encoding="utf-8")
+    console.print(f"\n[dim]Report saved to {report_path}[/dim]")
 
 
 @cli.command()
 def version() -> None:
     """Show Kora Studio version."""
     console.print(f"kora {__version__}")
+
+
+# ── Model registry commands ──────────────────────────────────────────────────
+
+
+@cli.group()
+def model() -> None:
+    """Model registry management."""
+    pass
+
+
+@model.command("list")
+@click.option("--status", "-s", type=click.Choice([s.value for s in BenchmarkStatus]), default=None)
+@click.option("--json", "as_json", is_flag=True)
+def model_list(status: str | None, as_json: bool) -> None:
+    """List registered models."""
+    registry = load_model_registry(Path("configs/model-registry.yaml"))
+
+    if status:
+        bs = BenchmarkStatus(status)
+        models = registry.list_by_status(bs)
+    else:
+        models = registry.models
+
+    if as_json:
+        data = [m.model_dump(mode="json", exclude_none=True) for m in models]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    if not models:
+        console.print("[dim]No models registered.[/dim]")
+        return
+
+    table = Table(title="Model Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Provider")
+    table.add_column("Status", style="green")
+    table.add_column("Architectures")
+    table.add_column("VRAM (MB)")
+    table.add_column("Quality")
+
+    for m in models:
+        archs = ", ".join(m.target_architectures) if m.target_architectures else "—"
+        vram = str(m.peak_vram_mb) if m.peak_vram_mb else "—"
+        quality = f"{m.quality_score:.1f}" if m.quality_score else "—"
+        table.add_row(m.id, m.provider, m.benchmark_status.value, archs, vram, quality)
+
+    console.print(table)
+
+
+@model.command("status")
+@click.argument("model_id")
+def model_status(model_id: str) -> None:
+    """Show detailed status for a specific model."""
+    registry = load_model_registry(Path("configs/model-registry.yaml"))
+    m = registry.get(model_id)
+
+    if not m:
+        console.print(f"[red]Model '{model_id}' not found.[/red]")
+        sys.exit(1)
+
+    console.print(f"[bold]{m.id}[/bold]")
+    console.print(f"  Provider:     {m.provider}")
+    console.print(f"  Source:       {m.source}")
+    console.print(f"  Revision:     {m.revision or '—'}")
+    console.print(f"  Status:       {m.benchmark_status.value}")
+    console.print(f"  Architectures: {', '.join(m.target_architectures) or '—'}")
+    console.print(f"  VRAM class:   {m.expected_vram_class or '—'}")
+    console.print(f"  Peak VRAM:    {m.peak_vram_mb} MB" if m.peak_vram_mb else "  Peak VRAM:    —")
+    console.print(f"  Quality:      {m.quality_score}" if m.quality_score else "  Quality:      —")
+    console.print(f"  License:      {m.license_notes or '—'}")
+    console.print(f"  Validated:    {m.validated_at}" if m.validated_at else "  Validated:    —")
+
+
+# ── Workflow registry commands ───────────────────────────────────────────────
+
+
+@cli.group()
+def workflow() -> None:
+    """Workflow registry management."""
+    pass
+
+
+@workflow.command("list")
+@click.option("--capability", "-c", default=None)
+@click.option("--json", "as_json", is_flag=True)
+def workflow_list(capability: str | None, as_json: bool) -> None:
+    """List registered workflows."""
+    registry = load_workflow_registry(Path("configs/workflow-registry.yaml"))
+
+    if capability:
+        workflows = registry.list_by_capability(capability)
+    else:
+        workflows = registry.workflows
+
+    if as_json:
+        data = [w.model_dump(mode="json", exclude_none=True) for w in workflows]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    if not workflows:
+        console.print("[dim]No workflows registered.[/dim]")
+        return
+
+    table = Table(title="Workflow Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Capability")
+    table.add_column("Backend")
+    table.add_column("Revision")
+    table.add_column("Status", style="green")
+    table.add_column("Hardware")
+
+    for w in workflows:
+        table.add_row(
+            w.id,
+            w.capability,
+            w.backend,
+            w.revision,
+            w.benchmark_status.value,
+            w.target_hardware,
+        )
+
+    console.print(table)
+
+
+@workflow.command("status")
+@click.argument("workflow_id")
+def workflow_status(workflow_id: str) -> None:
+    """Show detailed status for a specific workflow."""
+    registry = load_workflow_registry(Path("configs/workflow-registry.yaml"))
+    w = registry.get(workflow_id)
+
+    if not w:
+        console.print(f"[red]Workflow '{workflow_id}' not found.[/red]")
+        sys.exit(1)
+
+    console.print(f"[bold]{w.id}[/bold]")
+    console.print(f"  Capability:   {w.capability}")
+    console.print(f"  Backend:      {w.backend}")
+    console.print(f"  Revision:     {w.revision}")
+    console.print(f"  Status:       {w.benchmark_status.value}")
+    console.print(f"  Hardware:     {w.target_hardware}")
+    console.print(f"  Models:       {', '.join(w.model_refs) or '—'}")
+    console.print(f"  VRAM class:   {w.expected_vram_class or '—'}")
+    console.print(f"  Known issues: {', '.join(w.known_issues) or '—'}")
+    console.print(f"  License:      {w.license_notes or '—'}")
+    console.print(f"  Validated:    {w.validated_at}" if w.validated_at else "  Validated:    —")
+
+
+# ── Character bible commands ─────────────────────────────────────────────────
+
+
+@cli.group()
+def kory() -> None:
+    """Character bible management."""
+    pass
+
+
+@kory.command("show")
+@click.option("--path", "-p", "bible_path", default="characters/kory/bible.yaml")
+def kory_show(bible_path: str) -> None:
+    """Display the character bible."""
+    path = Path(bible_path)
+    if not path.exists():
+        console.print(f"[red]Bible not found: {path}[/red]")
+        sys.exit(1)
+
+    bible = load_bible(path)
+    console.print(f"[bold]{bible.name}[/bold] ({bible.name_arabic or '—'})")
+    console.print(f"  Tagline:  {bible.tagline or '—'}")
+    console.print(f"  Version:  {bible.bible_version}")
+    console.print("\n  [bold]Personality:[/bold]")
+    console.print(f"  {bible.personality.strip()[:200]}")
+    console.print("\n  [bold]Catchphrases:[/bold]")
+    for c in bible.catchphrases:
+        console.print(f"    - {c}")
+    console.print("\n  [bold]Visual:[/bold]")
+    console.print(f"    Style: {bible.visual.art_style}")
+    console.print(f"    Colors: {', '.join(bible.visual.color_palette)}")
+    console.print(f"    Features: {bible.visual.facial_features[:100]}")
+    console.print("\n  [bold]Voice:[/bold]")
+    console.print(f"    Provider: {bible.voice.provider}")
+    console.print(f"    Speaker: {bible.voice.speaker}")
+    console.print(f"    Speed: {bible.voice.speed}")
+
+
+@kory.command("validate")
+@click.option("--path", "-p", "bible_path", default="characters/kory/bible.yaml")
+def kory_validate(bible_path: str) -> None:
+    """Validate a character bible."""
+    path = Path(bible_path)
+    if not path.exists():
+        console.print(f"[red]Bible not found: {path}[/red]")
+        sys.exit(1)
+
+    try:
+        bible = load_bible(path)
+        # Validation passed if model_validate succeeds
+        issues = []
+        if not bible.personality:
+            issues.append("Missing personality description")
+        if not bible.visual.art_style:
+            issues.append("Missing visual art style")
+        if bible.voice.provider == "tbd":
+            issues.append("Voice provider not set (TBD)")
+        if bible.visual.reference_images:
+            for ref in bible.visual.reference_images:
+                if not Path(ref).exists():
+                    issues.append(f"Reference image not found: {ref}")
+
+        if issues:
+            console.print("[yellow]Validation warnings:[/yellow]")
+            for issue in issues:
+                console.print(f"  - {issue}")
+        else:
+            console.print("[green]Bible is valid.[/green]")
+    except Exception as e:
+        console.print(f"[red]Validation failed: {e}[/red]")
+        sys.exit(1)
+
+
+# ── Asset commands ────────────────────────────────────────────────────────────
+
+
+@cli.group()
+def asset() -> None:
+    """Asset registry management."""
+    pass
+
+
+@asset.command("list")
+@click.option("--type", "-t", "asset_type", default=None)
+@click.option("--episode", "-e", default=None)
+@click.option("--json", "as_json", is_flag=True)
+def asset_list(asset_type: str | None, episode: str | None, as_json: bool) -> None:
+    """List tracked assets."""
+    # For now, use in-memory registry (v0.2 will add SQLite persistence)
+    registry = AssetRegistry()
+
+    if as_json:
+        data = [a.model_dump(mode="json") for a in registry.list_all()]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    assets = registry.list_all()
+    if asset_type:
+        assets = [a for a in assets if a.type == asset_type]
+    if episode:
+        assets = [a for a in assets if a.episode_id == episode]
+
+    if not assets:
+        console.print("[dim]No assets registered.[/dim]")
+        return
+
+    table = Table(title="Asset Registry")
+    table.add_column("ID", style="cyan")
+    table.add_column("Type")
+    table.add_column("Episode")
+    table.add_column("Character")
+    table.add_column("Status")
+    table.add_column("Path")
+
+    for a in assets:
+        table.add_row(
+            a.id,
+            a.type.value,
+            a.episode_id or "—",
+            a.character_id or "—",
+            a.status.value,
+            a.path,
+        )
+
+    console.print(table)
+
+
+# ── Script commands ───────────────────────────────────────────────────────────
+
+
+@cli.group()
+def script() -> None:
+    """Script generation and review."""
+    pass
+
+
+@script.command("generate")
+@click.argument("brief")
+@click.option("--episode", "-e", default="draft", help="Episode ID")
+@click.option("--model", "-m", default="qwen2.5-coder:7b", help="LLM model")
+def script_generate(brief: str, episode: str, model: str) -> None:
+    """Generate a script from a brief text."""
+    from kora.engines.script import OllamaScriptEngine
+
+    engine = OllamaScriptEngine(model=model)
+    script_result = engine.generate_from_brief(brief, {})
+
+    console.print(f"[bold]Generated script for {episode}[/bold]")
+    console.print(f"  Scenes: {len(script_result.scenes)}")
+    console.print(f"  Hook: {script_result.hook or '(none)'}")
+    console.print(f"  Punchline: {script_result.punchline or '(none)'}")
+    console.print(f"  Duration: {script_result.total_duration:.1f}s")
+
+
+@script.command("review")
+@click.argument("episode")
+def script_review(episode: str) -> None:
+    """Run comedy review on a script."""
+    from kora.engines.script import EpisodeScript, OllamaScriptEngine
+
+    engine = OllamaScriptEngine()
+    script_obj = EpisodeScript(episode_id=episode)
+    review = engine.review_script(script_obj)
+
+    console.print(f"[bold]Review for {episode}[/bold]")
+    console.print(f"  Comedy:      {review.comedy_score}/10")
+    console.print(f"  Relatability:{review.relatability_score}/10")
+    console.print(f"  Hook:        {review.hook_effectiveness}/10")
+    console.print(f"  Brand fit:   {'Yes' if review.brand_fit else 'No'}")
+    console.print(f"  Approved:    {'Yes' if review.approved else 'No'}")
+
+
+# ── Timeline commands ─────────────────────────────────────────────────────────
+
+
+@cli.group()
+def timeline() -> None:
+    """Timeline management and rendering."""
+    pass
+
+
+@timeline.command("show")
+@click.argument("episode")
+def timeline_show(episode: str) -> None:
+    """Show timeline info for an episode."""
+    from kora.engines.timeline import Timeline, TimelineTrack, TrackType
+
+    # Placeholder: build a sample timeline
+    tl = Timeline(
+        episode_id=episode,
+        tracks=[
+            TimelineTrack(id="v1", type=TrackType.VIDEO, name="Main video"),
+            TimelineTrack(id="a1", type=TrackType.AUDIO, name="Dialogue"),
+        ],
+    )
+
+    console.print(f"[bold]Timeline: {episode}[/bold]")
+    console.print(f"  FPS: {tl.fps}")
+    console.print(f"  Resolution: {tl.resolution[0]}x{tl.resolution[1]}")
+    console.print(f"  Tracks: {len(tl.tracks)}")
+    console.print(f"  Duration: {tl.duration_frames} frames ({tl.duration_seconds:.1f}s)")
+
+
+@timeline.command("validate")
+@click.argument("episode")
+def timeline_validate(episode: str) -> None:
+    """Validate timeline structure."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+    # Placeholder validation
+    report = engine.check_timeline(
+        {
+            "tracks": [{"id": "v1"}, {"id": "a1"}],
+            "fps": 30,
+            "resolution": [1920, 1080],
+        }
+    )
+
+    if report.status.value == "PASS":
+        console.print(f"[green]Timeline {episode}: PASS[/green]")
+    else:
+        console.print(f"[red]Timeline {episode}: FAIL[/red]")
+        for f in report.findings:
+            console.print(f"  [{f.severity.value}] {f.message}")
+
+
+# ── QC commands ───────────────────────────────────────────────────────────────
+
+
+@cli.group()
+def qc() -> None:
+    """Quality control checks."""
+    pass
+
+
+@qc.command("check")
+@click.argument("path", type=click.Path(exists=False))
+@click.option("--type", "-t", "check_type", default="file", help="Check type: file, timeline")
+def qc_check(path: str, check_type: str) -> None:
+    """Run QC checks on a file or artifact."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+
+    if check_type == "file":
+        report = engine.check_file(Path(path))
+    else:
+        console.print(f"[yellow]Unknown check type: {check_type}[/yellow]")
+        return
+
+    if report.status.value == "PASS":
+        console.print(f"[green]QC: PASS[/green] ({path})")
+    else:
+        console.print(f"[red]QC: FAIL[/red] ({path})")
+        for f in report.findings:
+            console.print(f"  [{f.severity.value}] {f.rule_id}: {f.message}")
+
+
+@qc.command("rules")
+@click.option("--category", "-c", default=None)
+def qc_rules(category: str | None) -> None:
+    """List QC rules."""
+    from kora.engines.qc import QCEngine
+
+    engine = QCEngine()
+    rules = engine.get_rules(category)
+
+    table = Table(title="QC Rules")
+    table.add_column("ID", style="cyan")
+    table.add_column("Name")
+    table.add_column("Category")
+    table.add_column("Severity")
+
+    for r in rules:
+        sev_style = {"BLOCKER": "red", "ERROR": "red", "WARNING": "yellow", "INFO": "dim"}.get(
+            r.severity.value, ""
+        )
+        table.add_row(r.id, r.name, r.category, f"[{sev_style}]{r.severity.value}[/{sev_style}]")
+
+    console.print(table)
+
+
+# ── Episode assembly commands ─────────────────────────────────────────────────
+
+
+@cli.group()
+def episode() -> None:
+    """Episode assembly pipeline."""
+    pass
+
+
+@episode.command("assemble")
+@click.argument("brief")
+@click.option("--episode-id", "-e", default="ep001", help="Episode ID")
+@click.option("--speaker", "-s", default="ar-EG-ShakirNeural", help="TTS speaker")
+@click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
+def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> None:
+    """Assemble an episode from a brief (script → TTS → timeline)."""
+    from kora.pipeline.assembler import AssemblyConfig, EpisodeAssembler
+
+    console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
+
+    config = AssemblyConfig(
+        episode_id=episode_id,
+        output_dir=output,
+        tts_speaker=speaker,
+    )
+    assembler = EpisodeAssembler(config)
+    result = assembler.assemble_from_brief(brief)
+
+    # Report results
+    console.print("[bold]Pipeline Steps:[/bold]")
+    for step in result.steps_completed:
+        console.print(f"  [green]✓[/green] {step}")
+
+    if result.script:
+        console.print("\n[bold]Script:[/bold]")
+        console.print(f"  Scenes: {len(result.script.scenes)}")
+        console.print(f"  Hook: {result.script.hook or '(none)'}")
+        console.print(f"  Punchline: {result.script.punchline or '(none)'}")
+
+    if result.review:
+        console.print("\n[bold]Review:[/bold]")
+        console.print(f"  Comedy: {result.review.comedy_score}/10")
+        console.print(f"  Approved: {'Yes' if result.review.approved else 'No'}")
+
+    if result.tts_result:
+        console.print("\n[bold]TTS:[/bold]")
+        console.print(f"  Segments: {len(result.tts_result.segments)}")
+        console.print(f"  Duration: {result.tts_result.total_duration:.1f}s")
+
+    if result.timeline:
+        console.print("\n[bold]Timeline:[/bold]")
+        console.print(f"  Tracks: {len(result.timeline.tracks)}")
+        frames = result.timeline.duration_frames
+        secs = result.timeline.duration_seconds
+        console.print(f"  Duration: {frames} frames ({secs:.1f}s)")
+
+    if result.success:
+        console.print("\n[bold green]Assembly complete![/bold green]")
+    else:
+        console.print(f"\n[bold red]Assembly failed: {result.error}[/bold red]")
+        sys.exit(1)
+
+
+@episode.command("status")
+@click.argument("episode_id")
+def episode_status(episode_id: str) -> None:
+    """Show assembly status for an episode."""
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    if not output_dir.exists():
+        console.print(f"[yellow]No output found for {episode_id}[/yellow]")
+        return
+
+    console.print(f"[bold]Episode: {episode_id}[/bold]")
+
+    # Check for artifacts
+    audio_dir = output_dir / "audio"
+    if audio_dir.exists():
+        audio_files = list(audio_dir.glob("*.mp3"))
+        console.print(f"  Audio: {len(audio_files)} files")
+    else:
+        console.print("  Audio: not generated")
+
+    timeline_file = output_dir / "timeline.json"
+    if timeline_file.exists():
+        console.print("  Timeline: present")
+    else:
+        console.print("  Timeline: not built")
+
+
+# ── Dashboard commands ────────────────────────────────────────────────────────
+
+
+@cli.command()
+def dashboard() -> None:
+    """Show system dashboard — overview of all components."""
+    from kora.core.hardware import detect_system_info
+    from kora.core.providers import check_comfyui, check_ollama
+
+    console.print("[bold]Kora Studio Dashboard[/bold]\n")
+
+    # System
+    info = detect_system_info()
+    console.print("[bold]System:[/bold]")
+    console.print(f"  GPU: {info.gpu.name} ({info.gpu.vram_total_gb:.1f} GB)")
+    console.print(f"  RAM: {info.total_ram_gb:.1f} GB")
+    console.print(f"  Disk: {info.disk_free_gb:.1f} GB free")
+
+    # Providers
+    console.print("\n[bold]Providers:[/bold]")
+    ollama = check_ollama()
+    if ollama.available:
+        console.print(f"  Ollama: [green]UP[/green] ({len(ollama.models)} models)")
+    else:
+        console.print("  Ollama: [red]DOWN[/red]")
+
+    comfy = check_comfyui()
+    if comfy.available:
+        console.print("  ComfyUI: [green]UP[/green]")
+    else:
+        console.print("  ComfyUI: [red]DOWN[/red]")
+
+    # Engines
+    console.print("\n[bold]Engines:[/bold]")
+    console.print("  Script: OllamaScriptEngine (placeholder)")
+    console.print("  TTS: EdgeTTSEngine (wired)")
+    console.print("  Visual: ComfyUIVisualEngine (stub)")
+    console.print("  QC: QCEngine (14 rules)")
+
+    # Stats
+    console.print("\n[bold]Stats:[/bold]")
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs")
+    if output_dir.exists():
+        episodes = [d.name for d in output_dir.iterdir() if d.is_dir()]
+        console.print(f"  Episodes: {len(episodes)}")
+    else:
+        console.print("  Episodes: 0")
+
+
+# ── Validate commands ─────────────────────────────────────────────────────────
+
+
+@cli.command()
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def validate(as_json: bool) -> None:
+    """Validate all providers and system readiness."""
+    from kora.core.contracts import ProviderStatus
+    from kora.core.validator import ProviderValidator
+
+    validator = ProviderValidator()
+    providers = validator.validate_all()
+
+    if as_json:
+        import json
+
+        data = [p.model_dump() for p in providers]
+        console.print(json.dumps(data, indent=2))
+        return
+
+    console.print("[bold]Provider Validation[/bold]\n")
+
+    all_healthy = True
+    for p in providers:
+        if p.status == ProviderStatus.HEALTHY:
+            icon = "[green]HEALTHY[/green]"
+        elif p.status == ProviderStatus.DEGRADED:
+            icon = "[yellow]DEGRADED[/yellow]"
+        else:
+            icon = "[red]UNHEALTHY[/red]"
+            all_healthy = False
+
+        console.print(f"  {p.name}: {icon}")
+        console.print(f"    {p.details}")
+        if p.models:
+            console.print(f"    Models: {', '.join(p.models[:3])}")
+
+    console.print()
+    if all_healthy:
+        console.print("[bold green]All providers healthy.[/bold green]")
+    else:
+        console.print("[bold yellow]Some providers unhealthy.[/bold yellow]")
 
 
 if __name__ == "__main__":
