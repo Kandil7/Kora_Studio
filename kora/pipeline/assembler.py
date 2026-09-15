@@ -9,6 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from kora.core.logging import get_logger, log_timing
 from kora.core.state_machine import EpisodeState, InvalidTransitionError, validate_transition
 from kora.engines.qc import QCEngine, QCReport
 from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
@@ -26,6 +27,8 @@ from kora.engines.tts import (
     TTSResult,
     TTSSegment,
 )
+
+logger = get_logger("assembler")
 
 
 class AssemblyConfig(BaseModel):
@@ -85,22 +88,27 @@ class EpisodeAssembler:
         result = AssemblyResult(episode_id=self._config.episode_id)
         bibles = character_bibles or {}
 
+        logger.info("Starting assembly for episode %s", self._config.episode_id)
+
         try:
             # Step 1: Generate script
-            self._transition(EpisodeState.SCRIPTING)
-            script = self._script_engine.generate_from_brief(brief_text, bibles)
-            result.script = script
-            result.steps_completed.append("script")
+            with log_timing(logger, "script generation"):
+                self._transition(EpisodeState.SCRIPTING)
+                script = self._script_engine.generate_from_brief(brief_text, bibles)
+                result.script = script
+                result.steps_completed.append("script")
 
             # Step 2: Comedy review (GATE)
-            review = self._script_engine.review_script(script)
-            result.review = review
-            result.steps_completed.append("review")
+            with log_timing(logger, "comedy review"):
+                review = self._script_engine.review_script(script)
+                result.review = review
+                result.steps_completed.append("review")
 
             # Comedy gate: reject if score too low
             if review.comedy_score < self._config.min_comedy_score:
                 min_score = self._config.min_comedy_score
                 result.error = f"Comedy gate rejected: {review.comedy_score} < {min_score}"
+                logger.warning("Comedy gate rejected: %.1f < %.1f", review.comedy_score, min_score)
                 self._transition(EpisodeState.FAILED)
                 result.state = self._state
                 return result
@@ -108,22 +116,25 @@ class EpisodeAssembler:
             self._transition(EpisodeState.SCRIPT_APPROVED)
 
             # Step 3: TTS
-            self._transition(EpisodeState.AUDIO_READY)
-            tts_result = self._generate_tts(script)
-            result.tts_result = tts_result
-            result.steps_completed.append("tts")
+            with log_timing(logger, "TTS synthesis"):
+                self._transition(EpisodeState.AUDIO_READY)
+                tts_result = self._generate_tts(script)
+                result.tts_result = tts_result
+                result.steps_completed.append("tts")
 
             # Step 4: Build timeline
-            self._transition(EpisodeState.VISUALS_READY)
-            timeline = self._build_timeline(script, tts_result)
-            result.timeline = timeline
-            result.steps_completed.append("timeline")
+            with log_timing(logger, "timeline build"):
+                self._transition(EpisodeState.VISUALS_READY)
+                timeline = self._build_timeline(script, tts_result)
+                result.timeline = timeline
+                result.steps_completed.append("timeline")
 
             # Step 5: QC
-            self._transition(EpisodeState.RENDERING)
-            qc_report = self._run_qc(timeline)
-            result.qc_report = qc_report
-            result.steps_completed.append("qc")
+            with log_timing(logger, "QC check"):
+                self._transition(EpisodeState.RENDERING)
+                qc_report = self._run_qc(timeline)
+                result.qc_report = qc_report
+                result.steps_completed.append("qc")
 
             self._transition(EpisodeState.READY_TO_PUBLISH)
             result.success = True
