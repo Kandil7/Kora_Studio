@@ -879,6 +879,56 @@ def episode_subtitle(
     console.print(f"  Output: {output_path}")
 
 
+@episode.command("publish")
+@click.argument("episode_id")
+@click.option(
+    "--platform",
+    "-p",
+    "platforms",
+    multiple=True,
+    type=click.Choice(["youtube", "tiktok", "instagram", "twitter", "facebook"]),
+    help="Target platforms (default: all)",
+)
+@click.option("--title", "-t", default=None, help="Episode title")
+@click.option("--tags", default=None, help="Comma-separated tags")
+def episode_publish(
+    episode_id: str, platforms: tuple[str, ...], title: str | None, tags: str | None
+) -> None:
+    """Export episode for publishing platforms."""
+    from pathlib import Path
+
+    from kora.engines.publishing import Platform, PublishingEngine
+    from kora.engines.script import EpisodeMetadata
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    video_path = output_dir / f"{episode_id}.mp4"
+
+    if not video_path.exists():
+        console.print(
+            f"[red]No video found for {episode_id}. Run 'kora episode render' first.[/red]"
+        )
+        sys.exit(1)
+
+    # Generate metadata
+    engine = PublishingEngine()
+    tag_list = tags.split(",") if tags else []
+    metadata = engine.generate_metadata(episode_id, title or "", tags=tag_list)
+
+    # Export to platforms
+    target_platforms = [Platform(p) for p in platforms] if platforms else list(Platform)
+
+    console.print(
+        f"[bold]Exporting {episode_id} to {len(target_platforms)} platform(s)...[/bold]\n"
+    )
+
+    for platform in target_platforms:
+        result = engine.export_for_platform(video_path, platform, metadata)
+        if result.success:
+            console.print(f"  [green]✓[/green] {platform.value}: {result.output_path}")
+        else:
+            console.print(f"  [red]✗[/red] {platform.value}: {result.error}")
+
+
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 
