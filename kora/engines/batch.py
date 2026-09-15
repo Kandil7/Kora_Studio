@@ -275,7 +275,8 @@ class BatchProcessor:
     def retry_failed(self, batch: BatchJob, process_fn: Callable[[EpisodeJob], str]) -> BatchJob:
         """Retry all failed episodes in the batch."""
         for episode in batch.episodes:
-            if episode.status == EpisodeJobStatus.FAILED and episode.can_retry:
+            if episode.status == EpisodeJobStatus.FAILED:
+                # Reset for retry regardless of previous attempts
                 episode.status = EpisodeJobStatus.QUEUED
                 episode.attempts = 0
                 episode.error = None

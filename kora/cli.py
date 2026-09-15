@@ -929,6 +929,53 @@ def episode_publish(
             console.print(f"  [red]✗[/red] {platform.value}: {result.error}")
 
 
+# ── Batch processing commands ─────────────────────────────────────────────────
+
+
+@cli.group()
+def batch() -> None:
+    """Batch processing for multiple episodes."""
+    pass
+
+
+@batch.command("create")
+@click.argument("name")
+@click.argument("briefs", nargs=-1, required=True)
+@click.option("--output", "-o", default="projects/.kora/batch", help="Output directory")
+def batch_create(name: str, briefs: tuple[str, ...], output: str) -> None:
+    """Create a new batch job from brief files."""
+    from kora.engines.batch import BatchConfig, BatchProcessor
+
+    config = BatchConfig(output_dir=output)
+    processor = BatchProcessor(config)
+    batch_job = processor.create_batch(name, list(briefs))
+    path = processor.save_batch(batch_job)
+
+    console.print(f"[bold green]Batch created![/bold green]")
+    console.print(f"  ID: {batch_job.id}")
+    console.print(f"  Episodes: {batch_job.total_episodes}")
+    console.print(f"  Saved: {path}")
+
+
+@batch.command("list")
+@click.option("--output", "-o", default="projects/.kora/batch", help="Batch directory")
+def batch_list(output: str) -> None:
+    """List all batch jobs."""
+    from kora.engines.batch import BatchConfig, BatchProcessor
+
+    config = BatchConfig(output_dir=output)
+    processor = BatchProcessor(config)
+    batches = processor.list_batches()
+
+    if not batches:
+        console.print("[yellow]No batch jobs found.[/yellow]")
+        return
+
+    console.print("[bold]Batch Jobs:[/bold]\n")
+    for b in batches:
+        console.print(f"  {b['id']}: {b['name']} - {b['status']} ({b['progress']})")
+
+
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 
