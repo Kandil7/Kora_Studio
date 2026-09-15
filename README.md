@@ -7,7 +7,7 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-272%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Tests](https://img.shields.io/badge/Tests-292%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
 ---
@@ -140,6 +140,7 @@ kora-studio/
 │   │   ├── validator.py         # Provider health
 │   │   └── workflow_registry.py # Workflow tracking
 │   ├── engines/                 # Processing engines
+│   │   ├── compiler.py         # Timeline → FFmpeg filter graph
 │   │   ├── qc.py               # Quality control (14 rules)
 │   │   ├── script.py           # Script generation
 │   │   ├── timeline.py         # Timeline engine
@@ -158,7 +159,7 @@ kora-studio/
 │   ├── golden-episode/
 │   └── workflows/
 ├── tests/                       # Test suite
-│   └── unit/                   # 272 tests
+│   └── unit/                   # 292 tests
 └── docs/                        # Documentation
 ```
 
@@ -172,9 +173,15 @@ kora-studio/
                                                 │
                                                 ▼
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Video     │◀────│    QC       │◀────│  Timeline   │
-│  (FFmpeg)   │     │ (14 rules)  │     │   (JSON)    │
+│   Video     │◀────│  Compiler   │◀────│  Timeline   │
+│  (FFmpeg)   │     │ (filter g.) │     │   (JSON)    │
 └─────────────┘     └─────────────┘     └─────────────┘
+                          │
+                          ▼
+                    ┌─────────────┐
+                    │     QC      │
+                    │ (14 rules)  │
+                    └─────────────┘
 ```
 
 ## CLI Reference
@@ -403,13 +410,13 @@ chore: maintenance tasks
 ```
 kora-studio/
 ├── kora/                    # Main package
-│   ├── core/               # Core modules (14 files)
-│   ├── engines/            # Processing engines (6 files)
+│   ├── core/               # Core modules (18 files)
+│   ├── engines/            # Processing engines (8 files)
 │   ├── pipeline/           # Assembly pipeline
 │   └── providers/          # Backend providers
 ├── characters/             # Character configuration
 ├── examples/               # Example files
-├── tests/                  # Test suite (272 tests)
+├── tests/                  # Test suite (292 tests)
 ├── docs/                   # Documentation
 ├── pyproject.toml          # Project configuration
 ├── README.md               # This file
@@ -421,12 +428,12 @@ kora-studio/
 | Metric | Value |
 |--------|-------|
 | **Version** | 1.0.0 |
-| **CLI Commands** | 20 |
-| **Core Modules** | 14 |
-| **Engine Modules** | 6 |
-| **Test Files** | 20 |
-| **Total Tests** | 272 |
-| **Lines of Code** | ~8,000 |
+| **CLI Commands** | 24 |
+| **Core Modules** | 18 |
+| **Engine Modules** | 8 |
+| **Test Files** | 25 |
+| **Total Tests** | 292 |
+| **Lines of Code** | ~7,300 |
 
 ## Roadmap
 
@@ -434,11 +441,13 @@ kora-studio/
 - [x] Script generation (Ollama)
 - [x] TTS (edge-tts)
 - [x] Timeline engine
+- [x] Timeline compiler (FFmpeg filter graph)
 - [x] QC engine (14 rules)
 - [x] Video assembly (FFmpeg)
 - [x] Visual generation (ComfyUI)
 - [x] Analytics & backup
 - [x] Installation & configuration
+- [x] Arabic UTF-8 golden string tests
 
 ### v1.1 (Planned)
 - [ ] ComfyUI model management
