@@ -4,17 +4,20 @@
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| **CLI** | ✅ Complete | 24 commands |
+| **CLI** | ✅ Complete | 27 commands |
 | **Script Generation** | ✅ Wired | Ollama (qwen3.5:9b) |
 | **TTS** | ✅ Wired | edge-tts (Arabic) |
 | **Timeline** | ✅ Complete | JSON-based |
-| **QC** | ✅ Complete | 14 rules |
+| **Timeline Compiler** | ✅ Complete | FFmpeg filter graph |
+| **QC** | ✅ Complete | 16 rules |
 | **Video Assembly** | ✅ Wired | FFmpeg |
+| **Subtitle Generation** | ✅ Complete | ASS/SRT, Arabic RTL |
+| **Publishing** | ✅ Complete | YouTube/TikTok/Instagram |
+| **Analytics** | ✅ Complete | CTR/retention feedback |
 | **Analytics** | ✅ Complete | Metrics tracking |
 | **Backup/DR** | ✅ Complete | SQLite backup |
 | **Configuration** | ✅ Complete | kora.json |
 | **Installation** | ✅ Complete | Prerequisites check |
-| **Timeline Compiler** | ✅ Complete | FFmpeg filter graph |
 | **Arabic UTF-8** | ✅ Complete | Golden string tests |
 | **Visual Generation** | ⚠️ Stub | ComfyUI not installed |
 | **Web UI** | ❌ Not started | Dashboard frontend |
