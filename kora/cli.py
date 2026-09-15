@@ -806,6 +806,79 @@ def episode_render(episode_id: str, output: str | None, fps: int) -> None:
         sys.exit(1)
 
 
+@episode.command("subtitle")
+@click.argument("episode_id")
+@click.option(
+    "--format",
+    "-f",
+    "fmt",
+    default="ass",
+    type=click.Choice(["ass", "srt"]),
+    help="Subtitle format",
+)
+@click.option("--output", "-o", default=None, help="Output file path")
+@click.option("--font-size", default=48, help="Font size")
+@click.option("--no-rtl", is_flag=True, help="Disable RTL override for Arabic")
+def episode_subtitle(
+    episode_id: str, fmt: str, output: str | None, font_size: int, no_rtl: bool
+) -> None:
+    """Generate subtitles from episode script and timeline."""
+    from pathlib import Path
+
+    from kora.engines.subtitle import SubtitleConfig, SubtitleGenerator
+    from kora.engines.script import EpisodeScript
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    script_file = output_dir / "script.json"
+    timeline_file = output_dir / "timeline.json"
+
+    if not script_file.exists():
+        console.print(
+            f"[red]No script found for {episode_id}. Run 'kora episode assemble' first.[/red]"
+        )
+        sys.exit(1)
+
+    # Load script
+    script_data = json.loads(script_file.read_text(encoding="utf-8"))
+    script = EpisodeScript(**script_data)
+
+    # Load TTS timing if available
+    tts_result = None
+    audio_dir = output_dir / "audio"
+    tts_meta = audio_dir / "tts_result.json"
+    if tts_meta.exists():
+        from kora.engines.tts import TTSResult
+
+        tts_data = json.loads(tts_meta.read_text(encoding="utf-8"))
+        tts_result = TTSResult(**tts_data)
+
+    # Generate subtitles
+    config = SubtitleConfig(font_size=font_size, rtl=not no_rtl)
+    generator = SubtitleGenerator(config)
+    track = generator.generate_from_script(script, tts_result)
+
+    # Save subtitle file
+    if fmt == "ass":
+        suffix = ".ass"
+    else:
+        suffix = ".srt"
+
+    if output is None:
+        output = str(output_dir / f"{episode_id}{suffix}")
+
+    output_path = Path(output)
+    if fmt == "ass":
+        generator.save_ass(track, output_path)
+    else:
+        generator.save_srt(track, output_path)
+
+    console.print("[bold green]Subtitles generated![/bold green]")
+    console.print(f"  Format: {fmt.upper()}")
+    console.print(f"  Entries: {track.total_entries}")
+    console.print(f"  Duration: {track.duration_seconds:.1f}s")
+    console.print(f"  Output: {output_path}")
+
+
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 

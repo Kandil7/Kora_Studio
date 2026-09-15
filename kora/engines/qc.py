@@ -111,6 +111,18 @@ DEFAULT_QC_RULES: list[QCRule] = [
         severity=QCSeverity.WARNING,
     ),
     QCRule(
+        id="SUB-003",
+        name="Subtitle RTL for Arabic",
+        category="subtitle",
+        severity=QCSeverity.INFO,
+    ),
+    QCRule(
+        id="SUB-004",
+        name="Subtitle max duration check",
+        category="subtitle",
+        severity=QCSeverity.WARNING,
+    ),
+    QCRule(
         id="BRAND-001", name="Character consistency", category="brand", severity=QCSeverity.WARNING
     ),
     QCRule(
