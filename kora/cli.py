@@ -933,6 +933,26 @@ def episode_publish(
 
 
 @cli.command()
+def analytics() -> None:
+    """Show analytics summary across all episodes."""
+    from kora.engines.analytics import AnalyticsEngine
+
+    engine = AnalyticsEngine()
+    stats = engine.get_aggregate_stats()
+
+    if not stats:
+        console.print("[yellow]No analytics data found. Publish episodes first.[/yellow]")
+        return
+
+    console.print("[bold]Analytics Summary[/bold]\n")
+    console.print(f"  Episodes: {stats.get('total_episodes', 0)}")
+    console.print(f"  Total Views: {stats.get('total_views', 0):,}")
+    console.print(f"  Avg CTR: {stats.get('avg_ctr', 0):.1f}%")
+    console.print(f"  Avg Retention: {stats.get('avg_retention', 0):.1f}%")
+    console.print(f"  Avg Engagement: {stats.get('avg_engagement_rate', 0):.1f}%")
+
+
+@cli.command()
 def dashboard() -> None:
     """Show system dashboard — overview of all components."""
     from kora.core.hardware import detect_system_info
