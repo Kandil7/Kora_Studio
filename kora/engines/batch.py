@@ -12,11 +12,10 @@ Reference: docs/GOLDEN-EPISODE-CRITERIA.md
 
 from __future__ import annotations
 
-import json
 import time
+from collections.abc import Callable
 from enum import StrEnum
 from pathlib import Path
-from typing import Callable
 
 from pydantic import BaseModel, Field
 

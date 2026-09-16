@@ -12,9 +12,9 @@ from __future__ import annotations
 import logging
 import sys
 import time
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generator
 
 # Log format
 CONSOLE_FORMAT = "%(levelname)s: %(message)s"

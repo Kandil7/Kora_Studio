@@ -12,7 +12,6 @@ Reference: docs/GOLDEN-EPISODE-CRITERIA.md
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -225,7 +224,9 @@ class AnalyticsEngine:
                 ImprovementSuggestion(
                     category="punchline",
                     priority="medium",
-                    description="Engagement is low. Strengthen punchline and add shareable moments.",
+                    description=(
+                        "Engagement is low. Strengthen punchline and add shareable moments."
+                    ),
                     expected_impact="+2-3% engagement",
                     based_on=f"Engagement: {performance.engagement_rate:.1f}%",
                 )
@@ -235,11 +236,14 @@ class AnalyticsEngine:
         if curve:
             drops = curve.drop_off_points
             for drop in drops[:3]:  # Top 3 drop-off points
+                ts = drop.timestamp_seconds
                 suggestions.append(
                     ImprovementSuggestion(
                         category="pacing",
                         priority="medium",
-                        description=f"Significant drop at {drop.timestamp_seconds:.0f}s. Review content at this point.",
+                        description=(
+                            f"Significant drop at {ts:.0f}s. Review content at this point."
+                        ),
                         expected_impact="+5% retention",
                         based_on=f"Drop to {drop.retention_percentage:.1f}%",
                     )

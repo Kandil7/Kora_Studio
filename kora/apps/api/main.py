@@ -10,14 +10,16 @@ Provides:
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from kora import __version__
-
 
 # ── Response Models ───────────────────────────────────────────────────────────
 
@@ -102,11 +104,6 @@ app = FastAPI(
 
 
 # ── Static Files ──────────────────────────────────────────────────────────────
-
-
-from pathlib import Path
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -206,8 +203,8 @@ async def list_episodes() -> list[EpisodeSummary]:
 @app.get("/api/episodes/{episode_id}", response_model=EpisodeDetail)
 async def get_episode(episode_id: str) -> EpisodeDetail:
     """Get episode detail."""
-    from pathlib import Path
     import json
+    from pathlib import Path
 
     output_dir = Path("projects/.kora/outputs") / episode_id
     if not output_dir.exists():

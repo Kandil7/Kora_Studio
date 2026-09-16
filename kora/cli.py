@@ -825,12 +825,11 @@ def episode_subtitle(
     """Generate subtitles from episode script and timeline."""
     from pathlib import Path
 
-    from kora.engines.subtitle import SubtitleConfig, SubtitleGenerator
     from kora.engines.script import EpisodeScript
+    from kora.engines.subtitle import SubtitleConfig, SubtitleGenerator
 
     output_dir = Path("projects/.kora/outputs") / episode_id
     script_file = output_dir / "script.json"
-    timeline_file = output_dir / "timeline.json"
 
     if not script_file.exists():
         console.print(
@@ -898,7 +897,6 @@ def episode_publish(
     from pathlib import Path
 
     from kora.engines.publishing import Platform, PublishingEngine
-    from kora.engines.script import EpisodeMetadata
 
     output_dir = Path("projects/.kora/outputs") / episode_id
     video_path = output_dir / f"{episode_id}.mp4"
@@ -951,7 +949,7 @@ def batch_create(name: str, briefs: tuple[str, ...], output: str) -> None:
     batch_job = processor.create_batch(name, list(briefs))
     path = processor.save_batch(batch_job)
 
-    console.print(f"[bold green]Batch created![/bold green]")
+    console.print("[bold green]Batch created![/bold green]")
     console.print(f"  ID: {batch_job.id}")
     console.print(f"  Episodes: {batch_job.total_episodes}")
     console.print(f"  Saved: {path}")

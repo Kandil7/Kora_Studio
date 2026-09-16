@@ -11,7 +11,6 @@ Reference: docs/GOLDEN-EPISODE-CRITERIA.md
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from pydantic import BaseModel, Field

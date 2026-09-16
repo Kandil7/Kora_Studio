@@ -19,11 +19,7 @@ from pydantic import BaseModel, Field
 
 from kora.engines.timeline import (
     ClipType,
-    SubtitleEntry,
     Timeline,
-    TimelineClip,
-    TimelineTrack,
-    TrackType,
 )
 
 
@@ -262,7 +258,7 @@ class TimelineCompiler:
                             "-f",
                             "lavfi",
                             "-i",
-                            f"anullsrc=channel_layout=stereo:sample_rate=44100",
+                            "anullsrc=channel_layout=stereo:sample_rate=44100",
                         ]
                     )
                     filter_parts.append(
@@ -320,7 +316,7 @@ class TimelineCompiler:
                     f"color=c={self._config.background_color}:s={w}x{h}:d={duration}:r={fps}",
                 ]
             )
-            final_video = f"[video_default]"
+            final_video = "[video_default]"
 
         # ── Build filter_complex ──────────────────────────────────────────
         if filter_parts:

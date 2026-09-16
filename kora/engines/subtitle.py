@@ -242,8 +242,13 @@ ScaledBorderAndShadow: yes
 YCbCr Matrix: TV.709
 
 [V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{config.font_name},{config.font_size},{config.primary_color},{config.secondary_color},{config.outline_color},{config.back_color},{int(config.bold)},{int(config.italic)},0,0,100,100,0,0,1,{config.outline},{config.shadow},{config.alignment},20,20,{config.margin_v},1
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
+BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle,
+BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,{config.font_name},{config.font_size},{config.primary_color},\
+{config.secondary_color},{config.outline_color},{config.back_color},\
+{int(config.bold)},{int(config.italic)},0,0,100,100,0,0,1,\
+{config.outline},{config.shadow},{config.alignment},20,20,{config.margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
