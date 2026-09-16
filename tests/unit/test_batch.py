@@ -107,7 +107,7 @@ class TestBatchJob:
 
 class TestBatchProcessor:
     def test_init(self, tmp_path):
-        processor = BatchProcessor(BatchConfig(output_dir=str(tmp_path / "batch")))
+        BatchProcessor(BatchConfig(output_dir=str(tmp_path / "batch")))
         assert (tmp_path / "batch").exists()
 
     def test_create_batch(self, tmp_path):

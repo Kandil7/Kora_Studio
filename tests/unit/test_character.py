@@ -11,8 +11,6 @@ Covers:
 - Consistency validation
 """
 
-import pytest
-
 from kora.engines.character import (
     CharacterAppearance,
     CharacterOutfit,
@@ -122,7 +120,7 @@ class TestPromptTemplate:
 
 class TestCharacterRegistry:
     def test_init(self, tmp_path):
-        registry = CharacterRegistry(data_dir=str(tmp_path / "chars"))
+        CharacterRegistry(data_dir=str(tmp_path / "chars"))
         assert (tmp_path / "chars").exists()
 
     def test_add_character(self, tmp_path):

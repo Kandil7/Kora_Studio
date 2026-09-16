@@ -8,12 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import pytest
-
 from kora.engines.compiler import CompilerConfig, CompilerResult, TimelineCompiler
 from kora.engines.timeline import (
     ClipType,
-    SubtitleEntry,
     Timeline,
     TimelineClip,
     TimelineTrack,

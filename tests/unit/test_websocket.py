@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 
 import pytest
 
 from kora.apps.api.websocket import ConnectionManager, MessageType, WSMessage
-
 
 # ── WSMessage Tests ───────────────────────────────────────────────────────────
 
@@ -166,7 +164,7 @@ async def test_broadcast_removes_dead_connections():
     mgr = ConnectionManager()
     ws = MockWebSocket()
     ws.closed = True
-    c1 = await mgr.connect(ws)
+    await mgr.connect(ws)
 
     msg = WSMessage(type=MessageType.PONG)
     await mgr.broadcast(msg)

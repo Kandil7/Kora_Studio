@@ -10,14 +10,11 @@ Covers:
 
 from pathlib import Path
 
-import pytest
-
 from kora.engines.publishing import (
-    ExportFormat,
-    ExportResult,
-    EpisodeMetadata,
-    Platform,
     PLATFORM_FORMATS,
+    EpisodeMetadata,
+    ExportResult,
+    Platform,
     PublishingEngine,
 )
 
@@ -63,7 +60,7 @@ class TestEpisodeMetadata:
 
 class TestPublishingEngine:
     def test_init(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path / "publish"))
+        PublishingEngine(output_dir=str(tmp_path / "publish"))
         assert (tmp_path / "publish").exists()
 
     def test_get_export_format(self):

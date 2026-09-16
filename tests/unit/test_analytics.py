@@ -11,15 +11,11 @@ Covers:
 - Aggregate stats
 """
 
-import pytest
-
 from kora.engines.analytics import (
     AnalyticsEngine,
     EpisodePerformance,
-    ImprovementSuggestion,
     RetentionCurve,
     RetentionPoint,
-    ScriptFeedback,
 )
 
 
@@ -106,7 +102,7 @@ class TestRetentionCurve:
 
 class TestAnalyticsEngine:
     def test_init(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
+        AnalyticsEngine(data_dir=str(tmp_path))
         assert tmp_path.exists()
 
     def test_record_performance(self, tmp_path):

@@ -8,10 +8,6 @@ Covers:
 - Edge cases: empty dialogue, long text, mixed scripts
 """
 
-from pathlib import Path
-
-import pytest
-
 from kora.engines.script import EpisodeScript
 from kora.engines.subtitle import (
     SubtitleConfig,

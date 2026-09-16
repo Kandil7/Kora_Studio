@@ -13,24 +13,23 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from kora.engines.qc import QCEngine, QCReport
+from kora.engines.qc import QCEngine
 from kora.engines.script import EpisodeScript, SceneScript, ScriptStatus
 
 # Check if edge-tts is available
 try:
-    import edge_tts as _edge_tts_mod
+    import importlib
 
-    _has_edge_tts = lambda: True
+    importlib.import_module("edge_tts")
+
+    def _has_edge_tts():
+        return True
 except ImportError:
-    _has_edge_tts = lambda: False
 
-from kora.engines.tts import (
-    EdgeTTSEngine,
-    PlaceholderTTSEngine,
-    TTSConfig,
-    TTSProvider,
-    TTSSegment,
-)
+    def _has_edge_tts():
+        return False
+
+
 from kora.engines.timeline import (
     ClipType,
     SubtitleEntry,
@@ -39,7 +38,12 @@ from kora.engines.timeline import (
     TimelineTrack,
     TrackType,
 )
-
+from kora.engines.tts import (
+    EdgeTTSEngine,
+    PlaceholderTTSEngine,
+    TTSConfig,
+    TTSSegment,
+)
 
 # ── Golden Arabic strings ─────────────────────────────────────────────────────
 
