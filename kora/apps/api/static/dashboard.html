@@ -73,10 +73,18 @@
             </div>
 
             <div class="card">
+                <h2>Live Events</h2>
+                <div id="live-events" style="max-height:200px;overflow-y:auto;font-size:0.8rem;color:#94a3b8;">
+                    <div>Connecting...</div>
+                </div>
+            </div>
+
+            <div class="card">
                 <h2>Quick Actions</h2>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button class="btn" onclick="refreshAll()">Refresh</button>
                     <button class="btn" onclick="window.open('/docs')">API Docs</button>
+                    <button class="btn" onclick="window.open('/dashboard')">Dashboard</button>
                 </div>
             </div>
         </div>
@@ -199,6 +207,60 @@
 
         // Auto-refresh every 30 seconds
         setInterval(refreshAll, 30000);
+
+        // ── WebSocket real-time updates ──────────────────────────────────
+        const eventsEl = document.getElementById('live-events');
+        let ws = null;
+        let reconnectTimer = null;
+
+        function addEvent(text) {
+            const ts = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.textContent = `[${ts}] ${text}`;
+            eventsEl.prepend(div);
+            // Keep max 50 events
+            while (eventsEl.children.length > 50) eventsEl.removeChild(eventsEl.lastChild);
+        }
+
+        function connectWS() {
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            ws = new WebSocket(`${proto}://${location.host}/ws`);
+
+            ws.onopen = () => {
+                addEvent('Connected');
+                eventsEl.querySelector('div:last-child').textContent = 'Connected';
+                // Subscribe to topics
+                ws.send(JSON.stringify({type:'subscribe',data:{topic:'episodes'}}));
+                ws.send(JSON.stringify({type:'subscribe',data:{topic:'batches'}}));
+            };
+
+            ws.onmessage = (e) => {
+                try {
+                    const msg = JSON.parse(e.data);
+                    if (msg.type === 'episode_progress') {
+                        const d = msg.data;
+                        addEvent(`Episode ${d.episode_id}: ${d.step} ${(d.progress*100).toFixed(0)}%`);
+                    } else if (msg.type === 'batch_progress') {
+                        const d = msg.data;
+                        addEvent(`Batch ${d.batch_id}: ${d.episode_id} (${d.completed}/${d.total})`);
+                    } else if (msg.type === 'qc_result') {
+                        const d = msg.data;
+                        addEvent(`QC ${d.episode_id}: ${d.status} (${d.findings_count} findings)`);
+                    }
+                } catch {}
+            };
+
+            ws.onclose = () => {
+                addEvent('Disconnected — reconnecting...');
+                reconnectTimer = setTimeout(connectWS, 3000);
+            };
+
+            ws.onerror = () => {
+                ws.close();
+            };
+        }
+
+        connectWS();
     </script>
 </body>
 </html>

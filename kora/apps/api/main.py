@@ -14,7 +14,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -380,3 +380,37 @@ async def system_status() -> dict[str, str | float | dict]:
         "disk_free_gb": info.disk_free_gb,
         "version": __version__,
     }
+
+
+# ── WebSocket Endpoints ───────────────────────────────────────────────────────
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket) -> None:
+    """WebSocket endpoint for real-time dashboard updates."""
+    from kora.apps.api.websocket import MessageType, WSMessage, ws_manager
+
+    conn_id = await ws_manager.connect(websocket)
+    try:
+        # Send welcome
+        welcome = WSMessage(
+            type=MessageType.PONG,
+            data={"connection_id": conn_id, "message": "Connected to Kora Studio"},
+        )
+        await websocket.send_text(welcome.to_json())
+
+        while True:
+            data = await websocket.receive_text()
+            ws_manager.handle_message(conn_id, data)
+    except WebSocketDisconnect:
+        ws_manager.disconnect(conn_id)
+    except Exception:
+        ws_manager.disconnect(conn_id)
+
+
+@app.get("/ws/stats")
+async def ws_stats() -> dict[str, int]:
+    """Get WebSocket connection statistics."""
+    from kora.apps.api.websocket import ws_manager
+
+    return ws_manager.get_stats()
