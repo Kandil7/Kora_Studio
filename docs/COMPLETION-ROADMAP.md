@@ -14,14 +14,14 @@
 | **Subtitle Generation** | ✅ Complete | ASS/SRT, Arabic RTL |
 | **Publishing** | ✅ Complete | YouTube/TikTok/Instagram |
 | **Analytics** | ✅ Complete | CTR/retention feedback |
-| **Analytics** | ✅ Complete | Metrics tracking |
+| **Batch Processing** | ✅ Complete | Multi-episode queue |
+| **Character Consistency** | ✅ Complete | Visual identity tracking |
 | **Backup/DR** | ✅ Complete | SQLite backup |
 | **Configuration** | ✅ Complete | kora.json |
 | **Installation** | ✅ Complete | Prerequisites check |
 | **Arabic UTF-8** | ✅ Complete | Golden string tests |
 | **Visual Generation** | ⚠️ Stub | ComfyUI not installed |
 | **Web UI** | ❌ Not started | Dashboard frontend |
-| **Batch Processing** | ❌ Not started | Multi-episode |
 
 ## Completion Phases
 
