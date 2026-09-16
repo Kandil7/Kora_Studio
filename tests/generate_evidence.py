@@ -1,11 +1,11 @@
 """Generate test evidence artifact."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 evidence = {
-    "timestamp": datetime.now(timezone.utc).isoformat(),
+    "timestamp": datetime.now(UTC).isoformat(),
     "commit": "8e32a3a",
     "total": 261,
     "passed": 261,

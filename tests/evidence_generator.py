@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -46,7 +46,7 @@ def get_git_commit() -> str:
 def run_test_suite() -> TestEvidence:
     """Run the full test suite and produce evidence."""
     evidence = TestEvidence(
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         commit=get_git_commit(),
     )
 
@@ -86,7 +86,7 @@ def run_test_suite() -> TestEvidence:
     except subprocess.TimeoutExpired:
         evidence.duration_seconds = time.time() - start
         evidence.success = False
-    except Exception as e:
+    except Exception:
         evidence.duration_seconds = time.time() - start
         evidence.success = False
 
@@ -121,7 +121,7 @@ if __name__ == "__main__":
     print("Running test suite...")
     evidence = run_test_suite()
 
-    print(f"\nResults:")
+    print("\nResults:")
     print(f"  Total: {evidence.total}")
     print(f"  Passed: {evidence.passed}")
     print(f"  Failed: {evidence.failed}")
