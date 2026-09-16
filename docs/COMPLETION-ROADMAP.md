@@ -21,7 +21,7 @@
 | **Installation** | ✅ Complete | Prerequisites check |
 | **Arabic UTF-8** | ✅ Complete | Golden string tests |
 | **Visual Generation** | ⚠️ Stub | ComfyUI not installed |
-| **Web UI** | ❌ Not started | Dashboard frontend |
+| **Web UI** | ⚠️ Backend Ready | FastAPI API, React pending |
 
 ## Completion Phases
 
