@@ -101,6 +101,26 @@ app = FastAPI(
 )
 
 
+# ── Static Files ──────────────────────────────────────────────────────────────
+
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/dashboard")
+async def dashboard() -> FileResponse:
+    """Serve the dashboard UI."""
+    return FileResponse(STATIC_DIR / "dashboard.html")
+
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
 # ── Health Endpoints ──────────────────────────────────────────────────────────
 
 

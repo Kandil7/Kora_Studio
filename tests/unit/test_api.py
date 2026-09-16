@@ -37,6 +37,11 @@ class TestHealth:
         assert data["name"] == "Kora Studio API"
         assert "docs" in data
 
+    def test_dashboard(self, client):
+        response = client.get("/dashboard")
+        assert response.status_code == 200
+        assert "text/html" in response.headers["content-type"]
+
 
 class TestEpisodes:
     def test_list_episodes_empty(self, client):
