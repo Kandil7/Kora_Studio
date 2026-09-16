@@ -1,0 +1,365 @@
+"""Kora Studio API — FastAPI backend for web dashboard.
+
+Provides:
+- Episode management (list, get, assemble, render)
+- Character management (list, add, validate)
+- Analytics queries
+- Batch job management
+- System status and health checks
+"""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+from kora import __version__
+
+
+# ── Response Models ───────────────────────────────────────────────────────────
+
+
+class HealthResponse(BaseModel):
+    """Health check response."""
+
+    status: str = "ok"
+    version: str = __version__
+    components: dict[str, str] = {}
+
+
+class EpisodeSummary(BaseModel):
+    """Episode summary for listing."""
+
+    id: str
+    title: str = ""
+    status: str = "unknown"
+    scenes: int = 0
+    duration_seconds: float = 0.0
+
+
+class EpisodeDetail(BaseModel):
+    """Full episode detail."""
+
+    id: str
+    title: str = ""
+    script: dict | None = None
+    timeline: dict | None = None
+    qc_report: dict | None = None
+    output_path: str | None = None
+
+
+class CharacterSummary(BaseModel):
+    """Character summary for listing."""
+
+    id: str
+    name: str
+    name_arabic: str = ""
+    outfits: int = 0
+    reference_images: int = 0
+    has_voice: bool = False
+
+
+class AnalyticsSummary(BaseModel):
+    """Analytics summary."""
+
+    total_episodes: int = 0
+    total_views: int = 0
+    avg_ctr: float = 0.0
+    avg_retention: float = 0.0
+    avg_engagement: float = 0.0
+
+
+class BatchSummary(BaseModel):
+    """Batch job summary."""
+
+    id: str
+    name: str = ""
+    status: str = "pending"
+    episodes: int = 0
+    progress: str = "0%"
+
+
+# ── App Setup ─────────────────────────────────────────────────────────────────
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """App lifespan — startup/shutdown events."""
+    # Startup
+    yield
+    # Shutdown
+
+
+app = FastAPI(
+    title="Kora Studio API",
+    description="Arabic comedy episode production system",
+    version=__version__,
+    lifespan=lifespan,
+)
+
+
+# ── Health Endpoints ──────────────────────────────────────────────────────────
+
+
+@app.get("/health", response_model=HealthResponse)
+async def health_check() -> HealthResponse:
+    """Health check endpoint."""
+    components = {}
+
+    # Check Ollama
+    try:
+        from kora.core.providers import check_ollama
+
+        ollama = check_ollama()
+        components["ollama"] = "up" if ollama.available else "down"
+    except Exception:
+        components["ollama"] = "error"
+
+    # Check ComfyUI
+    try:
+        from kora.core.providers import check_comfyui
+
+        comfy = check_comfyui()
+        components["comfyui"] = "up" if comfy.available else "down"
+    except Exception:
+        components["comfyui"] = "error"
+
+    return HealthResponse(
+        status="ok",
+        version=__version__,
+        components=components,
+    )
+
+
+@app.get("/")
+async def root() -> dict[str, str]:
+    """Root endpoint."""
+    return {
+        "name": "Kora Studio API",
+        "version": __version__,
+        "docs": "/docs",
+    }
+
+
+# ── Episode Endpoints ─────────────────────────────────────────────────────────
+
+
+@app.get("/api/episodes", response_model=list[EpisodeSummary])
+async def list_episodes() -> list[EpisodeSummary]:
+    """List all episodes."""
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs")
+    if not output_dir.exists():
+        return []
+
+    episodes = []
+    for episode_dir in output_dir.iterdir():
+        if not episode_dir.is_dir():
+            continue
+
+        script_file = episode_dir / "script.json"
+        title = ""
+        scenes = 0
+        if script_file.exists():
+            import json
+
+            script_data = json.loads(script_file.read_text(encoding="utf-8"))
+            title = script_data.get("episode_id", episode_dir.name)
+            scenes = len(script_data.get("scenes", []))
+
+        episodes.append(
+            EpisodeSummary(
+                id=episode_dir.name,
+                title=title,
+                status="assembled",
+                scenes=scenes,
+            )
+        )
+
+    return episodes
+
+
+@app.get("/api/episodes/{episode_id}", response_model=EpisodeDetail)
+async def get_episode(episode_id: str) -> EpisodeDetail:
+    """Get episode detail."""
+    from pathlib import Path
+    import json
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    if not output_dir.exists():
+        raise HTTPException(status_code=404, detail=f"Episode {episode_id} not found")
+
+    script = None
+    script_file = output_dir / "script.json"
+    if script_file.exists():
+        script = json.loads(script_file.read_text(encoding="utf-8"))
+
+    timeline = None
+    timeline_file = output_dir / "timeline.json"
+    if timeline_file.exists():
+        timeline = json.loads(timeline_file.read_text(encoding="utf-8"))
+
+    qc_report = None
+    qc_file = output_dir / "qc_report.json"
+    if qc_file.exists():
+        qc_report = json.loads(qc_file.read_text(encoding="utf-8"))
+
+    output_path = None
+    mp4_file = output_dir / f"{episode_id}.mp4"
+    if mp4_file.exists():
+        output_path = str(mp4_file)
+
+    return EpisodeDetail(
+        id=episode_id,
+        title=script.get("episode_id", episode_id) if script else episode_id,
+        script=script,
+        timeline=timeline,
+        qc_report=qc_report,
+        output_path=output_path,
+    )
+
+
+@app.delete("/api/episodes/{episode_id}")
+async def delete_episode(episode_id: str) -> dict[str, str]:
+    """Delete an episode."""
+    import shutil
+    from pathlib import Path
+
+    output_dir = Path("projects/.kora/outputs") / episode_id
+    if not output_dir.exists():
+        raise HTTPException(status_code=404, detail=f"Episode {episode_id} not found")
+
+    shutil.rmtree(output_dir)
+    return {"status": "deleted", "episode_id": episode_id}
+
+
+# ── Character Endpoints ───────────────────────────────────────────────────────
+
+
+@app.get("/api/characters", response_model=list[CharacterSummary])
+async def list_characters() -> list[CharacterSummary]:
+    """List all characters."""
+    from kora.engines.character import CharacterRegistry
+
+    registry = CharacterRegistry()
+    characters = registry.list_characters()
+
+    return [
+        CharacterSummary(
+            id=char.id,
+            name=char.name,
+            name_arabic=char.name_arabic,
+            outfits=len(char.outfits),
+            reference_images=len(char.reference_images),
+            has_voice=char.voice_id is not None,
+        )
+        for char in characters
+    ]
+
+
+@app.post("/api/characters", response_model=CharacterSummary)
+async def create_character(
+    character_id: str,
+    name: str,
+    name_arabic: str = "",
+    description: str = "",
+) -> CharacterSummary:
+    """Create a new character."""
+    from kora.engines.character import CharacterProfile, CharacterRegistry
+
+    registry = CharacterRegistry()
+    profile = CharacterProfile(
+        id=character_id,
+        name=name,
+        name_arabic=name_arabic,
+        description=description,
+    )
+    registry.add_character(profile)
+
+    return CharacterSummary(
+        id=profile.id,
+        name=profile.name,
+        name_arabic=profile.name_arabic,
+    )
+
+
+@app.get("/api/characters/{character_id}/validate")
+async def validate_character(character_id: str) -> dict[str, str | list[str] | bool]:
+    """Validate character for consistent generation."""
+    from kora.engines.character import CharacterRegistry
+
+    registry = CharacterRegistry()
+    issues = registry.validate_consistency(character_id)
+
+    return {
+        "character_id": character_id,
+        "issues": issues,
+        "valid": len(issues) == 0,
+    }
+
+
+# ── Analytics Endpoints ───────────────────────────────────────────────────────
+
+
+@app.get("/api/analytics", response_model=AnalyticsSummary)
+async def get_analytics() -> AnalyticsSummary:
+    """Get analytics summary."""
+    from kora.engines.analytics import AnalyticsEngine
+
+    engine = AnalyticsEngine()
+    stats = engine.get_aggregate_stats()
+
+    return AnalyticsSummary(
+        total_episodes=stats.get("total_episodes", 0),
+        total_views=stats.get("total_views", 0),
+        avg_ctr=stats.get("avg_ctr", 0.0),
+        avg_retention=stats.get("avg_retention", 0.0),
+        avg_engagement=stats.get("avg_engagement_rate", 0.0),
+    )
+
+
+# ── Batch Endpoints ───────────────────────────────────────────────────────────
+
+
+@app.get("/api/batches", response_model=list[BatchSummary])
+async def list_batches() -> list[BatchSummary]:
+    """List all batch jobs."""
+    from kora.engines.batch import BatchConfig, BatchProcessor
+
+    config = BatchConfig()
+    processor = BatchProcessor(config)
+    batches = processor.list_batches()
+
+    return [
+        BatchSummary(
+            id=b["id"],
+            name=b.get("name", ""),
+            status=b.get("status", "unknown"),
+            episodes=b.get("episodes", 0),
+            progress=b.get("progress", "0%"),
+        )
+        for b in batches
+    ]
+
+
+# ── System Endpoints ──────────────────────────────────────────────────────────
+
+
+@app.get("/api/system/status")
+async def system_status() -> dict[str, str | float | dict]:
+    """Get system status."""
+    from kora.core.hardware import detect_system_info
+
+    info = detect_system_info()
+
+    return {
+        "gpu": info.gpu.name,
+        "vram_gb": info.gpu.vram_total_gb,
+        "ram_gb": info.total_ram_gb,
+        "disk_free_gb": info.disk_free_gb,
+        "version": __version__,
+    }

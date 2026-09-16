@@ -1066,6 +1066,26 @@ def analytics() -> None:
 
 
 @cli.command()
+@click.option("--host", default="127.0.0.1", help="Host to bind to")
+@click.option("--port", default=8000, help="Port to bind to")
+@click.option("--reload", is_flag=True, help="Enable auto-reload")
+def serve(host: str, port: int, reload: bool) -> None:
+    """Start the Kora Studio API server."""
+    import uvicorn
+
+    console.print(f"[bold]Starting Kora Studio API on {host}:{port}...[/bold]\n")
+    console.print(f"  Docs: http://{host}:{port}/docs")
+    console.print(f"  Health: http://{host}:{port}/health\n")
+
+    uvicorn.run(
+        "kora.apps.api.main:app",
+        host=host,
+        port=port,
+        reload=reload,
+    )
+
+
+@cli.command()
 def dashboard() -> None:
     """Show system dashboard — overview of all components."""
     from kora.core.hardware import detect_system_info
