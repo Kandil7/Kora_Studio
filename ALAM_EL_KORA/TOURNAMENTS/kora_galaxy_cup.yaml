@@ -1,0 +1,60 @@
+tournament:
+  id: kora_galaxy_cup
+  name_ar: "كأس مجرة الكرة"
+  name_en: "Kora Galaxy Cup"
+  short_name: "كأس المجرة"
+  type: world
+  level: club
+  organizer: "الاتحاد العالمي لكرة القدم"
+  founded: 2018
+  edition: 9
+  format: "مجموعات ثم خروج المغلوب"
+  teams: 32
+  groups: 8
+  knockout_rounds: 4
+  season: "يونيو - يوليو"
+  prize:
+    winner: "كأس المجرة + 50 مليون دولار"
+    runner_up: "كأس فضي + 25 مليون دولار"
+    third: "كأس برونز + 10 مليون دولار"
+  qualification:
+    description: "أبطال الدوريات القارية"
+    spots:
+      africa: 4
+      asia: 4
+      europe: 8
+      south_america: 4
+      north_america: 2
+      oceania: 1
+      host: 1
+      defending: 1
+      wildcard: 7
+  history: |
+    كأس مجرة الكرة هي أهم بطولة للأندية في عالم الكورة.
+    بدأت سنة 2018 وفاز بها الهلال السماوي في أول نسخة.
+    تجمع أفضل الأندية من كل القارات.
+  champions:
+    most_titles:
+      club: sky_hilal_fc
+      count: 3
+    current: sky_hilal_fc
+    all:
+      - year: 2018
+        winner: sky_hilal_fc
+        runner_up: nile_fc
+        score: "3-2"
+      - year: 2019
+        winner: madrid_royal_fc
+        runner_up: sky_hilal_fc
+        score: "2-1"
+      - year: 2020
+        winner: barca_catalan_fc
+        runner_up: nile_fc
+        score: "4-1"
+  comedy_elements:
+    - "المعلق ينسى اسم البطولة"
+    - "الفائز يخسر في المباراة التالية"
+    - "ال컵 يُسرق في كل نسخة"
+    - "الرئيس يحتفل قبل نهاية المباراة"
+  universe: prime
+  status: active

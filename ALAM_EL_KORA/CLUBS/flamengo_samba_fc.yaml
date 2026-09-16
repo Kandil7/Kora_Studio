@@ -1,0 +1,24 @@
+club:
+  id: flamengo_samba_fc
+  name_ar: "فلامنغو السامبا"
+  name_en: "Flamengo Samba FC"
+  short_name: "فلامنغو"
+  city: "ريو دي جانيرو"
+  country: "البرازيل"
+  region: south_america
+  founded: 1895
+  identity: "نادي السامبا"
+  motto: "Fla é paixão"
+  colors:
+    primary: "#FF0000"
+    secondary: "#000000"
+  stadium:
+    name: "ماراكانا"
+    capacity: 78000
+  rival: "بالميراس"
+  comedy_traits:
+    - "يتحدثون عن السامبا في كل مباراة"
+    - "المدرب يرقص قبل كل مباراة"
+    - "اللاعبون يلعبون بالرقص"
+  universe: prime
+  status: active

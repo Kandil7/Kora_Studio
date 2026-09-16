@@ -1,0 +1,24 @@
+club:
+  id: lions_morocco_fc
+  name_ar: "أسود المغرب"
+  name_en: "Lions of Morocco FC"
+  short_name: "الأسود"
+  city: "الرباط"
+  country: "المغرب"
+  region: mena
+  founded: 1958
+  identity: "نادي القوة"
+  motto: "الأسود لا تهرب"
+  colors:
+    primary: "#FF0000"
+    secondary: "#008000"
+  stadium:
+    name: "ستاد الرباط"
+    capacity: 55000
+  rival: atlas_dar_fc
+  comedy_traits:
+    - "يتحدثون عن القوة في كل مباراة"
+    - "المدرب يرتدي ثوب أسد"
+    - "اللاعبون يزمخرون"
+  universe: prime
+  status: active

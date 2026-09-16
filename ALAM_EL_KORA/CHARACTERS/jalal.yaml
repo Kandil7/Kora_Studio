@@ -1,0 +1,43 @@
+character:
+  id: jalal
+  name_ar: "جلال الصاخب"
+  name_en: "Jalal Al-Sahkikh"
+  short_name: "جلال"
+  type: original
+  role: media
+  universe: [prime, trendverse]
+  age: 45
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "مذيع رياضي مصري، يشتهر بصوته العالي"
+  appearance:
+    height: 180
+    build: "متوسط"
+    hair: "أبيض"
+    eyes: "بني"
+    style: "بدلة رسمية، حافظة ميكروفون"
+  personality:
+    traits: [loud, dramatic, passionate, entertaining]
+    flaws: ["صوته عالي جداً", "ي夸张 كل حاجة"]
+    strengths: ["صوت قوي", "تسلية"]
+  club:
+    role: "مذيع رياضي"
+    channel: "عالم الكورة"
+  relationships:
+    colleague: " hakim_al_sakher"
+    rival: "المذيع المنافس"
+  arc:
+    goal: "أن يكون أشهر مذيع في العالم العربي"
+    conflict: "صراع مع المذيعين المنافسين"
+    growth: "يتعلم أن الهدوء أحياناً أفضل"
+  quotes:
+    - "أنا جلال الصاخب، والصوت عالي!"
+    - "يا جماهير يا كبيرة!"
+    - "النيل فاز! النيل خسر! النيل فاز!"
+    - "يا سلام يا سلام يا سلام!"
+  comedy_scenes:
+    - "يصرخ حتى ينكسر الميكروفون"
+    - "ينسى اسم اللاعب وسط البث"
+    - "يحتفل بهدف قبل ما يدخل المرمى"
+    - "يصيح على الحكم وينسى يعلق"
+  status: active

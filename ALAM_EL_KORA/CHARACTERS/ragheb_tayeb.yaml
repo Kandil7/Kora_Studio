@@ -1,0 +1,45 @@
+character:
+  id: ragheb_tayeb
+  name_ar: "رجب طيب"
+  name_en: "Ragheb Tayeb"
+  short_name: "رجب"
+  type: original
+  role: president
+  universe: [prime, chaos, trendverse]
+  age: 60
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "رجل أعمال مصري، اشترى النيل سنة 2015"
+  appearance:
+    height: 180
+    build: "بدين"
+    hair: "أسود مصطنع"
+    eyes: "بني"
+    style: "بدلة رسمية، ساعة غالية"
+  personality:
+    traits: [charismatic, volatile, dramatic, generous]
+    flaws: ["متقلب", "يحب التلفزيون", "يطرد المدربين"]
+    strengths: ["كاريزما", "فلوس"]
+  club:
+    current: nile_fc
+    role: "مالك ورئيس"
+    since: 2015
+  relationships:
+    coach: hossam
+    star_player: hamza
+    rival_president: "رئيس القلعة"
+  arc:
+    goal: "جعل النيل أفضل نادي في العالم"
+    conflict: "صراع مع المدربين واللاعبين"
+    growth: "يتعلم أن الثقة بالفريق أهم من التدخل"
+  quotes:
+    - "أنا رجب طيب، وأنا بحب النيل"
+    - "المدرب مفصول!"
+    - "إحنا مش بنخسر، إحنا بنتعلم"
+    - "النيل نادي، مش شركة"
+  comedy_scenes:
+    - "يطرد المدرب بعد كل مباراة"
+    - "يدخل غرفة خلع الملابس ويهاجم اللاعبين"
+    - "يحضر مؤتمراً صحفياً وي宣布 صفقة جديدة"
+    - "يرقص في الملعب بعد الفوز"
+  status: active

@@ -1,0 +1,24 @@
+club:
+  id: bavaria_munich_fc
+  name_ar: "بافاريا ميونخ"
+  name_en: "Bavaria Munich FC"
+  short_name: "بافاريا"
+  city: "ميونخ"
+  country: "ألمانيا"
+  region: europe
+  founded: 1900
+  identity: "نادي الدقة"
+  motto: "Mia san mia"
+  colors:
+    primary: "#DC052D"
+    secondary: "#0066B2"
+  stadium:
+    name: "أليانز أرينا"
+    capacity: 75000
+  rival: "دورتموند"
+  comedy_traits:
+    - "يتحدثون عن الدقة في كل مباراة"
+    - "المدرب يرتدي ساعة غالية"
+    - "اللاعبون يلعبون كأنهم آلات"
+  universe: prime
+  status: active

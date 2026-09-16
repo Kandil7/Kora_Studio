@@ -1,0 +1,66 @@
+character:
+  id: kory
+  name_ar: "كورى"
+  name_en: "Kory"
+  type: original
+  role: hero
+  species: sentient_football
+  universe: [prime, chaos, legends, trendverse]
+  appearance:
+    type: football
+    size: small
+    color: golden
+    features: [eyes, mouth, legs, arms]
+  personality:
+    core: [optimistic, witty, passionate, curious]
+    flaw: naive
+    motivation: "make football fun for everyone"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: energetic
+  catchphrases:
+    primary: "يلا نلعب!"
+    secondary: "كرة واحدة، عالم كامل!"
+    reactions:
+      goal: "GOOOAL ya walad!"
+      fail: "Ya rab..."
+      surprise: "Ya salam!"
+      anger: "Ya Allah!"
+  expressions:
+    - happy
+    - sad
+    - angry
+    - shocked
+    - excited
+    - confused
+    - proud
+    - scared
+    - sneaky
+    - loving
+    - neutral
+  animation_states:
+    - idle
+    - bounce
+    - roll
+    - fly
+    - deflate
+    - inflate
+    - spin
+    - wave
+  relationships:
+    - name: "Abu Dahka"
+      type: rival
+      description: "المنافس ewiges"
+    - name: "The Referee"
+      type: nemesis
+      description: "الحكم الذي يطارده دائماً"
+    - name: "The Commentator"
+      type: friend
+      description: "صديقه المعلق"
+  origin: |
+    ظهر Kory في القاهرة سنة 2020.
+    لا أحد يعرف من أين جاء.
+    أصبح المعلق الرسمي لعالم الكورة.
+  content_role: narrator, host, reactor
+  status: active

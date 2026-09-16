@@ -1,0 +1,60 @@
+character:
+  id: hamza
+  name_ar: "حمزة عبد الكريم"
+  name_en: "Hamza Abdel Karim"
+  short_name: "حمزة"
+  type: original
+  role: hero
+  universe: [prime, what_if, legends]
+  age: 22
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "نشأ في حي شعبي بالقاهرة، بدأ اللعب في الشوارع"
+  appearance:
+    height: 175
+    build: "نحيف"
+    hair: "أسود"
+    eyes: "بني"
+    style: "شعر قصير، لحية خفيفة"
+  personality:
+    traits: [ambitious, passionate, loyal, stubborn]
+    flaws: ["يتسرع في القرارات", "يغضب بسرعة"]
+    strengths: ["سرعة خيالية", "مراوغة ممتازة"]
+  skills:
+    pace: 95
+    dribbling: 90
+    shooting: 85
+    passing: 80
+    defending: 40
+    overall: 88
+  club:
+    current: nile_fc
+    previous:
+      - "نادي طنطا"
+      - "أكاديمية النيل"
+    number: 10
+    position: "جناح أيمن"
+    contract_until: 2028
+  relationships:
+    friends:
+      - karim_mahmoud
+      - ahmed_elseid
+    enemies:
+      - ragheb_tayeb
+      - "مدرب القلعة"
+    love_interest: "ليلى المصري"
+    mentor: "حسام البدري"
+  arc:
+    goal: "الانتقال لأوروبا"
+    conflict: "صراع مع إدارة النيل"
+    growth: "يتعلم الصبر والعمل الجماعي"
+    resolution: "ينتقل لمدريد الملكي"
+  quotes:
+    - "أنا مش بلعب للفلوس، أنا بلعب للتاريخ"
+    - "لو مش فاهم، ارجع اتفرج في التليفزيون"
+    - "أنا من النيل، والنيل ما بيجفش"
+  comedy_scenes:
+    - "يرفض التوقيع على عقد جديد لأنه عايز رقم 7 مش 10"
+    - "يضيع ركلة جزاء لأنه نسي يلبس الحذاء"
+    - "يحتفل بهدف برقصة غريبة تنتشر على تيك توك"
+  status: active

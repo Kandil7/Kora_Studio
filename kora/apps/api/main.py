@@ -20,6 +20,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from kora import __version__
+from kora.apps.api.brand_routes import router as brand_router
+from kora.apps.api.world_routes import router as world_router
 
 # ── Response Models ───────────────────────────────────────────────────────────
 
@@ -116,6 +118,12 @@ async def dashboard() -> FileResponse:
 
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+# ── Routers ──────────────────────────────────────────────────────────────────
+
+app.include_router(brand_router)
+app.include_router(world_router)
 
 
 # ── Health Endpoints ──────────────────────────────────────────────────────────

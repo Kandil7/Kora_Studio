@@ -1,0 +1,78 @@
+club:
+  id: sky_hilal_fc
+  name_ar: "الهلال السماوي"
+  name_en: "Sky Hilal FC"
+  short_name: "الهلال"
+  city: "الرياض"
+  country: "السعودية"
+  region: gulf
+  founded: 1950
+  founder: "أمير سعودي"
+  identity: "نادي المليارديرات"
+  motto: "نحو السماء"
+  colors:
+    primary: "#1E88E5"
+    secondary: "#FFFFFF"
+    tertiary: "#FFD700"
+  nickname: "الزعيم"
+  stadium:
+    name: "ستاد الملك فهد"
+    capacity: 68000
+    nickname: "قلعة الزعيم"
+    opened: 1987
+  fans:
+    name: "الhilalويون"
+    chant: "hilal ya hilal"
+    size: "20 مليون"
+  philosophy: "شراء أفضل اللاعبين"
+  style: "Galácticos"
+  formation: "4-3-3"
+  rival: royal_nassr_fc
+  rivalry_name: "ديربي الرياض"
+  owner:
+    name: " Prince فهد"
+    type: "أمير"
+    since: 2000
+    personality: "طموح، يحب الفوز بأي ثمن"
+  coach:
+    name: "خورخي耶稣"
+    nationality: "برازيلي"
+    style: "هجومي"
+    since: 2023
+    personality: "عاطفي، يبكي بعد الفوز"
+  star_player:
+    name: "نجم الخليج"
+    position: "مهاجم"
+    number: 9
+    age: 28
+    nationality: "سعودي"
+  history: |
+    الهلال السماوي تأسس سنة 1950 ويُعتبر أغنى نادي عربي.
+    يشتري أفضل اللاعبين من كل مكان.
+    حقق 60 بطولة محلية و15 بطولة عربية و5 بطولات قارية.
+  scandals:
+    - year: 2024
+      description: "شراء حمزة عبد الكريم بأغلى صفقة عربية"
+    - year: 2022
+      description: "إقالة 5 مدربين في موسم واحد"
+  trophies:
+    total: 80
+    local: 60
+    arab: 15
+    continental: 5
+  weaknesses:
+    - "لا يوجد فريق، فقط نجوم"
+    - "النجوم لا يلعبون معاً"
+    - "الإدارة تغير المدرب كل شهر"
+  comedy_traits:
+    - "يشترون لاعب جديد كل أسبوع"
+    - "المدرب لا يعرف أسماء اللاعبين"
+    - "النجوم يتنافسون على الكاميرات أكثر من الملعب"
+    - "الفوز لا يكفي، لازم يكون بـ 5 أهداف"
+  content_hooks:
+    - "صفقات الهلال الكبيرة"
+    - "صراع النجوم"
+    - "ديربي الرياض"
+    - "الهلال في دوري الأبطال"
+  universe: prime
+  status: active

@@ -1,0 +1,51 @@
+character:
+  id: karim_mahmoud
+  name_ar: "كريم محمود"
+  name_en: "Karim Mahmoud"
+  short_name: "كريم"
+  type: original
+  role: rival
+  universe: [prime, what_if, chaos]
+  age: 25
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "انتقال من النيل للقلعة في صفقة جدلت القاهرة"
+  appearance:
+    height: 180
+    build: "رياضي"
+    hair: "أسود"
+    eyes: "أخضر"
+    style: "شعر طويل، نظارات شمسية"
+  personality:
+    traits: [confident, ambitious, flashy, competitive]
+    flaws: ["مغرور", "يحب الأضواء"]
+    strengths: ["تسديد قوي", "قيادة"]
+  skills:
+    pace: 85
+    dribbling: 82
+    shooting: 92
+    passing: 78
+    defending: 35
+    overall: 86
+  club:
+    current: fortress_fc
+    previous:
+      - nile_fc
+    number: 7
+    position: "مهاجم صريح"
+  relationships:
+    friends:
+      - ahmed_elseid
+    enemies:
+      - hamza
+      - ragheb_tayeb
+    rival: hamza
+  arc:
+    goal: "إثبات أنه أفضل من حمزة"
+    conflict: "صراع مع حمزة والنيل"
+    growth: "يتعلم أن الفريق أهم من الأنا"
+  quotes:
+    - "أنا كريم، أنا الملك"
+    - "القلعة بناها النيل"
+    - "الفوز أنا唯一"
+  status: active

@@ -1,0 +1,31 @@
+tournament:
+  id: chaos_cup
+  name_ar: "كأس الفوضى"
+  name_en: "Chaos Cup"
+  short_name: "الفوضى"
+  type: special
+  level: club
+  organizer: "عالم الكورة"
+  founded: 2024
+  edition: 3
+  format: "فوضى كاملة"
+  teams: 16
+  season: "أبريل"
+  prize:
+    winner: "البقاء"
+    runner_up: "النفي"
+  description: |
+    بطولة بدون قواعد.
+    أي شيء ممكن.
+    المباريات لا تنتهي إلا عندما يقرر أحد اللاعبين.
+  history: |
+    بدأت البطولة كنكتة.
+    أصبحت أشهر بطولة في عالم الكورة.
+  comedy_elements:
+    - "الحكم يلعب بدلاً من التحكيم"
+    - "الكرة ترفض الدخول في المرمى"
+    - "المدرب يطارد الكرة"
+    - "الرئيس يلعب بدلاً من اللاعبين"
+    - "المباراة لا تنتهي أبداً"
+  universe: chaos
+  status: active

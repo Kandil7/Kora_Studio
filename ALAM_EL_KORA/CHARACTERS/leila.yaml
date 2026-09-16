@@ -1,0 +1,44 @@
+character:
+  id: leila
+  name_ar: "ليلى المصري"
+  name_en: "Leila Al-Masri"
+  short_name: "ليلى"
+  type: original
+  role: media
+  universe: [prime, trendverse]
+  age: 30
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "صحفية رياضية، تكتب تحقيقات جريئة"
+  appearance:
+    height: 165
+    build: "نحيفة"
+    hair: "أسود طويل"
+    eyes: "أخضر"
+    style: "أنيقة، مهنية"
+  personality:
+    traits: [brave, investigative, persistent, clever]
+    flaws: ["تتصرف أحياناً بدون تفكير"]
+    strengths: ["تحقيقات", "شجاعة"]
+  club:
+    role: "صحفية رياضية"
+    channel: "عالم الكورة"
+  relationships:
+    friend: kory
+    love_interest: hamza
+    rival: "الصحفي المنافس"
+  arc:
+    goal: "الكشف عن الفساد في كرة القدم"
+    conflict: "صراع مع الأندية والأدوار"
+    growth: "تتعلم أن الصبر أهم من السرعة"
+  quotes:
+    - "أنا ليلى، والحقيقة لازم تطلع"
+    - "الصحافة مش هينة"
+    - "الفساد مش بيخفي نفسه"
+    - "أنا مش بلعب، أنا بكتب"
+  comedy_scenes:
+    - "تتبع الانتقالات كأنها جريمة"
+    - "تستجوب اللاعبين كأنهم مشتبه بهم"
+    - "تكتب تحقيقات عن كل مباراة"
+    - "تتعرف على أسرار النادي بالصدفة"
+  status: active

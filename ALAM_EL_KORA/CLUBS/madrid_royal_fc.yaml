@@ -1,0 +1,80 @@
+club:
+  id: madrid_royal_fc
+  name_ar: "مدريد الملكي"
+  name_en: "Madrid Royal FC"
+  short_name: "مدريد"
+  city: "مدريد"
+  country: "إسبانيا"
+  region: europe
+  founded: 1902
+  founder: "ريال مدريد"
+  identity: "نادي الأبطال"
+  motto: "Hala Madrid"
+  colors:
+    primary: "#FFFFFF"
+    secondary: "#FFD700"
+    tertiary: "#000000"
+  nickname: "النادي الملكي"
+  stadium:
+    name: "ستاد سانتياغو بيرنابيو"
+    capacity: 81000
+    nickname: "قلعة الملكي"
+    opened: 1947
+  fans:
+    name: "المدريديستا"
+    chant: "Hala Madrid"
+    size: "100 مليون"
+  philosophy: "الفوز دايماً"
+  style: "Galácticos"
+  formation: "4-3-3"
+  rival: barca_catalan_fc
+  rivalry_name: "El Clásico"
+  owner:
+    name: "فلورنتينو بيريز"
+    type: "رجل أعمال"
+    since: 2000
+    personality: "طموح، يحب النجوم"
+  coach:
+    name: "كارلو أنشيلوتي"
+    nationality: "إيطالي"
+    style: " متوازن"
+    since: 2021
+    personality: "هادئ، خبير، يفوز بالبطولات"
+  star_player:
+    name: "فينيسيوس جونيور"
+    position: "جناح أيمن"
+    number: 7
+    age: 25
+    nationality: "برازيلي"
+  history: |
+    مدريد الملكي هو أنجح نادي في تاريخ كرة القدم.
+    حقق 35 دوري أبطال أوروبا و36 دوري إسباني.
+    يشتري أفضل اللاعبين في العالم.
+  scandals:
+    - year: 2023
+      description: "محاولة شراء حمزة عبد الكريم"
+    - year: 2018
+      description: "إقالة مدرب بعد الفوز بدوري الأبطال"
+  trophies:
+    total: 100
+    local: 36
+    arab: 0
+    continental: 35
+    world: 8
+    other: 21
+  weaknesses:
+    - "يعتمد على النجوم فقط"
+    - "لا يوجد بنية تحتية"
+    - "النجوم يرحلون كل موسم"
+  comedy_traits:
+    - "يشترون لاعب جديد كل صيف"
+    - "المدرب لا يدوم أكثر من موسمين"
+    - "النجوم يتناقشون على الأرقام"
+    - "الفوز 2-0 يعتبر خسارة"
+  content_hooks:
+    - "محاولة شراء حمزة"
+    - "El Clásico"
+    - "دوري الأبطال"
+    - "صراع النجوم"
+  universe: prime
+  status: active

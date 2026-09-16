@@ -1329,5 +1329,185 @@ def visual_workflow(workflow_id: str, output: str) -> None:
         sys.exit(1)
 
 
+# ── World Bible Commands ──────────────────────────────────────────────────────
+
+
+@cli.group()
+def world() -> None:
+    """World Bible — query عالم الكورة universe data."""
+    pass
+
+
+@world.command("summary")
+def world_summary() -> None:
+    """Show world bible summary."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    s = bible.summary()
+    console.print("[bold]عالم الكورة — World Bible Summary[/bold]\n")
+    console.print(f"  Clubs:        {s['clubs']}")
+    console.print(f"  Characters:   {s['characters']}")
+    console.print(f"  Tournaments:  {s['tournaments']}")
+    console.print(f"  Universes:    {s['universes']}")
+    console.print(f"  Regions:      {', '.join(s['regions'])}")
+    console.print(f"  Countries:    {', '.join(s['countries'])}")
+
+
+@world.command("clubs")
+@click.option("--region", "-r", help="Filter by region")
+@click.option("--country", "-c", help="Filter by country")
+def world_clubs(region: str | None, country: str | None) -> None:
+    """List clubs."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if region:
+        clubs = bible.get_clubs_by_region(region)
+    elif country:
+        clubs = bible.get_clubs_by_country(country)
+    else:
+        clubs = list(bible.clubs.values())
+
+    table = Table(title="عالم الكورة — Clubs")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("City", style="yellow")
+    table.add_column("Country")
+    table.add_column("Rival", style="red")
+    for c in clubs:
+        table.add_row(c.id, c.name_ar, c.name_en, c.city, c.country, c.rival)
+    console.print(table)
+
+
+@world.command("club")
+@click.argument("club_id")
+def world_club(club_id: str) -> None:
+    """Show club details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if club_id not in bible.clubs:
+        console.print(f"[red]Club '{club_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.clubs[club_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  City:      {c.city}")
+    console.print(f"  Country:   {c.country}")
+    console.print(f"  Founded:   {c.founded}")
+    console.print(f"  Identity:  {c.identity}")
+    console.print(f"  Motto:     {c.motto}")
+    console.print(f"  Stadium:   {c.stadium.get('name', 'N/A')}")
+    console.print(f"  Rival:     {c.rival}")
+    if c.comedy_traits:
+        console.print("\n  [yellow]Comedy Traits:[/yellow]")
+        for t in c.comedy_traits:
+            console.print(f"    - {t}")
+
+
+@world.command("characters")
+@click.option("--role", "-r", help="Filter by role")
+@click.option("--type", "-t", "char_type", help="Filter by type")
+def world_characters(role: str | None, char_type: str | None) -> None:
+    """List characters."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if role:
+        chars = bible.get_characters_by_role(role)
+    elif char_type:
+        chars = bible.get_characters_by_type(char_type)
+    else:
+        chars = list(bible.characters.values())
+
+    table = Table(title="عالم الكورة — Characters")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Role", style="yellow")
+    table.add_column("Type")
+    for c in chars:
+        table.add_row(c.id, c.name_ar, c.name_en, c.role, c.type)
+    console.print(table)
+
+
+@world.command("character")
+@click.argument("char_id")
+def world_character(char_id: str) -> None:
+    """Show character details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if char_id not in bible.characters:
+        console.print(f"[red]Character '{char_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.characters[char_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  Role:      {c.role}")
+    console.print(f"  Type:      {c.type}")
+    console.print(f"  Universe:  {', '.join(c.universe)}")
+    if c.quotes:
+        console.print("\n  [yellow]Quotes:[/yellow]")
+        for q in c.quotes[:3]:
+            console.print(f'    "{q}"')
+    if c.comedy_scenes:
+        console.print("\n  [yellow]Comedy Scenes:[/yellow]")
+        for s in c.comedy_scenes[:3]:
+            console.print(f"    - {s}")
+
+
+@world.command("tournaments")
+@click.option(
+    "--type", "-t", "t_type", help="Filter by type (world, continental, national, special)"
+)
+def world_tournaments(t_type: str | None) -> None:
+    """List tournaments."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if t_type:
+        tours = bible.get_tournaments_by_type(t_type)
+    else:
+        tours = list(bible.tournaments.values())
+
+    table = Table(title="عالم الكورة — Tournaments")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Type", style="yellow")
+    table.add_column("Teams")
+    for t in tours:
+        table.add_row(t.id, t.name_ar, t.name_en, t.type, str(t.teams))
+    console.print(table)
+
+
+@world.command("map")
+def world_map() -> None:
+    """Show world map of clubs by country."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    world_map = bible.get_world_map()
+    console.print("[bold]عالم الكورة — World Map[/bold]\n")
+    for country, clubs in world_map.items():
+        console.print(f"  [yellow]{country}[/yellow]")
+        for c in clubs:
+            console.print(f"    - {c['name_ar']} ({c['name_en']}) — {c['city']}")
+        console.print()
+
+
+@world.command("pipeline")
+def world_pipeline() -> None:
+    """Show content engine pipeline."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    pipeline = bible.get_content_pipeline()
+    console.print("[bold]Content Engine Pipeline[/bold]\n")
+    for step, desc in pipeline.items():
+        console.print(f"  {desc}")
+
+
 if __name__ == "__main__":
     cli()

@@ -1,0 +1,43 @@
+character:
+  id: abu_dahka
+  name_ar: "أبو دهكة"
+  name_en: "Abu Dahka"
+  short_name: "أبو دهكة"
+  type: original
+  role: trickster
+  universe: [prime, chaos, what_if]
+  age: 35
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "وكيل لاعبين مصري، يتدخل في كل صفقة"
+  appearance:
+    height: 175
+    build: "نحيف"
+    hair: "أسود"
+    eyes: "بني فاتح"
+    style: "نظارات، بدلات رخيصة، يبتسم دائماً"
+  personality:
+    traits: [cunning, charismatic, manipulative, loyal to himself]
+    flaws: ["محتال", "لا يahihi الوفاء"]
+    strengths: ["مفاوضات", "علاقات"]
+  club:
+    role: "وكيل لاعبين مستقل"
+    clients: [hamza, karim_mahmoud]
+  relationships:
+    enemy: kory
+    clients: [hamza, karim_mahmoud]
+    friends: []
+  arc:
+    goal: "جمع أكبر قدر من المال"
+    conflict: "صراع مع kory والأندية"
+    growth: "يتعلم أن الوفاء أهم من المال"
+  quotes:
+    - "الفلوس مش كل حاجة... بس هي أغلب الحاجات"
+    - "أنا أبو دهكة، وكل لاعب ليه سعر"
+    - "الصفقة خلصت... بس لسه ما اتفقناش"
+  comedy_scenes:
+    - "يبيع اللاعب للناديين في نفس الوقت"
+    - "يغيّر هويته كل مباراة"
+    - "يبيع حمزة للقلعة والنيل في نفس الوقت"
+    - "يحتفل بالصفقة قبل ما اللاعب يعرف"
+  status: active

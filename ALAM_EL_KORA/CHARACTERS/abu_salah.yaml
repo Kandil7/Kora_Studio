@@ -1,0 +1,43 @@
+character:
+  id: abu_salah
+  name_ar: "أبو صلاح"
+  name_en: "Abu Salah"
+  short_name: "أبو صلاح"
+  type: original
+  role: media
+  universe: [prime, trendverse, chaos]
+  age: 40
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "معلق رياضي، يشتهر بنكاته السريعة"
+  appearance:
+    height: 175
+    build: "متوسط"
+    hair: "أسود"
+    eyes: "بني"
+    style: "نظارات رياضية، بلوفر"
+  personality:
+    traits: [funny, quick-witted, passionate, loud]
+    flaws: ["ينسى أحياناً اسم اللاعب"]
+    strengths: ["نكات سريعة", "تعليق ممتع"]
+  club:
+    role: "معلق رياضي"
+    channel: "عالم الكورة"
+  relationships:
+    colleague: jalal
+    rival: "المعلق المنافس"
+  arc:
+    goal: "أن يكون أشهر معلق في العالم"
+    conflict: "صراع مع المعلقين المنافسين"
+    growth: "يتعلم أن الجدية أحياناً أفضل"
+  quotes:
+    - "أنا أبو صلاح، والنكتة جاهزة"
+    - "النيل فاز! بس استنوا..."
+    - "الحكم غلط! بس عادي، احنا متعودين"
+    - "يا سلام يا سلام... والله يا سلام"
+  comedy_scenes:
+    - "يعلق على مباراة غلط تماماً"
+    - "ينسى اسم اللاعب ويقول 'اللي هناك'"
+    - "يعلق على مباراة تانية وهو بيتفرج على الأولى"
+    - "يقول نكتة في التوقيت الغلط"
+  status: active

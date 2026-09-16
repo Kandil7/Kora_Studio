@@ -1,0 +1,46 @@
+character:
+  id: hossam
+  name_ar: "حسام البدري"
+  name_en: "Coach Hossam"
+  short_name: "حسام"
+  type: original
+  role: coach
+  universe: [prime, chaos, trendverse]
+  age: 55
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "مدرب سابق للنيل، أُقيل 47 مرة، عُيّد 48 مرة"
+  appearance:
+    height: 170
+    build: "متوسط"
+    hair: "أبيض"
+    eyes: "بني غامق"
+    style: "بدلة رياضية، عرق دائماً"
+  personality:
+    traits: [strategic, passionate, stubborn, unlucky]
+    flaws: ["يغير الخطة كل 5 دقائق", "يغضب بسرعة"]
+    strengths: ["ذكاء تكتيكي", "خبرة"]
+  club:
+    current: nile_fc
+    previous:
+      - "10 أندية مختلفة"
+    tenure: "5 مرات في النيل وحده"
+  relationships:
+    boss: ragheb_tayeb
+    star_player: hamza
+    rival_coach: "مدرب القلعة"
+  arc:
+    goal: "الفوز بدوري الأبطال"
+    conflict: "صراع مع الإدارة واللاعبين"
+    growth: "يتعلم الثقة بالفريق"
+  quotes:
+    - "أنا مش معلم، أنا فنان"
+    - "الخطة B هي الخطة A بس أحسن"
+    - "أنا مش مفصول، أنا في إجازة"
+    - "النيل بيجري، والخطة بتمشي"
+  comedy_scenes:
+    - "يغير الخطة 5 مرات في الشوط الواحد"
+    - "يُقال ويظهر في النادي第二天"
+    - "يلبس بدلة رسمية في التدريب"
+    - "يهاجم الحكم وينسى يوجه اللاعبين"
+  status: active

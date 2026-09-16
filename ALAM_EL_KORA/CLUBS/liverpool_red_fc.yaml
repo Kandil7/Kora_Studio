@@ -1,0 +1,24 @@
+club:
+  id: liverpool_red_fc
+  name_ar: "ليفربول الأحمر"
+  name_en: "Liverpool Red FC"
+  short_name: "ليفربول"
+  city: "ليفربول"
+  country: "إنجلترا"
+  region: europe
+  founded: 1892
+  identity: "نادي الأنفيلد"
+  motto: "You'll Never Walk Alone"
+  colors:
+    primary: "#C8102E"
+    secondary: "#FFFFFF"
+  stadium:
+    name: "أنفيلد"
+    capacity: 54000
+  rival: "مانشستر"
+  comedy_traits:
+    - "يغنون في كل مباراة"
+    - "المدرب يرتدي حذاء رياضي"
+    - "اللاعبون يلعبون بالغناء"
+  universe: prime
+  status: active

@@ -1,0 +1,24 @@
+club:
+  id: barca_catalan_fc
+  name_ar: "برشلونة الكاتالوني"
+  name_en: "Barca Catalan FC"
+  short_name: "برشلونة"
+  city: "برشلونة"
+  country: "إسبانيا"
+  region: europe
+  founded: 1899
+  identity: "نادي الفن"
+  motto: "Més que un club"
+  colors:
+    primary: "#A50044"
+    secondary: "#004D98"
+  stadium:
+    name: "كامب نو"
+    capacity: 99000
+  rival: madrid_royal_fc
+  comedy_traits:
+    - "يتحدثون عن الفن في كل مباراة"
+    - "المدرب يرتدي بدلة أنيقة"
+    - "اللاعبون يلعبون كأنهم راقصون"
+  universe: prime
+  status: active
