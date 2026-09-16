@@ -1,27 +1,30 @@
 # Kora Studio — Project Completion Roadmap
 
-## Current Status
+## v1.1.0 — Full System Status
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| **CLI** | ✅ Complete | 27 commands |
-| **Script Generation** | ✅ Wired | Ollama (qwen3.5:9b) |
-| **TTS** | ✅ Wired | edge-tts (Arabic) |
-| **Timeline** | ✅ Complete | JSON-based |
-| **Timeline Compiler** | ✅ Complete | FFmpeg filter graph |
-| **QC** | ✅ Complete | 16 rules |
-| **Video Assembly** | ✅ Wired | FFmpeg |
-| **Subtitle Generation** | ✅ Complete | ASS/SRT, Arabic RTL |
-| **Publishing** | ✅ Complete | YouTube/TikTok/Instagram |
-| **Analytics** | ✅ Complete | CTR/retention feedback |
-| **Batch Processing** | ✅ Complete | Multi-episode queue |
-| **Character Consistency** | ✅ Complete | Visual identity tracking |
-| **Backup/DR** | ✅ Complete | SQLite backup |
-| **Configuration** | ✅ Complete | kora.json |
-| **Installation** | ✅ Complete | Prerequisites check |
-| **Arabic UTF-8** | ✅ Complete | Golden string tests |
-| **Visual Generation** | ⚠️ Stub | ComfyUI not installed |
-| **Web UI** | ✅ Complete | FastAPI API + Dashboard |
+| Component | Status | Tests | Notes |
+|-----------|--------|-------|-------|
+| **CLI** | ✅ Complete | — | 31 commands |
+| **Script Generation** | ✅ Wired | 2 | Ollama (qwen3.5:9b) |
+| **TTS** | ✅ Wired | 2 | edge-tts (Arabic) |
+| **Timeline** | ✅ Complete | — | JSON-based |
+| **Timeline Compiler** | ✅ Complete | 4 | FFmpeg filter graph |
+| **QC** | ✅ Complete | 4 | 16 rules |
+| **Video Assembly** | ✅ Wired | 3 | FFmpeg |
+| **Subtitle Generation** | ✅ Complete | 4 | ASS/SRT, Arabic RTL |
+| **Publishing** | ✅ Complete | 4 | YouTube/TikTok/Instagram |
+| **Analytics** | ✅ Complete | 4 | CTR/retention feedback |
+| **Batch Processing** | ✅ Complete | 4 | Multi-episode queue |
+| **Character Consistency** | ✅ Complete | 4 | Visual identity tracking |
+| **Backup/DR** | ✅ Complete | — | SQLite backup |
+| **Configuration** | ✅ Complete | — | kora.json |
+| **Installation** | ✅ Complete | — | Prerequisites check |
+| **Arabic UTF-8** | ✅ Complete | 4 | Golden string tests |
+| **Production Hardening** | ✅ Complete | 4 | Logging + progress |
+| **Web UI (API)** | ✅ Complete | 13 | FastAPI + Dashboard |
+| **WebSocket** | ✅ Complete | 22 | Real-time updates |
+| **E2E Pipeline** | ✅ Complete | 12 | Full pipeline smoke test |
+| **Visual Generation** | ⚠️ Stub | — | ComfyUI not installed |
 
 ## Completion Phases
 
@@ -52,6 +55,7 @@ python main.py --listen 0.0.0.0 --port 8188 --force-fp16
 
 # Verify
 kora validate
+kora system test-providers
 ```
 
 ### Phase 2: End-to-End Test (Validation)
@@ -81,119 +85,6 @@ kora episode assemble brief.md --episode-id golden-test
 kora episode render golden-test
 ```
 
-### Phase 3: Production Hardening (Quality)
-
-**Goal:** Production-ready system
-
-**Tasks:**
-- [ ] Add error handling for all edge cases
-- [ ] Add logging throughout
-- [ ] Add progress bars for long operations
-- [ ] Add retry logic for network failures
-- [ ] Add input validation
-- [ ] Add output verification
-
-**Time:** 4-8 hours
-
-### Phase 4: Web UI (Optional)
-
-**Goal:** Browser-based dashboard
-
-**Tasks:**
-- [ ] FastAPI backend
-- [ ] React/Vue frontend
-- [ ] Real-time progress
-- [ ] Episode management
-- [ ] Asset browser
-
-**Time:** 20-40 hours
-
-### Phase 5: Batch Processing (Optional)
-
-**Goal:** Multi-episode production
-
-**Tasks:**
-- [ ] Queue system
-- [ ] Parallel processing
-- [ ] Progress tracking
-- [ ] Resource management
-
-**Time:** 8-16 hours
-
-## Minimum Viable Completion
-
-To have a working system, you need:
-
-1. **ComfyUI installed** (Phase 1)
-2. **End-to-end test passed** (Phase 2)
-
-**Total time:** 3-6 hours
-
-## Full Completion
-
-To have a production-ready system:
-
-1. **ComfyUI installed** (Phase 1)
-2. **End-to-end test passed** (Phase 2)
-3. **Production hardening** (Phase 3)
-
-**Total time:** 7-14 hours
-
-## Optional Enhancements
-
-1. **Web UI** (Phase 4) — For non-technical users
-2. **Batch Processing** (Phase 5) — For high-volume production
-
-**Total time:** 28-56 hours
-
-## Priority Order
-
-1. **ComfyUI Setup** — Enables visual generation
-2. **End-to-End Test** — Validates full pipeline
-3. **Production Hardening** — Ensures reliability
-4. **Web UI** — Improves usability
-5. **Batch Processing** — Enables scale
-
-## Resources Needed
-
-### For ComfyUI Setup
-- Download FLUX.1 dev FP8 (~13GB)
-- Download AniPortrait (~6-8GB) for lipsync
-- 50GB free disk space
-- 16GB+ VRAM GPU
-
-### For Production Hardening
-- Test cases for all edge cases
-- Logging infrastructure
-- Error monitoring
-
-### For Web UI
-- Frontend framework (React/Vue)
-- Backend framework (FastAPI)
-- WebSocket for real-time updates
-
-### For Batch Processing
-- Queue system (Redis/RabbitMQ)
-- Worker management
-- Resource monitoring
-
-## Next Steps
-
-**Immediate (Today):**
-1. Install ComfyUI
-2. Run end-to-end test
-3. Verify video output
-
-**This Week:**
-1. Complete production hardening
-2. Add comprehensive tests
-3. Update documentation
-
-**This Month:**
-1. Build Web UI (optional)
-2. Add batch processing (optional)
-3. Publish to PyPI
-
 ## Success Criteria
 
 | Criteria | Target | Current |
@@ -203,14 +94,54 @@ To have a production-ready system:
 | **TTS** | Arabic voice | ✅ Working |
 | **Video** | MP4 output | ✅ Working |
 | **Visuals** | Character images | ⚠️ Needs ComfyUI |
-| **QC** | 14 rules | ✅ Working |
-| **Tests** | 303+ | ✅ Passing |
-| **CLI** | 24 commands | ✅ Working |
+| **QC** | 16 rules | ✅ Working |
+| **Tests** | 487+ | ✅ Passing |
+| **CLI** | 31 commands | ✅ Working |
+| **API** | REST + WebSocket | ✅ Working |
+| **Dashboard** | Browser UI | ✅ Working |
 
-## Conclusion
+## What's Complete (v1.1.0)
 
-The core system is **complete and functional**. The main gap is **ComfyUI for visual generation**.
+All production-ready components:
+- Script generation via Ollama
+- TTS via edge-tts (Arabic)
+- Timeline compilation (FFmpeg filter graph)
+- Quality control (16 rules)
+- Video assembly (FFmpeg)
+- Subtitle generation (ASS/SRT, Arabic RTL)
+- Publishing pipeline (YouTube/TikTok/Instagram)
+- Analytics data flywheel
+- Batch processing engine
+- Character consistency tracking
+- Production logging + progress bars
+- FastAPI REST API (15 endpoints)
+- WebSocket real-time updates
+- Browser dashboard (auto-refresh)
+- End-to-end pipeline smoke tests
 
-**Minimum to ship:** Install ComfyUI + end-to-end test (3-6 hours)
+## What's Left
 
-**Full completion:** Add production hardening + optional Web UI (7-56 hours)
+| Item | Priority | Time | Notes |
+|------|----------|------|-------|
+| ComfyUI install | High | 2-4h | Manual + model download |
+| Visual generation test | High | 1-2h | After ComfyUI |
+| Full golden episode | Medium | 2-4h | After visual gen |
+
+## How to Use
+
+```bash
+# Start API server + dashboard
+kora serve
+
+# Open dashboard
+# http://127.0.0.1:8000/dashboard
+
+# API docs
+# http://127.0.0.1:8000/docs
+
+# Test providers
+# http://127.0.0.1:8000/api/system/test-providers
+
+# WebSocket real-time
+# ws://127.0.0.1:8000/ws
+```

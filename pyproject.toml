@@ -1,6 +1,6 @@
 [project]
 name = "kora-studio"
-version = "1.0.0"
+version = "1.1.0"
 description = "Kora Studio — local-first AI-assisted production OS for Kora Comedy"
 readme = "README.md"
 requires-python = ">=3.11"
