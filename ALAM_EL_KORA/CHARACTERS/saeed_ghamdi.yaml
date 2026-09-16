@@ -1,0 +1,87 @@
+character:
+  id: saeed_ghamdi
+  name_ar: "سعيد الغامدي"
+  name_en: "Saeed Al-Ghamdi"
+  short_name: "سعيد"
+  type: original
+  role: hero
+  universe: [prime, what_if, legends]
+  age: 26
+  nationality: "سعودي"
+  city: "الرياض"
+  background: "مهاجم هداف، بدأ في النصر الملكي ثم انتقل للهلال السماوي"
+  appearance:
+    height: 182
+    build: "رياضي قوي"
+    hair: "أسود"
+    eyes: "بني غامق"
+    style: "جدي، رياضي"
+  personality:
+    traits: [lethal, focused, professional, humble]
+    flaws: ["سريع الغضب", "يُهمل العائلة أحياناً"]
+    strengths: ["تسلل للأ防线", "تسديد قوي", "ℎدسة عالية"]
+  skills:
+    pace: 90
+    dribbling: 80
+    shooting: 95
+    passing: 70
+    defending: 30
+    overall: 89
+  club:
+    current: sky_hilal_fc
+    previous:
+      - "النصر الملكي"
+    number: 9
+    position: "مهاجم صريح"
+    contract_until: 2028
+  relationships:
+    friends:
+      - yusuf_omari
+      - hamza
+    rivals:
+      - "مدافعي النيل"
+    love_interest: "리ム الكروية"
+  arc:
+    goal: "الفوز بدوري أبطال العرب"
+    conflict: "صراع مع المدرب الجديد"
+    growth: "يتعلم أن الفريق أهم من الأهداف"
+    resolution: "يقود الهلال للبطولة"
+  quotes:
+    - "أنا سعيد، بس مش دايماً مبتسم"
+    - "الهداف مش بس بيسجّل، ده بيفكر"
+    - "في الملعب، أنا.RightToLeft"
+  comedy_scenes:
+    - "يسجّل هدف ويحتفل بـ60 ثانية كاملة"
+    - "يرفض التوقيع لأن القلم مش من نوعه المفضل"
+    - "يتنافس مع حارس المرمى على من الأفضل"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: focused
+    pitch: "medium"
+    speed: "normal"
+    volume: "medium"
+    accent: "gulf"
+    emotion_presets:
+      angry: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+      focused: {pitch: "+0%", speed: "+0%", energy: "medium"}
+      excited: {pitch: "+15%", speed: "+20%", energy: "high"}
+  visual_direction:
+    art_style: "Realistic, athletic, intense"
+    color_palette: ["#1A237E", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "short black"
+      eyes: "dark brown, intense"
+      build: "muscular, tall"
+      jersey: "blue with gold trim, #9"
+    expression_sheet:
+      focused: "squinting, jaw set"
+      angry: "glaring, fists clenched"
+      happy: "rare smile, nod"
+      celebrating: "arms raised, roaring"
+    animation_rules:
+      idle: "stretching, warming up"
+      shoot: "powerful strike motion"
+      celebrate: "slide on knees, fist pump"
+      argue: "pointing, intense stare"
+  status: active

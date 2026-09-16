@@ -57,4 +57,36 @@ character:
     - "يرفض التوقيع على عقد جديد لأنه عايز رقم 7 مش 10"
     - "يضيع ركلة جزاء لأنه نسي يلبس الحذاء"
     - "يحتفل بهدف برقصة غريبة تنتشر على تيك توك"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: confident
+    pitch: "medium"
+    speed: "normal"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      determined: {pitch: "+5%", speed: "+10%", energy: "high"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+      sad: {pitch: "-10%", speed: "-15%", energy: "low"}
+      excited: {pitch: "+15%", speed: "+20%", energy: "high"}
+      neutral: {pitch: "+0%", speed: "+0%", energy: "medium"}
+  visual_direction:
+    art_style: "Anime-influenced, dynamic poses, detailed"
+    color_palette: ["#D32F2F", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "short black, slightly messy"
+      eyes: "dark brown, determined"
+      build: "lean athletic"
+      jersey: "red with gold trim, #10"
+    expression_sheet:
+      determined: "focused eyes, clenched fist"
+      angry: "furrowed brows, gritted teeth"
+      happy: "wide grin, thumbs up"
+      sad: "looking down, shoulders slumped"
+      shocked: "eyes wide, hands on head"
+    animation_rules:
+      idle: "shift weight, occasional stretch"
+      run: "dynamic sprint, jersey flowing"
+      celebrate: "fist pump, slide on knees"
+      argue: "pointing, animated gestures"

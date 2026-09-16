@@ -41,4 +41,34 @@ character:
     - "تستجوب اللاعبين كأنهم مشتبه بهم"
     - "تكتب تحقيقات عن كل مباراة"
     - "تتعرف على أسرار النادي بالصدفة"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ZeinaNeural
+    tone: determined
+    pitch: "medium-high"
+    speed: "normal"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      investigative: {pitch: "+5%", speed: "+10%", energy: "high"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+      sad: {pitch: "-10%", speed: "-15%", energy: "low"}
+      excited: {pitch: "+15%", speed: "+20%", energy: "high"}
+  visual_direction:
+    art_style: "Modern, professional, expressive"
+    color_palette: ["#1565C0", "#FFFFFF", "#FF8A80"]
+    character_model:
+      hair: "long black, tied back"
+      eyes: "green, sharp"
+      build: "slim, athletic"
+      outfit: "professional blazer, notebook"
+    expression_sheet:
+      investigative: "squinting, notebook ready"
+      angry: "scowling, pen pointing"
+      sad: "looking down, sighing"
+      excited: "eyes wide, smiling"
+    animation_rules:
+      idle: "flipping through notes"
+      investigate: "sneaking, peeking around corners"
+      argue: "animated gestures, pen waving"
+      write: "scribbling furiously"

@@ -1,0 +1,36 @@
+coach:
+  id: hossam
+  name_ar: "حسام البدري"
+  name_en: "Hossam El-Badri"
+  short_name: "حسام"
+  universe: [prime, what_if]
+  age: 55
+  nationality: "مصري"
+  current_club: nile_fc
+  previous_clubs:
+    - "نادي القلعة"
+    - "منتخب مصر"
+  tactics:
+    formation: "4-3-3"
+    style: "attacking"
+    philosophy: "الهجوم دائمًا"
+    strengths: ["ضغط عالي", "تمارين بدنية", "قيادة"]
+    weaknesses: ["变动 الحراجة", "يعتمد على لاعب واحد"]
+  personality:
+    traits: [passionate, demanding, experienced, hot-tempered]
+    flaws: ["سريع الغضب", "يصعب عليه التفويض"]
+    strengths: ["القيادة", "الخبرة", "التحفيز"]
+  relationships:
+    friends:
+      - adnan_hamad
+      - waleed_rashed
+    rivals:
+      - "المدربون الشباب"
+    protégés:
+      - hamza
+      - karim_mahmoud
+  quotes:
+    - "الهجوم أحسن دفاع"
+    - "أنا حسام، والكورة عني"
+    - "المباراة مش بتنتهي لحد ما تنتهي"
+  status: active

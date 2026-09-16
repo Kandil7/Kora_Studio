@@ -179,6 +179,131 @@ def get_tournament(tour_id: str) -> dict:
     }
 
 
+@router.get("/coaches")
+def list_coaches(club: str | None = None) -> list[dict]:
+    """List coaches, optionally filtered by club."""
+    bible = _get_bible()
+    if club:
+        coaches = bible.get_coaches_by_club(club)
+    else:
+        coaches = list(bible.coaches.values())
+    return [
+        {
+            "id": c.id,
+            "name_ar": c.name_ar,
+            "name_en": c.name_en,
+            "nationality": c.nationality,
+            "current_club": c.current_club,
+            "tactics": c.tactics,
+        }
+        for c in coaches
+    ]
+
+
+@router.get("/coaches/{coach_id}")
+def get_coach(coach_id: str) -> dict:
+    """Get a specific coach."""
+    bible = _get_bible()
+    if coach_id not in bible.coaches:
+        raise HTTPException(status_code=404, detail=f"Coach '{coach_id}' not found")
+    c = bible.coaches[coach_id]
+    return {
+        "id": c.id,
+        "name_ar": c.name_ar,
+        "name_en": c.name_en,
+        "nationality": c.nationality,
+        "current_club": c.current_club,
+        "tactics": c.tactics,
+        "personality": c.personality,
+        "quotes": c.quotes,
+    }
+
+
+@router.get("/media")
+def list_media(media_type: str | None = None) -> list[dict]:
+    """List media personalities, optionally filtered by type."""
+    bible = _get_bible()
+    if media_type:
+        media = bible.get_media_by_type(media_type)
+    else:
+        media = list(bible.media.values())
+    return [
+        {
+            "id": m.id,
+            "name_ar": m.name_ar,
+            "name_en": m.name_en,
+            "type": m.type,
+            "channel": m.channel,
+            "show": m.show,
+            "specialty": m.specialty,
+        }
+        for m in media
+    ]
+
+
+@router.get("/media/{media_id}")
+def get_media_person(media_id: str) -> dict:
+    """Get a specific media personality."""
+    bible = _get_bible()
+    if media_id not in bible.media:
+        raise HTTPException(status_code=404, detail=f"Media '{media_id}' not found")
+    m = bible.media[media_id]
+    return {
+        "id": m.id,
+        "name_ar": m.name_ar,
+        "name_en": m.name_en,
+        "type": m.type,
+        "channel": m.channel,
+        "show": m.show,
+        "specialty": m.specialty,
+        "personality": m.personality,
+        "catchphrases": m.catchphrases,
+        "comedy_style": m.comedy_style,
+    }
+
+
+@router.get("/stadiums")
+def list_stadiums(country: str | None = None) -> list[dict]:
+    """List stadiums, optionally filtered by country."""
+    bible = _get_bible()
+    if country:
+        stadiums = bible.get_stadiums_by_country(country)
+    else:
+        stadiums = list(bible.stadiums.values())
+    return [
+        {
+            "id": s.id,
+            "name_ar": s.name_ar,
+            "name_en": s.name_en,
+            "city": s.city,
+            "country": s.country,
+            "capacity": s.capacity,
+            "home_clubs": s.home_clubs,
+        }
+        for s in stadiums
+    ]
+
+
+@router.get("/stadiums/{stadium_id}")
+def get_stadium(stadium_id: str) -> dict:
+    """Get a specific stadium."""
+    bible = _get_bible()
+    if stadium_id not in bible.stadiums:
+        raise HTTPException(status_code=404, detail=f"Stadium '{stadium_id}' not found")
+    s = bible.stadiums[stadium_id]
+    return {
+        "id": s.id,
+        "name_ar": s.name_ar,
+        "name_en": s.name_en,
+        "city": s.city,
+        "country": s.country,
+        "capacity": s.capacity,
+        "home_clubs": s.home_clubs,
+        "surface": s.surface,
+        "atmosphere": s.atmosphere,
+    }
+
+
 @router.get("/universes")
 def list_universes() -> list[dict]:
     """List all universes."""

@@ -43,4 +43,34 @@ character:
     - "يُقال ويظهر في النادي第二天"
     - "يلبس بدلة رسمية في التدريب"
     - "يهاجم الحكم وينسى يوجه اللاعبين"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-SalimNeural
+    tone: gruff
+    pitch: "low"
+    speed: "normal"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      shouting: {pitch: "+15%", speed: "+20%", energy: "maximum"}
+      tired: {pitch: "-10%", speed: "-25%", energy: "very_low"}
+      strategic: {pitch: "+0%", speed: "-5%", energy: "medium"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+  visual_direction:
+    art_style: "Caricature, exaggerated features, comedic"
+    color_palette: ["#212121", "#FFFFFF", "#FFD700"]
+    character_model:
+      hair: "graying, receding hairline"
+      eyes: "tired, bags under eyes"
+      build: "average, slightly overweight"
+      outfit: "tracksuit, always sweating"
+    expression_sheet:
+      shouting: "mouth wide, veins visible, red face"
+      tired: "droopy eyes, yawning, slumped"
+      thinking: "hand on chin, squinting"
+      angry: "pointing finger, stomping"
+    animation_rules:
+      idle: "fidgeting, checking watch"
+      shout: "jumping, arms waving"
+      collapse: "dramatic fall, lie on ground"
+      celebrate: "awkward dance, trip over self"

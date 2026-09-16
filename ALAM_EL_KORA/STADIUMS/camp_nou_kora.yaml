@@ -1,0 +1,25 @@
+stadium:
+  id: camp_nou_kora
+  name_ar: "كامب نو كورا"
+  name_en: "Camp Nou Kora"
+  city: "برشلونة"
+  country: "إسبانيا"
+  capacity: 99354
+  opened: 1957
+  home_clubs:
+    - barca_catalan_fc
+  surface: "hybrid grass"
+  features:
+    - "أكبر ملعب في أوروبا"
+    - "متحف النادي"
+    - " tours سياحية"
+  atmosphere:
+    capacity: "full"
+    typical: "حماس، فخر"
+    famous_chants: ["Barca! Barca! Barca!", "Més que un club"]
+  history:
+    major_events:
+      - "نهائي دوري أبطال أوروبا 2025"
+      - "كلاسيكو مدريد-برشلونة 2024"
+  universe: prime
+  status: active

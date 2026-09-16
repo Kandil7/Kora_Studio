@@ -1,0 +1,85 @@
+character:
+  id: karim_dabbag
+  name_ar: "كريم الدباغ"
+  name_en: "Karim Al-Dabbag"
+  short_name: "كريم الوكيل"
+  type: original
+  role: agent
+  universe: [prime, chaos, trendverse]
+  age: 40
+  nationality: "لبناني"
+  city: "بيروت"
+  background: "وكيل لاعبين مشهور، يعرف كل سر في عالم كرة القدم"
+  appearance:
+    height: 175
+    build: "متوسط"
+    hair: "أسود مع شعر رمادي"
+    eyes: "بني غامق"
+    style: "بدلة رسمية، ساعة فاخرة"
+  personality:
+    traits: [cunning, persuasive, charming, ruthless]
+    flaws: ["يُهمل مصالح اللاعبين أحياناً", "يتكلم كثيراً"]
+    strengths: ["فاوض", "علاقات", "قراءة الناس"]
+  role_detail:
+    position: "وكيل لاعبين"
+    clients:
+      - hamza
+      - yusuf_omari
+      - saeed_ghamdi
+  club:
+    role: "وكيل مستقل"
+    office: "بيروت، لبنان"
+  relationships:
+    friends:
+      - ragheb_tayeb
+      - hamza
+    enemies:
+      - "الأندية التي ترفض عروضه"
+    clients:
+      - hamza
+      - yusuf_omari
+  arc:
+    goal: "أن成为 أكبر وكيل في العالم العربي"
+    conflict: "صراع مع أنديه"
+    growth: "يتعلم أن اللاعبين بشر مش بضاعة"
+    resolution: "يصبح وكيل محترم"
+  quotes:
+    - "كل لاعب ليه سعر"
+    - "أنا مش ببيع، أنا بُقدّم"
+    - "في كرة القدم، كل حاجةעסק"
+  comedy_scenes:
+    - "يتصل بـ10 أنديه في نفس الوقت"
+    - "يرفض عقد لأن 'الفلوس قليلة'"
+    - "يرتدي بدلة رسمية في الملعب"
+    - "يُعطي تصريحات لـ5 صحفيين في آن واحد"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: persuasive
+    pitch: "medium"
+    speed: "fast"
+    volume: "medium"
+    accent: "levantine"
+    emotion_presets:
+      excited: {pitch: "+10%", speed: "+20%", energy: "high"}
+      negotiating: {pitch: "+5%", speed: "+10%", energy: "medium"}
+      angry: {pitch: "+15%", speed: "+15%", energy: "very_high"}
+  visual_direction:
+    art_style: "Sleek, modern, business-like"
+    color_palette: ["#212121", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "black with grey streaks"
+      eyes: "dark brown, calculating"
+      build: "average, well-dressed"
+      outfit: "expensive suit, gold watch"
+    expression_sheet:
+      persuasive: "charming smile, open hands"
+      angry: "pointing, intense stare"
+      calculating: "hand on chin, narrow eyes"
+      celebrating: "fist pump, wide grin"
+    animation_rules:
+      idle: "checking phone, adjusting tie"
+      negotiate: "leaning forward, hand gestures"
+      argue: "pointing, animated"
+      celebrate: "jump, fist pump"
+  status: active

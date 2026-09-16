@@ -1,7 +1,8 @@
 """World Bible engine for Alam El Kora.
 
 Loads and queries the ALAM_EL_KORA/ world bible structure:
-clubs, characters, tournaments, universes, and content pipeline.
+clubs, characters, coaches, media, stadiums, tournaments,
+universes, and content pipeline.
 """
 
 from __future__ import annotations
@@ -77,6 +78,62 @@ class TournamentData:
 
 
 @dataclass
+class CoachData:
+    """A coach from the world bible."""
+
+    id: str
+    name_ar: str
+    name_en: str
+    short_name: str
+    nationality: str
+    current_club: str
+    tactics: dict[str, Any] = field(default_factory=dict)
+    personality: dict[str, Any] = field(default_factory=dict)
+    quotes: list[str] = field(default_factory=list)
+    universe: str = "prime"
+    status: str = "active"
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class MediaData:
+    """A media personality from the world bible."""
+
+    id: str
+    name_ar: str
+    name_en: str
+    short_name: str
+    type: str
+    channel: str
+    show: str
+    specialty: str
+    personality: dict[str, Any] = field(default_factory=dict)
+    catchphrases: dict[str, Any] = field(default_factory=dict)
+    comedy_style: str = ""
+    universe: str = "prime"
+    status: str = "active"
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class StadiumData:
+    """A stadium from the world bible."""
+
+    id: str
+    name_ar: str
+    name_en: str
+    city: str
+    country: str
+    capacity: int
+    home_clubs: list[str] = field(default_factory=list)
+    surface: str = ""
+    atmosphere: dict[str, Any] = field(default_factory=dict)
+    universe: str = "prime"
+    status: str = "active"
+    raw: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
 class UniverseData:
     """A universe definition."""
 
@@ -95,6 +152,9 @@ class WorldBible:
         self.base_dir = base_dir or WORLD_BIBLE_DIR
         self.clubs: dict[str, ClubData] = {}
         self.characters: dict[str, CharacterData] = {}
+        self.coaches: dict[str, CoachData] = {}
+        self.media: dict[str, MediaData] = {}
+        self.stadiums: dict[str, StadiumData] = {}
         self.tournaments: dict[str, TournamentData] = {}
         self.universes: dict[str, UniverseData] = {}
         self._loaded = False
@@ -105,6 +165,9 @@ class WorldBible:
             return
         self._load_clubs()
         self._load_characters()
+        self._load_coaches()
+        self._load_media()
+        self._load_stadiums()
         self._load_tournaments()
         self._load_universes()
         self._loaded = True
@@ -162,6 +225,86 @@ class WorldBible:
                         quotes=c.get("quotes", []),
                         comedy_scenes=c.get("comedy_scenes", []),
                         status=c.get("status", "active"),
+                        raw=data,
+                    )
+            except Exception:
+                continue
+
+    def _load_coaches(self) -> None:
+        coaches_dir = self.base_dir / "COACHES"
+        if not coaches_dir.exists():
+            return
+        for f in coaches_dir.glob("*.yaml"):
+            try:
+                data = yaml.safe_load(f.read_text(encoding="utf-8"))
+                if data and "coach" in data:
+                    c = data["coach"]
+                    self.coaches[c["id"]] = CoachData(
+                        id=c["id"],
+                        name_ar=c.get("name_ar", ""),
+                        name_en=c.get("name_en", ""),
+                        short_name=c.get("short_name", ""),
+                        nationality=c.get("nationality", ""),
+                        current_club=c.get("current_club", ""),
+                        tactics=c.get("tactics", {}),
+                        personality=c.get("personality", {}),
+                        quotes=c.get("quotes", []),
+                        universe=c.get("universe", "prime"),
+                        status=c.get("status", "active"),
+                        raw=data,
+                    )
+            except Exception:
+                continue
+
+    def _load_media(self) -> None:
+        media_dir = self.base_dir / "MEDIA"
+        if not media_dir.exists():
+            return
+        for f in media_dir.glob("*.yaml"):
+            try:
+                data = yaml.safe_load(f.read_text(encoding="utf-8"))
+                if data and "media_personality" in data:
+                    m = data["media_personality"]
+                    self.media[m["id"]] = MediaData(
+                        id=m["id"],
+                        name_ar=m.get("name_ar", ""),
+                        name_en=m.get("name_en", ""),
+                        short_name=m.get("short_name", ""),
+                        type=m.get("type", ""),
+                        channel=m.get("channel", ""),
+                        show=m.get("show", ""),
+                        specialty=m.get("specialty", ""),
+                        personality=m.get("personality", {}),
+                        catchphrases=m.get("catchphrases", {}),
+                        comedy_style=m.get("comedy_style", ""),
+                        universe=m.get("universe", "prime"),
+                        status=m.get("status", "active"),
+                        raw=data,
+                    )
+            except Exception:
+                continue
+
+    def _load_stadiums(self) -> None:
+        stadiums_dir = self.base_dir / "STADIUMS"
+        if not stadiums_dir.exists():
+            return
+        for f in stadiums_dir.glob("*.yaml"):
+            try:
+                data = yaml.safe_load(f.read_text(encoding="utf-8"))
+                if data and "stadium" in data:
+                    s = data["stadium"]
+                    self.stadiums[s["id"]] = StadiumData(
+                        id=s["id"],
+                        name_ar=s.get("name_ar", ""),
+                        name_en=s.get("name_en", ""),
+                        city=s.get("city", ""),
+                        country=s.get("country", ""),
+                        capacity=s.get("capacity", 0),
+                        home_clubs=s.get("home_clubs", []),
+                        surface=s.get("surface", ""),
+                        atmosphere=s.get("atmosphere", {}),
+                        universe=s.get("universe", "prime"),
+                        status=s.get("status", "active"),
                         raw=data,
                     )
             except Exception:
@@ -241,6 +384,21 @@ class WorldBible:
         self.load()
         return [t for t in self.tournaments.values() if t.type == t_type]
 
+    def get_coaches_by_club(self, club_id: str) -> list[CoachData]:
+        """Get coaches for a specific club."""
+        self.load()
+        return [c for c in self.coaches.values() if c.current_club == club_id]
+
+    def get_media_by_type(self, media_type: str) -> list[MediaData]:
+        """Get media personalities filtered by type."""
+        self.load()
+        return [m for m in self.media.values() if m.type == media_type]
+
+    def get_stadiums_by_country(self, country: str) -> list[StadiumData]:
+        """Get stadiums filtered by country."""
+        self.load()
+        return [s for s in self.stadiums.values() if s.country == country]
+
     def get_rivalry(self, club_id: str) -> tuple[ClubData | None, ClubData | None]:
         """Get a club and its rival."""
         self.load()
@@ -302,6 +460,9 @@ class WorldBible:
         return {
             "clubs": len(self.clubs),
             "characters": len(self.characters),
+            "coaches": len(self.coaches),
+            "media": len(self.media),
+            "stadiums": len(self.stadiums),
             "tournaments": len(self.tournaments),
             "universes": len(self.universes),
             "regions": list({c.region for c in self.clubs.values()}),

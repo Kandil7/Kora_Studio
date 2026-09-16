@@ -30,18 +30,18 @@ club:
   rival: barca_catalan_fc
   rivalry_name: "El Clásico"
   owner:
-    name: "فلورنتينو بيريز"
+    name: "فلورنتينو الملكي"
     type: "رجل أعمال"
     since: 2000
     personality: "طموح، يحب النجوم"
   coach:
-    name: "كارلو أنشيلوتي"
+    name: "كارلو الإيطالي"
     nationality: "إيطالي"
-    style: " متوازن"
+    style: "متوازن"
     since: 2021
     personality: "هادئ، خبير، يفوز بالبطولات"
   star_player:
-    name: "فينيسيوس جونيور"
+    name: "فينيسيوس البرازيلي"
     position: "جناح أيمن"
     number: 7
     age: 25

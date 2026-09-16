@@ -40,4 +40,34 @@ character:
     - "ينسى اسم اللاعب وسط البث"
     - "يحتفل بهدف قبل ما يدخل المرمى"
     - "يصيح على الحكم وينسى يعلق"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-SalimNeural
+    tone: booming
+    pitch: "low"
+    speed: "normal"
+    volume: "very_loud"
+    accent: "cairo"
+    emotion_presets:
+      announcing: {pitch: "+10%", speed: "+15%", energy: "high"}
+      shocked: {pitch: "+20%", speed: "+25%", energy: "maximum"}
+      calm: {pitch: "-5%", speed: "-10%", energy: "low"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "very_high"}
+  visual_direction:
+    art_style: "Exaggerated, bold, dramatic"
+    color_palette: ["#FFD700", "#000000", "#FFFFFF"]
+    character_model:
+      hair: "graying, combed back"
+      eyes: "intense, focused"
+      build: "tall, broad shoulders"
+      outfit: "formal suit, pocket square"
+    expression_sheet:
+      announcing: "mouth wide, arm extended"
+      shocked: "eyes bulging, jaw dropped"
+      angry: "pointing, veins visible"
+      calm: "slight smile, hands clasped"
+    animation_rules:
+      idle: "adjusting microphone, checking notes"
+      shout: "standing up, arms wide"
+      celebrate: "jumping, fist pumping"
+      interrupt: "leaning forward, waving hand"

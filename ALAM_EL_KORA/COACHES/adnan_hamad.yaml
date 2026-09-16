@@ -1,0 +1,33 @@
+coach:
+  id: adnan_hamad
+  name_ar: "عدنان حمد"
+  name_en: "Adnan Hamad"
+  short_name: "عدنان"
+  universe: [prime, what_if]
+  age: 52
+  nationality: "عراقي"
+  current_club: fortress_fc
+  previous_clubs:
+    - "النادي الملكي العراقي"
+    - "الاتحاد الذهبي"
+  tactics:
+    formation: "4-4-2"
+    style: "defensive_counter"
+    philosophy: "التنظيم أهم من الت individualism"
+    strengths: ["قراءة المباريات", "تطوير اللاعبين", "الهدوء تحت الضغط"]
+    weaknesses: ["يُصر على الطريقة القديمة", "يصعب عليه التكيف"]
+  personality:
+    traits: [wise, strategic, patient, traditional]
+    flaws: ["يُصر على الطريقة القديمة", "يصعب عليه التكيف"]
+    strengths: ["قراءة المباريات", "تطوير اللاعبين", "الهدوء تحت الضغط"]
+  relationships:
+    friends:
+      - hossam
+      - waleed_rashed
+    rivals:
+      - "المدربون الشباب"
+  quotes:
+    - "الكرة ما بتفكرش، اللاعب بيفكر"
+    - "الدفاع مو ضعف، ده حكمة"
+    - "الخبرة مش قديمة، ده ذهب"
+  status: active

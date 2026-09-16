@@ -19,6 +19,31 @@ character:
     provider: edge-tts
     speaker: ar-EG-ShakirNeural
     tone: energetic
+    pitch: "medium-high"
+    speed: "fast"
+    volume: "loud"
+    emotion_presets:
+      happy: {pitch: "+10%", speed: "+15%", energy: "high"}
+      sad: {pitch: "-15%", speed: "-20%", energy: "low"}
+      angry: {pitch: "+5%", speed: "+10%", energy: "very_high"}
+      excited: {pitch: "+15%", speed: "+25%", energy: "maximum"}
+      confused: {pitch: "+0%", speed: "-10%", energy: "medium"}
+      neutral: {pitch: "+0%", speed: "+0%", energy: "medium"}
+  visual_direction:
+    art_style: "2D cartoon, flat design, bold outlines"
+    color_palette: ["#FFD700", "#FF8C00", "#FF6347"]
+    expression_sheet:
+      happy: "wide smile, sparkly eyes, bouncing"
+      sad: "droopy eyes, deflated shape, tears"
+      angry: "red tint, furrowed brows, stomping"
+      shocked: "eyes wide, mouth open, spinning"
+      excited: "jumping, arms raised, glowing"
+      confused: "head tilt, question marks, spinning slowly"
+    animation_rules:
+      idle: "gentle bounce, 1 cycle/2s"
+      walk: "waddle with arm swing"
+      talk: "mouth sync, occasional bounce"
+      celebrate: "spin + jump + glow effect"
   catchphrases:
     primary: "يلا نلعب!"
     secondary: "كرة واحدة، عالم كامل!"

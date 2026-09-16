@@ -40,4 +40,34 @@ character:
     - "ينسى اسم اللاعب ويقول 'اللي هناك'"
     - "يعلق على مباراة تانية وهو بيتفرج على الأولى"
     - "يقول نكتة في التوقيت الغلط"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: comedic
+    pitch: "medium-high"
+    speed: "fast"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      excited: {pitch: "+20%", speed: "+30%", energy: "maximum"}
+      confused: {pitch: "+5%", speed: "-10%", energy: "medium"}
+      sarcastic: {pitch: "+0%", speed: "+5%", energy: "medium"}
+      shouting: {pitch: "+15%", speed: "+25%", energy: "very_high"}
+  visual_direction:
+    art_style: "Caricature, oversized head, expressive"
+    color_palette: ["#FF6B35", "#FFFFFF", "#000000"]
+    character_model:
+      hair: "black, messy"
+      eyes: "wide, always surprised"
+      build: "average"
+      outfit: "headset, polo shirt, notes"
+    expression_sheet:
+      excited: "mouth wide open, arms raised"
+      confused: "head tilt, scratching head"
+      sarcastic: "half-lidded eyes, smirk"
+      shouting: "veins popping, red face"
+    animation_rules:
+      idle: "fidgeting with headset"
+      shout: "jumping up, arms flailing"
+      laugh: "doubling over, slapping knee"
+      point: "dramatic finger, leaning forward"

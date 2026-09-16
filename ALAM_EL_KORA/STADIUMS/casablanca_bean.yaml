@@ -1,0 +1,26 @@
+stadium:
+  id: casablanca_bean
+  name_ar: "ستاد الدار البيضاء"
+  name_en: "Casablanca Bean Stadium"
+  city: "الدار البيضاء"
+  country: "المغرب"
+  capacity: 67000
+  opened: 2011
+  home_clubs:
+    - atlas_dar_fc
+    - green_rajaa_fc
+  surface: "natural grass"
+  features:
+    - "تصميم مغربي عصري"
+    - "إضاءة LED"
+    - "مقاعد مريحة"
+  atmosphere:
+    capacity: "full"
+    typical: "حماسي، مغربي"
+    famous_chants: ["أطلس الدار!", "الرجاء الأخضر!"]
+  history:
+    major_events:
+      - "نهائي دوري أبطال أفريقيا 2025"
+      - "كأس العالم للأندية 2024"
+  universe: prime
+  status: active

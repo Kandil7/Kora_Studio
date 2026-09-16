@@ -30,20 +30,20 @@ club:
   rival: royal_nassr_fc
   rivalry_name: "ديربي الرياض"
   owner:
-    name: " Prince فهد"
+    name: "الأمير فهد بن سعود"
     type: "أمير"
     since: 2000
     personality: "طموح، يحب الفوز بأي ثمن"
   coach:
-    name: "خورخي耶稣"
-    nationality: "برازيلي"
+    name: "خورخي البرتغالي"
+    nationality: "برتغالي"
     style: "هجومي"
     since: 2023
     personality: "عاطفي، يبكي بعد الفوز"
   star_player:
-    name: "نجم الخليج"
-    position: "مهاجم"
-    number: 9
+    name: "سالم الأزرق"
+    position: "جناح أيسر"
+    number: 29
     age: 28
     nationality: "سعودي"
   history: |

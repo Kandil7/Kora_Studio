@@ -1,0 +1,87 @@
+character:
+  id: yusuf_omari
+  name_ar: "يوسف العمري"
+  name_en: "Yusuf Al-Omari"
+  short_name: "يوسف"
+  type: original
+  role: hero
+  universe: [prime, what_if, trendverse]
+  age: 21
+  nationality: "إماراتي"
+  city: "دبي"
+  background: " junior من أكاديمية صقور الخليج، وصل للفريق الأول بسرعة"
+  appearance:
+    height: 178
+    build: "رياضي"
+    hair: "بني فاتح"
+    eyes: "بني"
+    style: "عصري، أنيق"
+  personality:
+    traits: [creative, flashy, confident, playful]
+    flaws: ["يُهتم بالمظهر أحياناً", "يتكلم بسرعة"]
+    strengths: ["想象力 عالية", "تمريرات إبداعية", "سرعة"]
+  skills:
+    pace: 88
+    dribbling: 92
+    shooting: 78
+    passing: 90
+    defending: 35
+    overall: 86
+  club:
+    current: gulf_hawks_fc
+    previous:
+      - "أكاديمية صقور الخليج"
+    number: 8
+    position: "جناح أيمن"
+    contract_until: 2029
+  relationships:
+    friends:
+      - hamza
+      - saeed_ghamdi
+    rivals:
+      - "مدافعي النيل"
+    mentor: "وليد الراشد"
+  arc:
+    goal: "الانتقال لأوروبا"
+    conflict: "صراع بين العائلة والأحلام"
+    growth: "يتعلم التواضع"
+    resolution: "ينتقل لبرشلونة الكاتالوني"
+  quotes:
+    - "أنا يوسف، والكرة تابعني"
+    - "في دبي، كل حاجة ممكنة"
+    - "ال創造ية مش خيال، ده لعب"
+  comedy_scenes:
+    - "يلعب بestyle في المباراة وينسى يسجّل"
+    - "يرتدي ملابس غريبة ويقول 'ده الموديل الجديد'"
+    - "يُعطي تصريح لصحفي ويقول 'أنا الأفضل في العالم'"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: energetic
+    pitch: "medium-high"
+    speed: "fast"
+    volume: "medium"
+    accent: "gulf"
+    emotion_presets:
+      excited: {pitch: "+10%", speed: "+20%", energy: "high"}
+      sad: {pitch: "-10%", speed: "-15%", energy: "low"}
+      playful: {pitch: "+5%", speed: "+10%", energy: "medium"}
+  visual_direction:
+    art_style: "Anime-influenced, colorful, dynamic"
+    color_palette: ["#00BCD4", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "light brown, styled"
+      eyes: "brown, playful"
+      build: "lean, athletic"
+      jersey: "cyan with gold trim, #8"
+    expression_sheet:
+      confident: "smirk, thumbs up"
+      excited: "wide grin, jumping"
+      sad: "looking away, sighing"
+      playful: "winking, tongue out"
+    animation_rules:
+      idle: "swaying, checking phone"
+      dribble: "fancy footwork, stepovers"
+      celebrate: "dance move, camera pose"
+      argue: "animated hand gestures"
+  status: active

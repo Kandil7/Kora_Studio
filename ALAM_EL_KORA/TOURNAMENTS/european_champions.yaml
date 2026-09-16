@@ -1,0 +1,44 @@
+tournament:
+  id: european_champions
+  name_ar: "دوري أبطال أوروبا"
+  name_en: "European Champions League"
+  short_name: "الأبطال الأوروبي"
+  type: continental
+  level: club
+  organizer: "الاتحاد الأوروبي لكرة القدم"
+  founded: 1955
+  edition: 72
+  format: "مرحلة مجموعات + خروج المغلوب"
+  teams: 36
+  groups: 12
+  knockout_rounds: 5
+  season: "سبتمبر - يونيو"
+  prize:
+    winner: "كأس الأبطال + 100 مليون يورو"
+    runner_up: "كأس فضي + 50 مليون يورو"
+    third: "كأس برونز + 20 مليون يورو"
+  qualification:
+    description: "أندية بطلة ومرتبطة من دوريات أوروبية"
+    spots:
+      top_leagues: 12
+      mid_leagues: 8
+      qualify_rounds: 10
+      defending: 2
+      host_wildcard: 1
+      coefficient: 3
+  history: |
+    دوري أبطال أوروبا هو أهم بطولة للأندية في العالم.
+    بدأت سنة 1955 وشهدت أسطورة كرة القدم الأوروبية.
+    مدريد الملكي هو الأكثر فوزاً بالبطولة بـ 15 لقباً.
+  champions:
+    most_titles:
+      club: madrid_royal_fc
+      count: 15
+    current: madrid_royal_fc
+  comedy_elements:
+    - "النادي الفائز يخسر في الدوري المحلي"
+    - "المدرب ي Changed بعد الفوز بدوري الأبطال"
+    - "الرئيس يشتري 5 لاعبين بعد البطولة"
+    - "الجماهير تنسى البطولة بعد أسبوع"
+  universe: prime
+  status: active

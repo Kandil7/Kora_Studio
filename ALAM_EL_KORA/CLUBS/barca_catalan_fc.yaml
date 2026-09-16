@@ -16,6 +16,23 @@ club:
     name: "كامب نو"
     capacity: 99000
   rival: madrid_royal_fc
+  owner:
+    name: "جوان الكاتالوني"
+    type: "رجل أعمال"
+    since: 2021
+    personality: "طموح، يحب الفن"
+  coach:
+    name: "تشافي الأسطورة"
+    nationality: "إسباني"
+    style: "تيكي تاكا"
+    since: 2021
+    personality: "هادئ، خبير، يفوز بالبطولات"
+  star_player:
+    name: "لاروبيل الكاتالوني"
+    position: "جناح أيمن"
+    number: 10
+    age: 25
+    nationality: "إسباني"
   comedy_traits:
     - "يتحدثون عن الفن في كل مباراة"
     - "المدرب يرتدي بدلة أنيقة"

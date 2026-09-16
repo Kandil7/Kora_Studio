@@ -42,4 +42,34 @@ character:
     - "يدخل غرفة خلع الملابس ويهاجم اللاعبين"
     - "يحضر مؤتمراً صحفياً وي宣布 صفقة جديدة"
     - "يرقص في الملعب بعد الفوز"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: authoritative
+    pitch: "medium-low"
+    speed: "normal"
+    volume: "loud"
+    accent: "cairo_upper"
+    emotion_presets:
+      commanding: {pitch: "+5%", speed: "+10%", energy: "high"}
+      happy: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "maximum"}
+      negotiating: {pitch: "+0%", speed: "-5%", energy: "medium"}
+  visual_direction:
+    art_style: "Exaggerated, suit-focused, dramatic"
+    color_palette: ["#212121", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "black, combed over, slightly shiny"
+      eyes: "dark, calculating"
+      build: "heavy, imposing"
+      outfit: "expensive suit, gold watch, sunglasses"
+    expression_sheet:
+      commanding: "arms crossed, stern look"
+      happy: "wide grin, cigar in mouth"
+      angry: "red face, pointing, shouting"
+      scheming: "hands together, sly smile"
+    animation_rules:
+      idle: "adjusting tie, checking phone"
+      shout: "jumping up from desk"
+      celebrate: "dancing, spinning jacket"
+      fire: "dramatic pointing, security escort"

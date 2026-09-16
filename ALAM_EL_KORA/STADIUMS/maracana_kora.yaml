@@ -1,0 +1,25 @@
+stadium:
+  id: maracana_kora
+  name_ar: "马拉卡纳 كورا"
+  name_en: "Maracana Kora"
+  city: "ريو دي جانيرو"
+  country: "البرازيل"
+  capacity: 78838
+  opened: 1950
+  home_clubs:
+    - flamengo_samba_fc
+  surface: "natural grass"
+  features:
+    - "أيقونة كرة القدم العالمية"
+    - "تصاميم برازيلية"
+    - "أجواء كارنفالية"
+  atmosphere:
+    capacity: "full"
+    typical: "ساamba، احتفالي"
+    famous_chants: ["Flamengo! Flamengo!", "Samba do Brasil"]
+  history:
+    major_events:
+      - "نهائي كأس العالم 2014"
+      - "أولمبياد 2016"
+  universe: prime
+  status: active

@@ -1,0 +1,81 @@
+character:
+  id: adnan_hamad
+  name_ar: "عدنان حمد"
+  name_en: "Adnan Hamad"
+  short_name: "عدنان"
+  type: original
+  role: coach
+  universe: [prime, what_if]
+  age: 52
+  nationality: "عراقي"
+  city: "بغداد"
+  background: "مدرب عراقي مخضرم، درب أندية في العراق والسعودية"
+  appearance:
+    height: 175
+    build: "متوسط"
+    hair: "أبيض"
+    eyes: "بني"
+    style: "بز رياضي، نظارات"
+  personality:
+    traits: [wise, strategic, patient, traditional]
+    flaws: ["يُصر على الطريقة القديمة", "يصعب عليه التكيف"]
+    strengths: ["قراءة المباريات", "تطوير اللاعبين", "الهدوء تحت الضغط"]
+  tactics:
+    formation: "4-4-2"
+    style: "	defensive_counter"
+    philosophy: "التنظيم أهم من الت individualism"
+  club:
+    current: fortress_fc
+    previous:
+      - "النادي الملكي العراقي"
+      - "الاتحاد الذهبي"
+  relationships:
+    friends:
+      - hossam
+      - waleed_rashed
+    rivals:
+      - "المدربون الشباب"
+  arc:
+    goal: "إثبات أن الخبرة أهم من الابتكار"
+    conflict: "صراع مع إدارة تريد لعباً هجومياً"
+    growth: "يتعلم دمج الجديد مع القديم"
+    resolution: "يفوز بالبطولة بطريقة متوازنة"
+  quotes:
+    - "الكرة ما بتفكرش، اللاعب بيفكر"
+    - "الدفاع مو ضعف، ده حكمة"
+    - "الخبرة مش قديمة، ده ذهب"
+  comedy_scenes:
+    - "ينام على دكة البدلاء أثناء المباراة"
+    - "يرفض التغيير لأن 'اللاعبين لسه بيلعبوا'"
+    - "يكتب ملاحظات على ورق وينسانها في الملعب"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: wise
+    pitch: "low"
+    speed: "slow"
+    volume: "medium"
+    accent: "iraqi"
+    emotion_presets:
+      angry: {pitch: "+5%", speed: "+10%", energy: "high"}
+      calm: {pitch: "+0%", speed: "-5%", energy: "low"}
+      wise: {pitch: "+0%", speed: "-10%", energy: "medium"}
+  visual_direction:
+    art_style: "Realistic, distinguished, older"
+    color_palette: ["#4E342E", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "white, neatly combed"
+      eyes: "brown, behind glasses"
+      build: "average, slightly portly"
+      outfit: "formal suit or tracksuit"
+    expression_sheet:
+      wise: "slight smile, knowing look"
+      angry: "stern glare, finger pointing"
+      calm: "neutral, hands behind back"
+      shocked: "eyebrows raised, mouth open"
+    animation_rules:
+      idle: "hands behind back, walking slowly"
+      argue: "finger wagging, measured gestures"
+      celebrate: "single clap, nod"
+      nap: "head down, snoring"
+  status: active

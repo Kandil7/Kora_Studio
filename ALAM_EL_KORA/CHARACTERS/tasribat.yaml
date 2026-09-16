@@ -1,0 +1,80 @@
+character:
+  id: tasribat
+  name_ar: "تسريبات"
+  name_en: "Tasribat"
+  short_name: "تسريبات"
+  type: original
+  role: journalist
+  universe: [prime, trendverse]
+  age: 35
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "صحفي رياضي متخصص في الكشف عن التسريبات والأخبار العاجلة"
+  appearance:
+    height: 172
+    build: "متوسط"
+    hair: "أسود مع شعر رمادي"
+    eyes: "بني غامق"
+    style: "كاجوال، مهني"
+  personality:
+    traits: [resourceful, persistent, secretive, determined]
+    flaws: ["يصعب عليه الاحتفاظ بالأسرار", "يُبالغ في التحليل"]
+    strengths: ["جمع الأخبار", "المصادر", "ال The investigation"]
+  role_detail:
+    position: "صحفي رياضي"
+    specialty: "التسريبات والأخبار العاجلة"
+  club:
+    role: "صحفي في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - leila
+      - reem_kroya
+      - kory
+    rivals:
+      - "الصحفيون الآخرون"
+  arc:
+    goal: "أن become أكبر مصدر للأخبار الرياضية"
+    conflict: "صراع بين الأخلاقيات والمصلحة"
+    growth: "يتعلم أن الحقيقة أهم من السرعة"
+    resolution: "يصبح صحفي محترماً"
+  quotes:
+    - "أنا تسريبات، وكل حاجة بتطلع"
+    - "في كرة القدم، السر مش بيفضل سر"
+    - "الأخبار العاجلة مش بستنّى"
+  comedy_scenes:
+    - "يتسلل إلى ندوة صحفية بrousing"
+    - "يرتدي زي مصور لتصوير حصرى"
+    - "يتصل بـ5 مصادر في نفس الوقت"
+    - "يتنبأ بخبر قبل حدوثه"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: secretive
+    pitch: "medium-low"
+    speed: "fast"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      excited: {pitch: "+10%", speed: "+20%", energy: "high"}
+      secretive: {pitch: "-5%", speed: "+10%", energy: "low"}
+      angry: {pitch: "+15%", speed: "+15%", energy: "very_high"}
+  visual_direction:
+    art_style: "Investigative, mysterious, sharp"
+    color_palette: ["#37474F", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "black with grey streaks"
+      eyes: "dark brown, sharp"
+      build: "average, always moving"
+      outfit: "casual, notebook always ready"
+    expression_sheet:
+      secretive: "hand over mouth, whispering"
+      excited: "wide eyes, pointing"
+      angry: "scowling, pen pointing"
+      investigating: "squinting, peeking"
+    animation_rules:
+      idle: "checking phone, whispering"
+      investigate: "sneaking, peeking"
+      report: "holding microphone, animated"
+      celebrate: "fist pump, wide grin"
+  status: active

@@ -48,4 +48,34 @@ character:
     - "أنا كريم، أنا الملك"
     - "القلعة بناها النيل"
     - "الفوز أنا唯一"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: arrogant
+    pitch: "medium"
+    speed: "fast"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      bragging: {pitch: "+10%", speed: "+15%", energy: "high"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "very_high"}
+      sad: {pitch: "-10%", speed: "-20%", energy: "low"}
+      excited: {pitch: "+5%", speed: "+10%", energy: "high"}
+  visual_direction:
+    art_style: "Sleek, modern, flashy"
+    color_palette: ["#FFFFFF", "#000000", "#FFD700"]
+    character_model:
+      hair: "long, styled, gelled"
+      eyes: "green, piercing"
+      build: "athletic, muscular"
+      jersey: "white with black trim, #7"
+    expression_sheet:
+      bragging: "smirk, chin up, arms crossed"
+      angry: "scowling, finger pointing"
+      happy: "winking, thumbs up"
+      defeated: "looking away, clenched jaw"
+    animation_rules:
+      idle: "checking reflection, fixing hair"
+      score: "dramatic celebration, shirt pull"
+      argue: "animated gestures, chest puffing"
+      walk: "confident stride, sunglasses on"

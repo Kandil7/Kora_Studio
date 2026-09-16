@@ -1,0 +1,177 @@
+# Content Pipeline YAML Template
+# Copy this template for each new content piece
+
+content_pipeline:
+  # === METADATA ===
+  id: "content_001"
+  title_ar: "عنوان المحتوى بالعربي"
+  title_en: "Content Title in English"
+  type: "sketch"  # short | sketch | episode | season | mockumentary | trend | meme | special
+  universe: "prime"  # prime | what_if | chaos | legends | mockumentary | trendverse
+  status: "idea"  # idea | scripting | production | qc | approval | scheduled | published
+
+  # === TIMELINE ===
+  created_at: "2026-09-17T00:00:00Z"
+  target_publish: "2026-09-20T18:00:00Z"
+  actual_publish: null
+  deadline: "2026-09-20T18:00:00Z"
+
+  # === EVENT SOURCE ===
+  event:
+    type: "real"  # real | fictional | trending | character_moment
+    description: "What happened that triggered this content"
+    source_url: null
+    trending_hashtag: null
+
+  # === STORY ===
+  story:
+    idea: "What story are we telling?"
+    conflict: "What's the tension?"
+    joke: "What's the comedy beat?"
+    resolution: "How does it end?"
+
+  # === CHARACTERS ===
+  characters:
+    primary:
+      - id: "hamza"
+        role: "hero"
+        screen_time: "40%"
+    supporting:
+      - id: "ragheb_tayeb"
+        role: "president"
+        screen_time: "25%"
+      - id: "hossam"
+        role: "coach"
+        screen_time: "20%"
+    cameo:
+      - id: "kory"
+        role: "narrator"
+        screen_time: "5%"
+
+  # === SCRIPT ===
+  script:
+    format: "sketch"  # matches content type
+    duration: "3:00"  # target duration
+    scenes: 4
+    dialogue_count: 12
+    comedy_beats: 6
+    language: "ar"
+    dialect: "egyptian"
+    word_count: 500
+    script_file: "scripts/content_001.txt"
+    approved_by: null
+    approved_at: null
+
+  # === VISUAL ===
+  visual:
+    style: "2D cartoon"
+    background: "stadium_interior"
+    resolution: "1080x1920"  # vertical for shorts
+    frame_rate: 24
+    art_director: null
+    assets_needed:
+      - "character_hamza_pose_01"
+      - "background_stadium_night"
+      - "prop_football"
+    generated_assets: []
+    visual_file: null
+
+  # === AUDIO ===
+  audio:
+    tts_provider: "edge-tts"
+    tts_speaker: "ar-EG-ShakirNeural"
+    tts_voice_map:
+      hamza: "ar-EG-HamedNeural"
+      ragheb_tayeb: "ar-EG-ShakirNeural"
+      hossam: "ar-EG-SalimNeural"
+      kory: "ar-EG-ShakirNeural"
+    music: "background_music_01"
+    sfx:
+      - "crowd_cheer"
+      - "whistle"
+      - "ball_kick"
+    audio_file: null
+
+  # === SUBTITLES ===
+  subtitles:
+    enabled: true
+    languages: ["ar", "en"]
+    style: "default"
+    position: "bottom"
+    font_size: 24
+    background_opacity: 0.7
+    subtitle_file_ar: null
+    subtitle_file_en: null
+
+  # === PUBLISHING ===
+  publishing:
+    platforms:
+      - platform: "youtube"
+        type: "short"  # short | long | community
+        title: null
+        description: null
+        tags: []
+        thumbnail: null
+        scheduled_time: null
+      - platform: "tiktok"
+        type: "video"
+        title: null
+        description: null
+        hashtags: []
+        scheduled_time: null
+      - platform: "instagram"
+        type: "reel"
+        title: null
+        description: null
+        hashtags: []
+        scheduled_time: null
+    cross_post: true
+    scheduled_date: null
+
+  # === QC ===
+  qc:
+    required: true
+    checklist:
+      universe_consistency: false
+      character_voice_match: false
+      visual_quality: false
+      subtitle_accuracy: false
+      comedy_score: false
+      red_line_check: false
+      brand_consistency: false
+    min_comedy_score: 7.0
+    reviewer: null
+    reviewed_at: null
+    approved: false
+    rejection_reason: null
+
+  # === ANALYTICS ===
+  analytics:
+    track: true
+    metrics:
+      views: 0
+      likes: 0
+      comments: 0
+      shares: 0
+      watch_time_seconds: 0
+      retention_rate: 0
+      engagement_rate: 0
+    goals:
+      views_7d: 10000
+      likes_7d: 500
+      comments_7d: 100
+      shares_7d: 50
+    first_check_hours: 24
+    performance_rating: null  # viral | good | average | poor
+
+  # === RECYCLING ===
+  recycling:
+    can_recycle: true
+    recycled_from: null
+    recycled_into: []
+    spin_offs: []
+    universe_variants:
+      what_if: null
+      chaos: null
+      legends: null
+      trendverse: null

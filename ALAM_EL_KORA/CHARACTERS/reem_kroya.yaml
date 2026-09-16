@@ -1,0 +1,79 @@
+character:
+  id: reem_kroya
+  name_ar: "ريم الكروية"
+  name_en: "Reem Al-Kroya"
+  short_name: "ريم"
+  type: original
+  role: presenter
+  universe: [prime, trendverse]
+  age: 29
+  nationality: "سعودية"
+  city: "الرياض"
+  background: "إعلامية رياضية سعودية، تقدم برنامج 'ريم على الخط'"
+  appearance:
+    height: 168
+    build: "نحيفة"
+    hair: "أسود طويل"
+    eyes: "بني غامق"
+    style: "أنيق، مهني"
+  personality:
+    traits: [professional, brave, insightful, compassionate]
+    flaws: ["تessa الصبر مع الجُهل", "تتشبث بالتفاصيل"]
+    strengths: ["التحليل", "المقابلات", "الشجاعة"]
+  role_detail:
+    position: "إعلامية رياضية"
+    show: "ريم على الخط"
+  club:
+    role: "إعلامية في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - leila
+      - sami_khaliji
+      - kory
+    love_interest: "سَعيد الغامدي"
+  arc:
+    goal: "أن become أفضل إعلامية رياضية في الخليج"
+    conflict: "صراع مع التقليديين"
+    growth: "تتعلم أن الأصالة تفوز دائماً"
+    resolution: "تفتح برنامجها الخاص"
+  quotes:
+    - "أنا ريم، والحقيقة لازم تطلع"
+    - "الإعلام مش هينة، بس أنا مش خايفة"
+    - "في الملعب، أنا بعيش"
+  comedy_scenes:
+    - "تستجوب رئيس نادي كأنها محامية"
+    - "تكتب تحقيقات عن فضائح الانتقالات"
+    - "تتعرف على أسرار النادي بالصدفة"
+    - "تتجنب المقابلة مع شخص معين"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ZeinaNeural
+    tone: professional
+    pitch: "medium"
+    speed: "normal"
+    volume: "medium"
+    accent: "gulf"
+    emotion_presets:
+      professional: {pitch: "+0%", speed: "+0%", energy: "medium"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "high"}
+      excited: {pitch: "+15%", speed: "+20%", energy: "high"}
+  visual_direction:
+    art_style: "Professional, modern, Gulf-inspired"
+    color_palette: ["#7B1FA2", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "long black, styled"
+      eyes: "dark brown, sharp"
+      build: "slim, professional"
+      outfit: "elegant abaya or blazer"
+    expression_sheet:
+      professional: "calm, focused"
+      angry: "sharp glare, pen pointing"
+      excited: "wide eyes, smiling"
+      investigating: "squinting, notebook ready"
+    animation_rules:
+      idle: "flipping through notes"
+      interview: "leaning forward, microphone ready"
+      argue: "measured gestures, pen waving"
+      celebrate: "clap, proud smile"
+  status: active

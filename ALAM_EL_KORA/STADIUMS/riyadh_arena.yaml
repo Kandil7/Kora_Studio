@@ -1,0 +1,26 @@
+stadium:
+  id: riyadh_arena
+  name_ar: "ملعب الرياض"
+  name_en: "Riyadh Arena"
+  city: "الرياض"
+  country: "السعودية"
+  capacity: 68000
+  opened: 2020
+  home_clubs:
+    - sky_hilal_fc
+    - royal_nassr_fc
+  surface: "hybrid grass"
+  features:
+    - "تصميم عصري"
+    - "شاشات ضخمة"
+    - "محلات تجارية"
+  atmosphere:
+    capacity: "full"
+    typical: "elerik، فاخر"
+    famous_chants: ["هلالنا أسطورة", "النصر ملكي"]
+  history:
+    major_events:
+      - "نهائي دوري أبطال العرب 2026"
+      - "كلاسيكو الرياض 2025"
+  universe: prime
+  status: active

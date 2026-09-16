@@ -1348,6 +1348,9 @@ def world_summary() -> None:
     console.print("[bold]عالم الكورة — World Bible Summary[/bold]\n")
     console.print(f"  Clubs:        {s['clubs']}")
     console.print(f"  Characters:   {s['characters']}")
+    console.print(f"  Coaches:      {s['coaches']}")
+    console.print(f"  Media:        {s['media']}")
+    console.print(f"  Stadiums:     {s['stadiums']}")
     console.print(f"  Tournaments:  {s['tournaments']}")
     console.print(f"  Universes:    {s['universes']}")
     console.print(f"  Regions:      {', '.join(s['regions'])}")
@@ -1479,6 +1482,103 @@ def world_tournaments(t_type: str | None) -> None:
     table.add_column("Teams")
     for t in tours:
         table.add_row(t.id, t.name_ar, t.name_en, t.type, str(t.teams))
+    console.print(table)
+
+
+@world.command("coaches")
+@click.option("--club", "-c", help="Filter by club ID")
+def world_coaches(club: str | None) -> None:
+    """List coaches."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if club:
+        coaches = bible.get_coaches_by_club(club)
+    else:
+        coaches = list(bible.coaches.values())
+
+    table = Table(title="عالم الكورة — Coaches")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Nationality", style="yellow")
+    table.add_column("Club")
+    for c in coaches:
+        table.add_row(c.id, c.name_ar, c.name_en, c.nationality, c.current_club)
+    console.print(table)
+
+
+@world.command("coach")
+@click.argument("coach_id")
+def world_coach(coach_id: str) -> None:
+    """Show coach details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if coach_id not in bible.coaches:
+        console.print(f"[red]Coach '{coach_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.coaches[coach_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  Nationality:  {c.nationality}")
+    console.print(f"  Club:         {c.current_club}")
+    if c.tactics:
+        console.print(f"  Formation:    {c.tactics.get('formation', 'N/A')}")
+        console.print(f"  Style:        {c.tactics.get('style', 'N/A')}")
+    if c.quotes:
+        console.print("\n  [yellow]Quotes:[/yellow]")
+        for q in c.quotes[:3]:
+            console.print(f'    "{q}"')
+
+
+@world.command("media")
+@click.option(
+    "--type",
+    "-t",
+    "media_type",
+    help="Filter by type (commentator, presenter, analyst, influencer, journalist)",
+)
+def world_media(media_type: str | None) -> None:
+    """List media personalities."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if media_type:
+        media = bible.get_media_by_type(media_type)
+    else:
+        media = list(bible.media.values())
+
+    table = Table(title="عالم الكورة — Media")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Type", style="yellow")
+    table.add_column("Show")
+    for m in media:
+        table.add_row(m.id, m.name_ar, m.name_en, m.type, m.show)
+    console.print(table)
+
+
+@world.command("stadiums")
+@click.option("--country", "-c", help="Filter by country")
+def world_stadiums(country: str | None) -> None:
+    """List stadiums."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if country:
+        stadiums = bible.get_stadiums_by_country(country)
+    else:
+        stadiums = list(bible.stadiums.values())
+
+    table = Table(title="عالم الكورة — Stadiums")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("City", style="yellow")
+    table.add_column("Capacity")
+    for s in stadiums:
+        table.add_row(s.id, s.name_ar, s.name_en, s.city, str(s.capacity))
     console.print(table)
 
 

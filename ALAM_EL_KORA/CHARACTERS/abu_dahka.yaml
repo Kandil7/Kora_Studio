@@ -40,4 +40,34 @@ character:
     - "يغيّر هويته كل مباراة"
     - "يبيع حمزة للقلعة والنيل في نفس الوقت"
     - "يحتفل بالصفقة قبل ما اللاعب يعرف"
-  status: active
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: slick
+    pitch: "medium"
+    speed: "fast"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      scheming: {pitch: "+5%", speed: "+10%", energy: "high"}
+      lying: {pitch: "+0%", speed: "+15%", energy: "medium"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "very_high"}
+      happy: {pitch: "+10%", speed: "+10%", energy: "high"}
+  visual_direction:
+    art_style: "Sleek, shady, exaggerated grin"
+    color_palette: ["#4A148C", "#FFD700", "#000000"]
+    character_model:
+      hair: "black, slicked back"
+      eyes: "narrow, calculating"
+      build: "thin, wiry"
+      outfit: "cheap suit, phone always in hand"
+    expression_sheet:
+      scheming: "sly grin, hands together"
+      lying: "exaggerated innocent face"
+      angry: "red face, pointing"
+      happy: "wide grin, rubbing hands"
+    animation_rules:
+      idle: "checking phone, looking around"
+      sneak: "tiptoeing, looking over shoulder"
+      lie: "dramatic gestures, hand on heart"
+      flee: "running with arms flailing"

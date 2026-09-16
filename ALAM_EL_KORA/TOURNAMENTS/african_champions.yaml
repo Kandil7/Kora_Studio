@@ -1,0 +1,45 @@
+tournament:
+  id: african_champions
+  name_ar: "دوري أبطال إفريقيا"
+  name_en: "African Champions League"
+  short_name: "الأبطال الإفريقي"
+  type: continental
+  level: club
+  organizer: "الاتحاد الإفريقي لكرة القدم"
+  founded: 1964
+  edition: 61
+  format: "مجموعات ثم خروج المغلوب"
+  teams: 32
+  groups: 8
+  knockout_rounds: 4
+  season: "فبراير - نوفمبر"
+  prize:
+    winner: "كأس الأبطال + 15 مليون دولار"
+    runner_up: "كأس فضي + 7 مليون دولار"
+  qualification:
+    description: "أندية بطلة و runners-up من الدوريات الإفريقية"
+    spots:
+      north_africa: 8
+      west_africa: 6
+      east_africa: 4
+      central_africa: 4
+      southern_africa: 4
+      host: 2
+      defending: 2
+      wildcard: 2
+  history: |
+    دوري أبطال إفريقيا هو أهم بطولة للأندية في القارة.
+    بدأت سنة 1964 وشهدت منافسات شرسة بين الأندية.
+    نادي النيل هو أكثر نادي مصري فوزاً بالبطولة.
+  champions:
+    most_titles:
+      club: nile_fc
+      count: 10
+    current: nile_fc
+  comedy_elements:
+    - "الحكم ينسى الركلة الحرة"
+    - "الفريق يخسر في آخر دقيقة"
+    - "الرئيس يعلن عن صفقة بعد الخسارة"
+    - "المدرب يبكي في المؤتمر الصحفي"
+  universe: prime
+  status: active

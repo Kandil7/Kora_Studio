@@ -1,0 +1,33 @@
+coach:
+  id: waleed_rashed
+  name_ar: "وليد الراشد"
+  name_en: "Waleed Al-Rashed"
+  short_name: "وليد"
+  universe: [prime, what_if, trendverse]
+  age: 38
+  nationality: "إماراتي"
+  current_club: golden_ittihad_fc
+  previous_clubs:
+    - "صقور الخليج (لاعب)"
+    - "أكاديمية دبي"
+  tactics:
+    formation: "4-3-3"
+    style: "high_pressing"
+    philosophy: "الضغط العالي والسرعة"
+    strengths: ["أساليب حديثة", "تواصل مع اللاعبين", "التكنولوجيا"]
+    weaknesses: ["يتسرع في القرارات", "يُهمل الخبرة"]
+  personality:
+    traits: [innovative, ambitious, energetic, impatient]
+    flaws: ["يتسرع في القرارات", "يُهمل الخبرة"]
+    strengths: ["أساليب حديثة", "تواصل مع اللاعبين", "التكنولوجيا"]
+  relationships:
+    friends:
+      - yusuf_omari
+      - adnan_hamad
+    rivals:
+      - "المدربون التقليديون"
+  quotes:
+    - "الزمن تغير، والكرة تغيرت"
+    - "الضغط مش عنف، ده استراتيجية"
+    - "الشباب بيفهموا أحسن"
+  status: active

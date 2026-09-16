@@ -1,0 +1,78 @@
+character:
+  id: trendy
+  name_ar: "ترندي"
+  name_en: "Trendy"
+  short_name: "ترندي"
+  type: original
+  role: influencer
+  universe: [trendverse, chaos, prime]
+  age: 22
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "مؤثر رياضي على تيك توك وريلز، يعلق على كل تريند"
+  appearance:
+    height: 175
+    build: "نحيف"
+    hair: "مصبغ (يتغير كل أسبوع)"
+    eyes: "بني"
+    style: " Streetwear، عصري"
+  personality:
+    traits: [trendy, energetic, viral, creative]
+    flaws: ["يصعب عليه التوقف", "يُهمل المحتوى العميق"]
+    strengths: ["المتابعة اليومية", "ال The viral content", "ال The speed"]
+  role_detail:
+    position: "مؤثر رياضي"
+    platform: "TikTok, Instagram Reels, YouTube Shorts"
+  club:
+    role: "مؤثر في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - kory
+      - reem_kroya
+      - jalal
+  arc:
+    goal: "أن become أكبر مؤثر رياضي عربي"
+    conflict: "صراع بين المحتوى السطحي والعميق"
+    growth: "يتعلم أن المحتوى الجيد يحتاج وقتاً"
+    resolution: "يُنتج محتوى عميقاً ومؤثراً"
+  quotes:
+    - "أنا ترندي، والتريند حياتي"
+    - "في 30 ثانية، أقدر أضحكك"
+    - "المحتوى مش بس صوت وصورة، ده روح"
+  comedy_scenes:
+    - "يركض خلف لاعب لتصوير Short"
+    - "يرتدي قميص فريق مختلف كل يوم"
+    - "يُعطي 'تحليل' في 30 ثانية"
+    - "يتنافس مع مصور آخر على أفضل لقطة"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: energetic
+    pitch: "high"
+    speed: "very_fast"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      excited: {pitch: "+15%", speed: "+30%", energy: "maximum"}
+      viral: {pitch: "+10%", speed: "+25%", energy: "very_high"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "medium"}
+  visual_direction:
+    art_style: "TikTok-style, colorful, fast-paced"
+    color_palette: ["#FF0050", "#00F2EA", "#FFD700"]
+    character_model:
+      hair: "colored, changes often"
+      eyes: "brown, expressive"
+      build: "slim, trendy"
+      outfit: "streetwear, sneakers"
+    expression_sheet:
+      excited: "wide eyes, open mouth"
+      viral: "pointing at camera"
+      calm: "neutral, phone in hand"
+      funny: "exaggerated reaction"
+    animation_rules:
+      idle: "checking phone, recording"
+      trend: "dancing, pointing"
+      react: "exaggerated movements"
+      record: "holding phone, talking fast"
+  status: active
