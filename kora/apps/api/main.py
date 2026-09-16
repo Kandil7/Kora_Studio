@@ -382,6 +382,78 @@ async def system_status() -> dict[str, str | float | dict]:
     }
 
 
+@app.get("/api/system/test-providers")
+async def test_providers() -> dict[str, dict]:
+    """Test provider connections with graceful error handling."""
+    results: dict[str, dict] = {}
+
+    # Test Ollama
+    try:
+        from kora.core.providers import check_ollama
+
+        ollama = check_ollama()
+        results["ollama"] = {
+            "available": ollama.available,
+            "url": ollama.url,
+            "error": "" if ollama.available else "Not reachable",
+        }
+    except Exception as e:
+        results["ollama"] = {
+            "available": False,
+            "url": "http://127.0.0.1:11434",
+            "error": str(e),
+        }
+
+    # Test ComfyUI
+    try:
+        from kora.engines.visual import ComfyUIVisualEngine
+
+        engine = ComfyUIVisualEngine()
+        healthy = engine._check_health()
+        results["comfyui"] = {
+            "available": healthy,
+            "url": engine._base_url,
+            "error": "" if healthy else "Not reachable — ComfyUI not installed",
+        }
+    except Exception as e:
+        results["comfyui"] = {
+            "available": False,
+            "url": "http://127.0.0.1:8188",
+            "error": str(e),
+        }
+
+    # Test FFmpeg
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        version_line = result.stdout.split("\n")[0] if result.stdout else ""
+        results["ffmpeg"] = {
+            "available": result.returncode == 0,
+            "version": version_line,
+            "error": "" if result.returncode == 0 else "FFmpeg not found",
+        }
+    except FileNotFoundError:
+        results["ffmpeg"] = {
+            "available": False,
+            "version": "",
+            "error": "FFmpeg not installed or not in PATH",
+        }
+    except Exception as e:
+        results["ffmpeg"] = {
+            "available": False,
+            "version": "",
+            "error": str(e),
+        }
+
+    return results
+
+
 # ── WebSocket Endpoints ───────────────────────────────────────────────────────
 
 

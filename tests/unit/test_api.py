@@ -110,3 +110,15 @@ class TestSystem:
         assert "gpu" in data
         assert "ram_gb" in data
         assert "version" in data
+
+    def test_test_providers(self, client):
+        response = client.get("/api/system/test-providers")
+        assert response.status_code == 200
+        data = response.json()
+        assert "ollama" in data
+        assert "comfyui" in data
+        assert "ffmpeg" in data
+        # Each provider should have available + error fields
+        for provider in ["ollama", "comfyui", "ffmpeg"]:
+            assert "available" in data[provider]
+            assert "error" in data[provider]
