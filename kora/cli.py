@@ -976,6 +976,72 @@ def batch_list(output: str) -> None:
         console.print(f"  {b['id']}: {b['name']} - {b['status']} ({b['progress']})")
 
 
+# ── Character consistency commands ────────────────────────────────────────────
+
+
+@cli.group()
+def character() -> None:
+    """Character consistency management."""
+    pass
+
+
+@character.command("list")
+def character_list() -> None:
+    """List all registered characters."""
+    from kora.engines.character import CharacterRegistry
+
+    registry = CharacterRegistry()
+    characters = registry.list_characters()
+
+    if not characters:
+        console.print("[yellow]No characters registered.[/yellow]")
+        return
+
+    console.print("[bold]Characters:[/bold]\n")
+    for char in characters:
+        outfits = len(char.outfits)
+        refs = len(char.reference_images)
+        voice = "Yes" if char.voice_id else "No"
+        console.print(f"  {char.id}: {char.name} ({outfits} outfits, {refs} refs, voice: {voice})")
+
+
+@character.command("add")
+@click.argument("character_id")
+@click.argument("name")
+@click.option("--name-arabic", default="", help="Arabic name")
+@click.option("--description", default="", help="Character description")
+def character_add(character_id: str, name: str, name_arabic: str, description: str) -> None:
+    """Add a new character."""
+    from kora.engines.character import CharacterProfile, CharacterRegistry
+
+    registry = CharacterRegistry()
+    profile = CharacterProfile(
+        id=character_id,
+        name=name,
+        name_arabic=name_arabic,
+        description=description,
+    )
+    registry.add_character(profile)
+    console.print(f"[green]Character '{name}' added![/green]")
+
+
+@character.command("validate")
+@click.argument("character_id")
+def character_validate(character_id: str) -> None:
+    """Validate character for consistent generation."""
+    from kora.engines.character import CharacterRegistry
+
+    registry = CharacterRegistry()
+    issues = registry.validate_consistency(character_id)
+
+    if not issues:
+        console.print(f"[green]{character_id}: Ready for consistent generation![/green]")
+    else:
+        console.print(f"[yellow]{character_id} has {len(issues)} issue(s):[/yellow]")
+        for issue in issues:
+            console.print(f"  - {issue}")
+
+
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 
