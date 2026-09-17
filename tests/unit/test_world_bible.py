@@ -174,3 +174,137 @@ class TestWorldBibleSummary:
         assert "step_1" in pipeline
         assert "step_8" in pipeline
         assert len(pipeline) == 8
+
+
+class TestWorldBibleQueryMethods:
+    """Test query methods not previously covered."""
+
+    def test_get_coaches_by_club(self) -> None:
+        bible = load_world_bible(ALAM_DIR)
+        coaches = bible.get_coaches_by_club("nile_fc")
+        assert isinstance(coaches, list)
+
+    def test_get_media_by_type(self) -> None:
+        bible = load_world_bible(ALAM_DIR)
+        # Try with a type that may exist
+        media = bible.get_media_by_type("commentator")
+        assert isinstance(media, list)
+
+    def test_get_stadiums_by_country(self) -> None:
+        bible = load_world_bible(ALAM_DIR)
+        stadiums = bible.get_stadiums_by_country("مصر")
+        assert isinstance(stadiums, list)
+
+    def test_get_rivalry_no_rival(self) -> None:
+        """Club with no rival should return (club, None)."""
+        bible = load_world_bible(ALAM_DIR)
+        # Find a club with no rival
+        for club in bible.clubs.values():
+            if not club.rival:
+                club_result, rival_result = bible.get_rivalry(club.id)
+                assert club_result is not None
+                assert rival_result is None
+                return
+        # If all clubs have rivals, test with a non-existent club
+        club_result, rival_result = bible.get_rivalry("nonexistent_club")
+        assert club_result is None
+        assert rival_result is None
+
+    def test_get_rivalry_nonexistent_club(self) -> None:
+        """Non-existent club should return (None, None)."""
+        bible = load_world_bible(ALAM_DIR)
+        club, rival = bible.get_rivalry("does_not_exist")
+        assert club is None
+        assert rival is None
+
+
+class TestWorldBibleMissingDirs:
+    """Test behavior when world bible directories are missing."""
+
+    def test_missing_dirs_loads_empty(self, tmp_path) -> None:
+        """Loading from a dir with no subdirs should result in empty collections."""
+        from kora.core.world_bible import WorldBible
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible.load()
+        assert len(bible.clubs) == 0
+        assert len(bible.characters) == 0
+        assert len(bible.coaches) == 0
+        assert len(bible.media) == 0
+        assert len(bible.stadiums) == 0
+        assert len(bible.tournaments) == 0
+        assert len(bible.universes) == 0  # _load_universes returns early when dir missing
+
+    def test_corrupt_yaml_in_clubs(self, tmp_path) -> None:
+        """Corrupt YAML files should be skipped without crashing."""
+        from kora.core.world_bible import WorldBible
+
+        clubs_dir = tmp_path / "CLUBS"
+        clubs_dir.mkdir()
+        (clubs_dir / "bad.yaml").write_text("{{{{invalid yaml", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_clubs()
+        assert len(bible.clubs) == 0
+
+    def test_corrupt_yaml_in_characters(self, tmp_path) -> None:
+        from kora.core.world_bible import WorldBible
+
+        chars_dir = tmp_path / "CHARACTERS"
+        chars_dir.mkdir()
+        (chars_dir / "bad.yaml").write_text("not: [valid: yaml: {broken", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_characters()
+        assert len(bible.characters) == 0
+
+    def test_corrupt_yaml_in_coaches(self, tmp_path) -> None:
+        from kora.core.world_bible import WorldBible
+
+        coaches_dir = tmp_path / "COACHES"
+        coaches_dir.mkdir()
+        (coaches_dir / "bad.yaml").write_text(":::bad", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_coaches()
+        assert len(bible.coaches) == 0
+
+    def test_corrupt_yaml_in_media(self, tmp_path) -> None:
+        from kora.core.world_bible import WorldBible
+
+        media_dir = tmp_path / "MEDIA"
+        media_dir.mkdir()
+        (media_dir / "bad.yaml").write_text("{{bad}}", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_media()
+        assert len(bible.media) == 0
+
+    def test_corrupt_yaml_in_stadiums(self, tmp_path) -> None:
+        from kora.core.world_bible import WorldBible
+
+        stadiums_dir = tmp_path / "STADIUMS"
+        stadiums_dir.mkdir()
+        (stadiums_dir / "bad.yaml").write_text(":[{broken", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_stadiums()
+        assert len(bible.stadiums) == 0
+
+    def test_corrupt_yaml_in_tournaments(self, tmp_path) -> None:
+        from kora.core.world_bible import WorldBible
+
+        tours_dir = tmp_path / "TOURNAMENTS"
+        tours_dir.mkdir()
+        (tours_dir / "bad.yaml").write_text("invalid: {{yaml", encoding="utf-8")
+
+        bible = WorldBible(base_dir=tmp_path)
+        bible._load_tournaments()
+        assert len(bible.tournaments) == 0
+
+    def test_load_idempotent(self) -> None:
+        """Calling load() twice should not re-read files."""
+        bible = load_world_bible(ALAM_DIR)
+        count_first = len(bible.clubs)
+        bible.load()
+        assert len(bible.clubs) == count_first

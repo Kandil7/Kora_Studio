@@ -247,7 +247,168 @@ class TestEpisodeAssembler:
             assembler.assemble_from_script(script)
 
             assert len(progress_calls) > 0, "TTS progress callback should be called"
-            # 1 scene → 1 TTS segment, so final call should be (1, 1)
+            # 1 scene -> 1 TTS segment, so final call should be (1, 1)
             assert progress_calls[-1] == (1, 1), (
                 f"Final call should be (1, 1), got {progress_calls[-1]}"
             )
+
+
+class TestComedyGate:
+    """Comedy gate rejection tests."""
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_comedy_gate_rejects_low_score(self, mock_tts_cls, mock_script_cls) -> None:
+        mock_script = _make_mock_script_engine()
+        mock_script.review_script.return_value = MagicMock(comedy_score=3.0, approved=False)
+        mock_script_cls.return_value = mock_script
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                min_comedy_score=7.0,
+            )
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_brief("Test brief")
+
+            assert result.success is False
+            assert "Comedy gate rejected" in result.error
+            assert "review" in result.steps_completed
+            assert "tts" not in result.steps_completed
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_comedy_gate_passes_high_score(self, mock_tts_cls, mock_script_cls) -> None:
+        mock_script = _make_mock_script_engine()
+        mock_script.review_script.return_value = MagicMock(comedy_score=9.0, approved=True)
+        mock_script_cls.return_value = mock_script
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                min_comedy_score=7.0,
+            )
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_brief("Test brief")
+
+            assert result.success is True
+            assert "tts" in result.steps_completed
+
+
+class TestExceptionHandling:
+    """Exception handling in pipeline steps."""
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_brief_script_generation_fails(
+        self, mock_tts_cls, mock_script_cls
+    ) -> None:
+        mock_script = MagicMock()
+        mock_script.generate_from_brief.side_effect = RuntimeError("Ollama is down")
+        mock_script_cls.return_value = mock_script
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_brief("Test brief")
+
+            assert result.success is False
+            assert "Ollama is down" in result.error
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_brief_tts_fails(self, mock_tts_cls, mock_script_cls) -> None:
+        mock_script_cls.return_value = _make_mock_script_engine()
+        mock_tts = MagicMock()
+        mock_tts.synthesize_batch.side_effect = RuntimeError("TTS service unavailable")
+        mock_tts_cls.return_value = mock_tts
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                min_comedy_score=0.0,
+            )
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_brief("Test brief")
+
+            assert result.success is False
+            assert "TTS service unavailable" in result.error
+
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_script_tts_fails(self, mock_tts_cls) -> None:
+        mock_tts = MagicMock()
+        mock_tts.synthesize_batch.side_effect = RuntimeError("TTS crashed")
+        mock_tts_cls.return_value = mock_tts
+
+        with TemporaryDirectory() as tmpdir:
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[SceneScript(id="s1", dialogue="test", duration_estimate=2.0)],
+            )
+            config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_script(script)
+
+            assert result.success is False
+            assert "TTS crashed" in result.error
+
+
+class TestTTSFallback:
+    """TTS fallback when scenes have no dialogue."""
+
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_fallback_to_full_text(self, mock_tts_cls) -> None:
+        """Script with hook but no dialogue scenes uses full_text for TTS."""
+        mock_tts = _make_mock_tts_engine()
+        mock_tts_cls.return_value = mock_tts
+
+        with TemporaryDirectory() as tmpdir:
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[SceneScript(id="s1", duration_estimate=2.0)],  # No dialogue
+                hook="Opening hook text for the episode",
+            )
+            config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
+            assembler = EpisodeAssembler(config)
+            result = assembler.assemble_from_script(script)
+
+            # Should succeed with TTS using full_text (which includes the hook)
+            assert result.tts_result is not None
+            # Verify the TTS engine was called with a segment using the full text
+            call_args = mock_tts.synthesize_batch.call_args
+            segments = call_args[0][0]
+            assert len(segments) == 1
+            assert "Opening hook text" in segments[0].text
+
+
+class TestInvalidStateTransition:
+    """Invalid state transitions in the assembler."""
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_invalid_transition_raises_runtime_error(self, mock_tts_cls, mock_script_cls) -> None:
+        """Calling assemble_from_brief twice triggers an invalid state transition."""
+        mock_script_cls.return_value = _make_mock_script_engine()
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                min_comedy_score=0.0,
+            )
+            assembler = EpisodeAssembler(config)
+            # First run succeeds
+            result1 = assembler.assemble_from_brief("Test brief 1")
+            assert result1.success is True
+
+            # Second run: state is READY_TO_PUBLISH, SCRIPTING is not a valid next step
+            result2 = assembler.assemble_from_brief("Test brief 2")
+            assert result2.success is False
+            assert "Pipeline state error" in result2.error
