@@ -689,7 +689,7 @@ def episode_assemble(brief: str, episode_id: str, speaker: str, output: str, dry
         console.print(f"  Brief:      {brief}")
         console.print(f"  Speaker:    {speaker}")
         console.print(f"  Output dir: {output}")
-        console.print(f"  Steps:      script → review → tts → timeline")
+        console.print("  Steps:      script → review → tts → timeline")
         return
 
     console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
