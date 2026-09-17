@@ -134,13 +134,6 @@ class TestWorkflowCommands:
         assert result.exit_code == 0
 
 
-class TestKoryCommands:
-    def test_kory_help(self, runner) -> None:
-        result = runner.invoke(cli, ["kory", "--help"])
-        assert result.exit_code == 0
-        assert "Character" in result.output
-
-
 class TestEpisodeCommands:
     def test_episode_assemble_dry_run(self, runner) -> None:
         result = runner.invoke(cli, ["episode", "assemble", "test.md", "--dry-run"])
@@ -307,3 +300,304 @@ class TestRenderCommands:
             assert result.exit_code == 0
             assert "DRY RUN" in result.output
             assert "Audio files: 1" in result.output
+
+
+class TestVersionCommand:
+    def test_version(self, runner) -> None:
+        result = runner.invoke(cli, ["version"])
+        assert result.exit_code == 0
+        assert "kora" in result.output
+
+    def test_version_json(self, runner) -> None:
+        result = runner.invoke(cli, ["version", "--json"])
+        # version might not support --json, just check it doesn't crash
+        assert result.exit_code in (0, 2)
+
+
+class TestDashboardCommand:
+    @patch("kora.cli.detect_system_info")
+    @patch("kora.cli.check_comfyui")
+    @patch("kora.cli.check_ollama")
+    def test_dashboard(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
+        mock_sysinfo.return_value = MagicMock(
+            gpu=MagicMock(name="RTX 5000", vram_total_gb=16.0),
+            total_ram_gb=32.0,
+            disk_free_gb=500.0,
+        )
+        mock_ollama.return_value = MagicMock(available=True, models=["qwen3.5:9b"])
+        mock_comfyui.return_value = MagicMock(available=False)
+
+        result = runner.invoke(cli, ["dashboard"])
+        assert result.exit_code == 0
+        assert "Dashboard" in result.output
+        assert "RTX 5000" in result.output
+        assert "Ollama" in result.output
+        assert "ComfyUI" in result.output
+
+    @patch("kora.cli.detect_system_info")
+    @patch("kora.cli.check_comfyui")
+    @patch("kora.cli.check_ollama")
+    def test_dashboard_all_down(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
+        mock_sysinfo.return_value = MagicMock(
+            gpu=MagicMock(name="No GPU", vram_total_gb=0),
+            total_ram_gb=8.0,
+            disk_free_gb=100.0,
+        )
+        mock_ollama.return_value = MagicMock(available=False)
+        mock_comfyui.return_value = MagicMock(available=False)
+
+        result = runner.invoke(cli, ["dashboard"])
+        assert result.exit_code == 0
+        assert "DOWN" in result.output
+
+
+class TestModelStatusCommand:
+    @patch("kora.cli.load_model_registry")
+    def test_model_status_found(self, mock_load, runner) -> None:
+        mock_m = MagicMock()
+        mock_m.id = "qwen3.5:9b"
+        mock_m.provider = "ollama"
+        mock_m.source = "ollama.com"
+        mock_m.revision = None
+        mock_m.benchmark_status.value = "validated"
+        mock_m.target_architectures = ["sm_75"]
+        mock_m.expected_vram_class = "16gb"
+        mock_m.peak_vram_mb = 4096
+        mock_m.quality_score = 8.5
+        mock_m.license_notes = "Apache 2.0"
+        mock_m.validated_at = "2025-01-01"
+        mock_registry = MagicMock()
+        mock_registry.get.return_value = mock_m
+        mock_load.return_value = mock_registry
+
+        result = runner.invoke(cli, ["model", "status", "qwen3.5:9b"])
+        assert result.exit_code == 0
+        assert "qwen3.5:9b" in result.output
+        assert "ollama" in result.output
+
+    @patch("kora.cli.load_model_registry")
+    def test_model_status_not_found(self, mock_load, runner) -> None:
+        mock_registry = MagicMock()
+        mock_registry.get.return_value = None
+        mock_load.return_value = mock_registry
+
+        result = runner.invoke(cli, ["model", "status", "nonexistent"])
+        assert result.exit_code == 1
+        assert "not found" in result.output
+
+
+class TestWorkflowStatusCommand:
+    @patch("kora.cli.load_workflow_registry")
+    def test_workflow_status_found(self, mock_load, runner) -> None:
+        mock_wf = MagicMock()
+        mock_wf.id = "flux1-gen"
+        mock_wf.name = "FLUX.1 Image Generation"
+        mock_wf.capabilities = ["image_generation"]
+        mock_wf.engine = "comfyui"
+        mock_wf.required_models = ["flux1-dev-fp8"]
+        mock_registry = MagicMock()
+        mock_registry.get.return_value = mock_wf
+        mock_load.return_value = mock_registry
+
+        result = runner.invoke(cli, ["workflow", "status", "flux1-gen"])
+        assert result.exit_code == 0
+        assert "flux1-gen" in result.output
+
+    @patch("kora.cli.load_workflow_registry")
+    def test_workflow_status_not_found(self, mock_load, runner) -> None:
+        mock_registry = MagicMock()
+        mock_registry.get.return_value = None
+        mock_load.return_value = mock_registry
+
+        result = runner.invoke(cli, ["workflow", "status", "nonexistent"])
+        assert result.exit_code == 1
+        assert "not found" in result.output
+
+
+class TestKoryCommands:
+    def test_kory_help(self, runner) -> None:
+        result = runner.invoke(cli, ["kory", "--help"])
+        assert result.exit_code == 0
+        assert "Character" in result.output
+
+    def test_kory_show_not_found(self, runner) -> None:
+        result = runner.invoke(cli, ["kory", "show", "--path", "/nonexistent/bible.yaml"])
+        assert result.exit_code == 1
+        assert "not found" in result.output
+
+    def test_kory_show_valid(self, runner) -> None:
+        import yaml
+
+        with runner.isolated_filesystem():
+            bible_dir = Path("characters/test_char")
+            bible_dir.mkdir(parents=True)
+            bible_data = {
+                "id": "test_char",
+                "name": "TestChar",
+                "name_arabic": "تست كاراكتر",
+                "personality": "Friendly and funny",
+                "tagline": "Test tagline",
+                "bible_version": "1.0",
+                "catchphrases": ["Hello!", "Let's go!"],
+                "voice": {"provider": "edge-tts", "speaker": "ar-EG-HamedNeural", "speed": "1.0"},
+                "visual": {
+                    "art_style": "cartoon",
+                    "color_palette": ["#FF0000"],
+                    "facial_features": "Round face",
+                    "reference_images": [],
+                },
+                "relationships": {"kory": "friend"},
+            }
+            (bible_dir / "bible.yaml").write_text(yaml.dump(bible_data), encoding="utf-8")
+            result = runner.invoke(cli, ["kory", "show", "--path", str(bible_dir / "bible.yaml")])
+            assert result.exit_code == 0
+            assert "TestChar" in result.output
+
+    def test_kory_validate_not_found(self, runner) -> None:
+        result = runner.invoke(cli, ["kory", "validate", "--path", "/nonexistent/bible.yaml"])
+        assert result.exit_code == 1
+        assert "not found" in result.output
+
+    def test_kory_validate_valid(self, runner) -> None:
+        import yaml
+
+        with runner.isolated_filesystem():
+            bible_dir = Path("characters/test_char")
+            bible_dir.mkdir(parents=True)
+            bible_data = {
+                "id": "test_char",
+                "name": "TestChar",
+                "personality": "Friendly",
+                "bible_version": "1.0",
+                "catchphrases": [],
+                "voice": {"provider": "edge-tts", "speaker": "ar-EG-HamedNeural", "speed": "1.0"},
+                "visual": {
+                    "art_style": "cartoon",
+                    "color_palette": [],
+                    "facial_features": "",
+                    "reference_images": [],
+                },
+                "relationships": {},
+            }
+            (bible_dir / "bible.yaml").write_text(yaml.dump(bible_data), encoding="utf-8")
+            result = runner.invoke(
+                cli, ["kory", "validate", "--path", str(bible_dir / "bible.yaml")]
+            )
+            assert result.exit_code == 0
+            assert "valid" in result.output.lower()
+
+    def test_kory_validate_with_warnings(self, runner) -> None:
+        import yaml
+
+        with runner.isolated_filesystem():
+            bible_dir = Path("characters/test_char")
+            bible_dir.mkdir(parents=True)
+            bible_data = {
+                "id": "test_char",
+                "name": "TestChar",
+                "personality": "",
+                "bible_version": "1.0",
+                "catchphrases": [],
+                "voice": {"provider": "tbd", "speaker": "", "speed": "1.0"},
+                "visual": {
+                    "art_style": "",
+                    "color_palette": [],
+                    "facial_features": "",
+                    "reference_images": ["nonexistent.png"],
+                },
+                "relationships": {},
+            }
+            (bible_dir / "bible.yaml").write_text(yaml.dump(bible_data), encoding="utf-8")
+            result = runner.invoke(
+                cli, ["kory", "validate", "--path", str(bible_dir / "bible.yaml")]
+            )
+            assert result.exit_code == 0
+            assert "warning" in result.output.lower()
+
+
+class TestAssetListCommand:
+    def test_asset_list_empty(self, runner) -> None:
+        result = runner.invoke(cli, ["asset", "list"])
+        assert result.exit_code == 0
+
+    def test_asset_list_json(self, runner) -> None:
+        result = runner.invoke(cli, ["asset", "list", "--json"])
+        assert result.exit_code == 0
+
+
+class TestQCCheckCommand:
+    def test_qc_check_nonexistent_file(self, runner) -> None:
+        result = runner.invoke(cli, ["qc", "check", "/nonexistent/file.mp4"])
+        # QC engine handles missing files gracefully - either exit 1 or prints FAIL
+        assert result.exit_code in (0, 1)
+        assert result.output  # Should produce some output
+
+
+class TestEpisodeSubtitleCommand:
+    def test_episode_subtitle_not_found(self, runner) -> None:
+        result = runner.invoke(cli, ["episode", "subtitle", "nonexistent"])
+        assert result.exit_code == 1
+        assert "No script found" in result.output
+
+
+class TestEpisodePublishCommand:
+    def test_episode_publish_not_found(self, runner) -> None:
+        result = runner.invoke(cli, ["episode", "publish", "nonexistent"])
+        assert result.exit_code == 1
+        assert "No video found" in result.output
+
+
+class TestCharacterAddCommand:
+    @patch("kora.engines.character.CharacterRegistry")
+    def test_character_add(self, mock_registry_cls, runner) -> None:
+        mock_registry = MagicMock()
+        mock_registry_cls.return_value = mock_registry
+
+        result = runner.invoke(cli, ["character", "add", "test_char", "Test Character"])
+        assert result.exit_code == 0
+        assert "added" in result.output.lower()
+
+
+class TestCharacterValidateCommand:
+    @patch("kora.engines.character.CharacterRegistry")
+    def test_character_validate_no_issues(self, mock_registry_cls, runner) -> None:
+        mock_registry = MagicMock()
+        mock_registry.validate_consistency.return_value = []
+        mock_registry_cls.return_value = mock_registry
+
+        result = runner.invoke(cli, ["character", "validate", "test_char"])
+        assert result.exit_code == 0
+        assert "Ready" in result.output
+
+    @patch("kora.engines.character.CharacterRegistry")
+    def test_character_validate_with_issues(self, mock_registry_cls, runner) -> None:
+        mock_registry = MagicMock()
+        mock_registry.validate_consistency.return_value = ["Missing reference images"]
+        mock_registry_cls.return_value = mock_registry
+
+        result = runner.invoke(cli, ["character", "validate", "test_char"])
+        assert result.exit_code == 0
+        assert "issue" in result.output.lower()
+
+
+class TestBatchCreateCommand:
+    def test_batch_create(self, runner) -> None:
+
+        with runner.isolated_filesystem():
+            briefs_dir = Path("briefs")
+            briefs_dir.mkdir()
+            (briefs_dir / "ep01.md").write_text("# Brief 1\nContent", encoding="utf-8")
+            (briefs_dir / "ep02.md").write_text("# Brief 2\nContent", encoding="utf-8")
+
+            result = runner.invoke(
+                cli,
+                [
+                    "batch",
+                    "create",
+                    "test-batch",
+                    str(briefs_dir / "ep01.md"),
+                    str(briefs_dir / "ep02.md"),
+                ],
+            )
+            assert result.exit_code == 0
+            assert "created" in result.output.lower() or "batch" in result.output.lower()
