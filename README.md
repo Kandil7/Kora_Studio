@@ -4,10 +4,11 @@
 
 **Local-first AI-assisted production OS for Kora Comedy**
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.0.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-292%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Version](https://img.shields.io/badge/Version-1.1.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-648%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Coverage](https://img.shields.io/badge/Coverage-80.98%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
 ---
@@ -26,26 +27,26 @@
 <tr>
 <td width="50%">
 
-### 🎬 Script Generation
+### Script Generation
 AI-powered Arabic comedy scripts using Ollama LLMs. Generate hook, punchline, and scenes with cultural relevance.
 
-### 🗣️ Text-to-Speech
-Arabic TTS via edge-tts with Egyptian Arabic voices (ShakirNeural, SalmaNeural). Multi-segment synthesis.
+### Text-to-Speech
+Arabic TTS via edge-tts with Egyptian Arabic voices (ShakirNeural, SalmaNeural). SHA256-based caching for fast re-runs.
 
-### 📐 Timeline Engine
-JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurate editing.
+### Timeline Engine
+JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurate editing. `timeline.json` is the source of truth for rendering.
 
 </td>
 <td width="50%">
 
-### ✅ Quality Control
+### Quality Control
 14 automated QC rules checking file integrity, video/audio specs, subtitles, and brand guidelines.
 
-### 🎥 Video Assembly
-Audio to MP4 via FFmpeg. Support for background images, subtitles, and custom encoding.
+### Video Assembly
+Audio to MP4 via FFmpeg. NVENC GPU encoding support. Timeline compiler builds proper filter graphs (overlay, amix, transitions).
 
-### 📊 Analytics & Backup
-Episode metrics tracking, production analytics, SQLite backup/restore, and disaster recovery.
+### World Bible
+Full fictional universe for "Alam El Kora" — 6 universes, 20 clubs, 10 tournaments, 23 characters, coaches, media, stadiums.
 
 </td>
 </tr>
@@ -94,18 +95,33 @@ cat > brief.md << 'EOF'
 - سارة: عالمة ذكاء اصطناعي
 EOF
 
-# Assemble episode
+# Assemble episode (script + TTS + timeline + QC)
 kora episode assemble brief.md --episode-id ep001
 
-# Render video
+# Render video (auto-detects timeline.json for filter graphs)
 kora episode render ep001
+```
+
+### Dry Run
+
+Preview the pipeline without executing anything:
+
+```bash
+kora episode assemble brief.md --episode-id ep001 --dry-run
+kora episode render ep001 --dry-run
+```
+
+### GPU Rendering
+
+```bash
+kora episode render ep001 --gpu
 ```
 
 ## System Requirements
 
 | Component | Minimum | Recommended |
 |-----------|---------|-------------|
-| **Python** | 3.11+ | 3.12 |
+| **Python** | 3.12+ | 3.12 |
 | **RAM** | 8 GB | 16 GB+ |
 | **GPU** | None (CPU mode) | RTX 5000 16GB |
 | **Disk** | 10 GB | 50 GB+ |
@@ -128,39 +144,42 @@ kora-studio/
 │   │   ├── analytics.py         # Episode metrics
 │   │   ├── assets.py            # Asset registry
 │   │   ├── backup.py            # Backup/DR
-│   │   ├── bible.py             # Character config
+│   │   ├── config.py            # KoraSettings (deprecated)
 │   │   ├── contracts.py         # API schemas
 │   │   ├── database.py          # SQLite persistence
 │   │   ├── episode.py           # Episode aggregate
+│   │   ├── errors.py            # ErrorCode + classify_exception
 │   │   ├── hardware.py          # GPU/RAM detection
-│   │   ├── installer.py         # Installation checks
+│   │   ├── installer.py         # KoraConfig (JSON-file, single source of truth)
 │   │   ├── model_registry.py    # Model tracking
 │   │   ├── retry.py             # Error recovery
 │   │   ├── state_machine.py     # Episode states
 │   │   ├── validator.py         # Provider health
+│   │   ├── world_bible.py       # Alam El Kora world engine
 │   │   └── workflow_registry.py # Workflow tracking
 │   ├── engines/                 # Processing engines
-│   │   ├── compiler.py         # Timeline → FFmpeg filter graph
-│   │   ├── qc.py               # Quality control (14 rules)
-│   │   ├── script.py           # Script generation
-│   │   ├── timeline.py         # Timeline engine
-│   │   ├── tts.py              # Text-to-speech
-│   │   ├── video.py            # Video assembly
-│   │   └── visual.py           # Image generation
+│   │   ├── compiler.py          # Timeline → FFmpeg filter graph
+│   │   ├── qc.py                # Quality control (14 rules)
+│   │   ├── script.py            # Script generation
+│   │   ├── timeline.py          # Timeline engine
+│   │   ├── tts.py               # Text-to-speech + STT
+│   │   ├── video.py             # Video assembly (NVENC support)
+│   │   └── visual.py            # Image generation
 │   ├── pipeline/                # Assembly pipeline
-│   │   └── assembler.py        # Episode assembler
+│   │   └── assembler.py         # Episode assembler (with progress callbacks)
+│   ├── apps/api/                # FastAPI + WebSocket + dashboard
 │   └── providers/               # Backend providers
-│       ├── base.py             # Provider ABC
-│       ├── comfyui.py          # ComfyUI provider
-│       └── ollama.py           # Ollama provider
-├── characters/                  # Character bibles
-│   └── kory/bible.yaml
+│       ├── base.py              # Provider ABC
+│       ├── comfyui.py           # ComfyUI provider
+│       └── ollama.py            # Ollama provider
+├── ALAM_EL_KORA/                # World Bible (24 dirs, 96 files)
+├── brand/                       # Brand tokens, guidelines, governance
+├── characters/                  # Character bibles (23 characters)
 ├── examples/                    # Example files
-│   ├── golden-episode/
-│   └── workflows/
-├── tests/                       # Test suite
-│   └── unit/                   # 292 tests
-└── docs/                        # Documentation
+├── tests/                       # Test suite (648 tests)
+├── docs/                        # Documentation + tutorials
+├── pyproject.toml               # Project configuration
+└── README.md                    # This file
 ```
 
 ## Pipeline
@@ -184,6 +203,12 @@ kora-studio/
                     └─────────────┘
 ```
 
+**Rendering modes:**
+- `timeline.json` exists → `TimelineCompiler` (proper filter graphs, overlay, amix)
+- No timeline → `VideoAssembler` (simple audio concat fallback)
+
+**Progress callbacks:** Both TTS and FFmpeg rendering emit real-time progress via callback hooks. CLI shows live progress bars.
+
 ## CLI Reference
 
 ### System Commands
@@ -201,9 +226,10 @@ kora-studio/
 
 | Command | Description |
 |---------|-------------|
-| `kora episode assemble` | Script → TTS → Timeline |
-| `kora episode render` | Audio → MP4 video |
+| `kora episode assemble` | Script → TTS → Timeline → QC (with `--dry-run`) |
+| `kora episode render` | Audio → MP4 (auto-detects timeline.json; `--gpu` for NVENC) |
 | `kora episode status` | Check episode status |
+| `kora episode subtitle` | Generate subtitles |
 
 ### Script Commands
 
@@ -218,6 +244,20 @@ kora-studio/
 |---------|-------------|
 | `kora visual generate` | Generate image with ComfyUI |
 | `kora visual workflow` | Run ComfyUI workflow |
+
+### World Bible Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora world summary` | World overview |
+| `kora world clubs` | List all clubs |
+| `kora world characters` | List all characters |
+| `kora world tournaments` | List tournaments |
+| `kora world coaches` | List coaches |
+| `kora world media` | List media entities |
+| `kora world stadiums` | List stadiums |
+| `kora world map` | Universe tree |
+| `kora world pipeline` | Content engine flow |
 
 ### Registry Commands
 
@@ -245,9 +285,15 @@ kora-studio/
 | `kora timeline show` | Show timeline structure |
 | `kora timeline validate` | Validate timeline |
 
+### Analytics Commands
+
+| Command | Description |
+|---------|-------------|
+| `kora analytics` | Episode metrics & production analytics |
+
 ## Configuration
 
-Kora Studio stores configuration in `kora.json`:
+Kora Studio stores configuration in `kora.json` (single source of truth):
 
 ```json
 {
@@ -277,6 +323,8 @@ Kora Studio stores configuration in `kora.json`:
 | `backup_dir` | `projects/.kora/backups` | Backup directory |
 | `database_path` | `projects/.kora/kora.db` | SQLite database path |
 
+Engines (`OllamaScriptEngine`, `ComfyUIVisualEngine`) read defaults from `KoraConfig` when no explicit parameters are provided.
+
 ## Providers
 
 ### Ollama (Required)
@@ -305,6 +353,8 @@ pip install edge-tts
 edge-tts --list-voices | grep ar-EG
 ```
 
+**TTS caching:** Audio is cached by SHA256 hash of voice+text in `projects/.kora/tts-cache/`. Re-runs skip synthesis for cached segments.
+
 ### ComfyUI (Optional)
 
 Visual generation with FLUX.1 FP8.
@@ -331,8 +381,8 @@ python main.py --listen 0.0.0.0 --port 8188
 git clone https://github.com/kora-studio/kora-studio.git
 cd kora-studio
 
-# Install in development mode
-pip install -e ".[dev]"
+# Install in development mode (uv recommended)
+uv pip install -e ".[dev]"
 
 # Run tests
 pytest
@@ -351,7 +401,7 @@ ruff check kora/ tests/ --fix
 pytest
 
 # Run specific test file
-pytest tests/unit/test_script.py
+pytest tests/unit/test_golden_episode.py
 
 # Run with coverage
 pytest --cov=kora
@@ -359,6 +409,8 @@ pytest --cov=kora
 # Run with verbose output
 pytest -v
 ```
+
+**Test speed:** All 648 tests complete in ~2 minutes. Assembler tests run in 0.3s (mocked Ollama).
 
 ### Code Style
 
@@ -405,61 +457,38 @@ test: add tests
 chore: maintenance tasks
 ```
 
-## Project Structure
-
-```
-kora-studio/
-├── kora/                    # Main package
-│   ├── core/               # Core modules (18 files)
-│   ├── engines/            # Processing engines (8 files)
-│   ├── pipeline/           # Assembly pipeline
-│   └── providers/          # Backend providers
-├── characters/             # Character configuration
-├── examples/               # Example files
-├── tests/                  # Test suite (292 tests)
-├── docs/                   # Documentation
-├── pyproject.toml          # Project configuration
-├── README.md               # This file
-└── LICENSE                 # License file
-```
-
 ## Statistics
 
 | Metric | Value |
 |--------|-------|
-| **Version** | 1.0.0 |
-| **CLI Commands** | 24 |
+| **Version** | 1.1.0 |
+| **CLI Commands** | 31+ |
 | **Core Modules** | 18 |
 | **Engine Modules** | 8 |
-| **Test Files** | 25 |
-| **Total Tests** | 292 |
-| **Lines of Code** | ~7,300 |
+| **Test Files** | 33 |
+| **Total Tests** | 648 |
+| **Coverage** | 80.98% |
+| **Test Runtime** | ~2 min |
+| **Lines of Code** | ~17,300 |
 
 ## Roadmap
 
-### v1.0 (Current)
-- [x] Script generation (Ollama)
-- [x] TTS (edge-tts)
-- [x] Timeline engine
-- [x] Timeline compiler (FFmpeg filter graph)
-- [x] QC engine (14 rules)
-- [x] Video assembly (FFmpeg)
-- [x] Visual generation (ComfyUI)
-- [x] Analytics & backup
-- [x] Installation & configuration
-- [x] Arabic UTF-8 golden string tests
+### v1.1 (Current)
+- [x] TTS caching (SHA256 hash)
+- [x] NVENC GPU encoding
+- [x] Progress callbacks (TTS + FFmpeg)
+- [x] Timeline compiler integration
+- [x] Dry-run mode
+- [x] World Bible (Alam El Kora)
+- [x] Brand system (tokens, guidelines, governance)
+- [x] 648 tests, 80%+ coverage
+- [x] Golden Episode acceptance test
 
-### v1.1 (Planned)
-- [ ] ComfyUI model management
-- [ ] Batch processing
-- [ ] Web UI dashboard
-- [ ] Multi-language support
-
-### v2.0 (Future)
-- [ ] Cloud deployment
-- [ ] Real-time collaboration
-- [ ] Advanced analytics
-- [ ] Mobile app
+### v2.0 (Next)
+- [ ] YouTube/TikTok OAuth upload
+- [ ] Interactive episode wizard
+- [ ] Notion/Perplexity integrations
+- [ ] Cloud deployment (Vast.ai)
 
 ## Contributing
 
@@ -485,9 +514,8 @@ This project is proprietary software. See [LICENSE](LICENSE) for details.
 
 <div align="center">
 
-**Built with ❤️ for Kora Comedy**
+**Built with for Kora Comedy**
 
 [![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kora-studio/kora-studio)
-[![Twitter](https://img.shields.io/badge/Twitter-1DA1F2?style=for-the-badge&logo=twitter&logoColor=white)](https://twitter.com/korastudio)
 
 </div>
