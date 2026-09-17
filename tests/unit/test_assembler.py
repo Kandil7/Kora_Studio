@@ -6,9 +6,46 @@ Reference: docs/09-runtime-flows.md
 from __future__ import annotations
 
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
 from kora.engines.script import EpisodeScript, SceneScript
+from kora.engines.tts import TTSResult, TTSSegment
 from kora.pipeline.assembler import AssemblyConfig, AssemblyResult, EpisodeAssembler
+
+
+def _make_mock_script_engine():
+    """Create a mock OllamaScriptEngine that returns a valid script + review."""
+    mock = MagicMock()
+    mock.generate_from_brief.return_value = EpisodeScript(
+        episode_id="test_ep",
+        scenes=[
+            SceneScript(id="s1", dialogue="مرحبا بيك", duration_estimate=3.0),
+            SceneScript(id="s2", dialogue="إزيك النهارده", duration_estimate=4.0),
+        ],
+    )
+    mock.review_script.return_value = MagicMock(comedy_score=8.5, approved=True)
+    return mock
+
+
+def _make_mock_tts_engine():
+    """Create a mock EdgeTTSEngine that returns a valid TTSResult."""
+    mock = MagicMock()
+    mock.synthesize_batch.return_value = TTSResult(
+        episode_id="test_ep",
+        segments=[
+            TTSSegment(
+                id="scene_001", text="مرحبا بيك", audio_path="/tmp/s1.mp3", duration_estimate=3.0
+            ),
+            TTSSegment(
+                id="scene_002",
+                text="إزيك النهارده",
+                audio_path="/tmp/s2.mp3",
+                duration_estimate=4.0,
+            ),
+        ],
+        total_duration=7.0,
+    )
+    return mock
 
 
 class TestAssemblyConfig:
@@ -38,7 +75,12 @@ class TestAssemblyResult:
 class TestEpisodeAssembler:
     """EpisodeAssembler pipeline."""
 
-    def test_assemble_from_brief(self) -> None:
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_brief(self, mock_tts_cls, mock_script_cls) -> None:
+        mock_script_cls.return_value = _make_mock_script_engine()
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
         with TemporaryDirectory() as tmpdir:
             config = AssemblyConfig(
                 episode_id="test_ep",
@@ -53,7 +95,10 @@ class TestEpisodeAssembler:
             assert "tts" in result.steps_completed
             assert "timeline" in result.steps_completed
 
-    def test_assemble_from_script(self) -> None:
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_script(self, mock_tts_cls) -> None:
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
         with TemporaryDirectory() as tmpdir:
             script = EpisodeScript(
                 episode_id="test_ep",
@@ -73,7 +118,10 @@ class TestEpisodeAssembler:
             assert result.timeline is not None
             assert len(result.timeline.tracks) == 2
 
-    def test_assemble_empty_script(self) -> None:
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_empty_script(self, mock_tts_cls) -> None:
+        mock_tts_cls.return_value = TTSResult(episode_id="test_ep")
+
         with TemporaryDirectory() as tmpdir:
             script = EpisodeScript(episode_id="test_ep")
             config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
@@ -83,7 +131,10 @@ class TestEpisodeAssembler:
             # Should still succeed with empty timeline
             assert result.timeline is not None
 
-    def test_timeline_has_video_and_audio(self) -> None:
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_timeline_has_video_and_audio(self, mock_tts_cls) -> None:
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
         with TemporaryDirectory() as tmpdir:
             script = EpisodeScript(
                 episode_id="test_ep",
@@ -98,7 +149,10 @@ class TestEpisodeAssembler:
             assert "video" in track_types
             assert "audio" in track_types
 
-    def test_timeline_duration(self) -> None:
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_timeline_duration(self, mock_tts_cls) -> None:
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
         with TemporaryDirectory() as tmpdir:
             script = EpisodeScript(
                 episode_id="test_ep",
