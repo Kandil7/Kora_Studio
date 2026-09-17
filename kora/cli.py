@@ -783,7 +783,8 @@ def episode_status(episode_id: str) -> None:
 @click.option("--output", "-o", default=None, help="Output video path")
 @click.option("--fps", default=30, help="Video FPS")
 @click.option("--gpu", is_flag=True, help="Use NVENC GPU encoding (RTX 5000)")
-def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool) -> None:
+@click.option("--dry-run", is_flag=True, help="Show FFmpeg command without executing")
+def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry_run: bool) -> None:
     """Render episode audio to MP4 video."""
     from pathlib import Path
 
@@ -805,10 +806,18 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool) -> 
         output = str(output_dir / f"{episode_id}.mp4")
 
     use_gpu = gpu and detect_nvenc()
-    if gpu and not use_gpu:
-        console.print("[yellow]NVENC not available, falling back to CPU encoding[/yellow]")
-
     codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
+
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would render episode {episode_id}")
+        console.print(f"  Audio files: {len(audio_files)}")
+        for f in audio_files:
+            console.print(f"    - {f.name}")
+        console.print(f"  Output:      {output}")
+        console.print(f"  Codec:       {codec_label}")
+        console.print(f"  FPS:         {fps}")
+        return
+
     console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]")
     console.print(f"  Codec: {codec_label}")
 
