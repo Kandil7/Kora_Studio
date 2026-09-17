@@ -365,3 +365,89 @@ class TestTimelineCompiler:
         )
         cmd = compiler.build_command(timeline, "out.mp4")
         assert "anullsrc" in " ".join(cmd)
+
+
+class TestSubtitleBurnIn:
+    """Subtitle burn-in via FFmpeg subtitles filter."""
+
+    def test_generate_ass_from_timeline_subtitles(self, tmp_path: Path) -> None:
+        from kora.engines.timeline import SubtitleEntry
+
+        subtitles = [
+            SubtitleEntry(id="s1", text="مرحبا", start_frame=0, end_frame=60),
+            SubtitleEntry(id="s2", text="عالم الكورة", start_frame=60, end_frame=120),
+        ]
+        ass_path = tmp_path / "subs.ass"
+        result = TimelineCompiler.generate_ass(subtitles, fps=30, output_path=ass_path)
+
+        assert result == ass_path
+        assert ass_path.exists()
+        content = ass_path.read_text(encoding="utf-8-sig")
+        assert "[Script Info]" in content
+        assert "[Events]" in content
+        assert "مرحبا" in content
+        assert "عالم الكورة" in content
+
+    def test_build_command_with_subtitle_path(self, tmp_path: Path) -> None:
+        from kora.engines.timeline import SubtitleEntry
+
+        # Create a real ASS file
+        subtitles = [
+            SubtitleEntry(id="s1", text="Hello", start_frame=0, end_frame=30),
+        ]
+        ass_path = tmp_path / "test.ass"
+        TimelineCompiler.generate_ass(subtitles, fps=30, output_path=ass_path)
+
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4", subtitle_path=str(ass_path))
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "subtitles=" in filter_complex
+
+    def test_build_command_without_subtitle(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "subtitles=" not in filter_complex
+
+    def test_build_command_with_nonexistent_subtitle(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4", subtitle_path="/nonexistent/file.ass")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        # Should NOT have subtitles filter since file doesn't exist
+        assert "subtitles=" not in filter_complex

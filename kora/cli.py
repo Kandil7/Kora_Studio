@@ -567,46 +567,105 @@ def timeline() -> None:
 @click.argument("episode")
 def timeline_show(episode: str) -> None:
     """Show timeline info for an episode."""
-    from kora.engines.timeline import Timeline, TimelineTrack, TrackType
+    from pathlib import Path
 
-    # Placeholder: build a sample timeline
-    tl = Timeline(
-        episode_id=episode,
-        tracks=[
-            TimelineTrack(id="v1", type=TrackType.VIDEO, name="Main video"),
-            TimelineTrack(id="a1", type=TrackType.AUDIO, name="Dialogue"),
-        ],
-    )
+    from kora.engines.timeline import Timeline
+
+    # Look for timeline.json in the episode output directory
+    candidates = [
+        Path("projects/.kora/outputs") / episode / "timeline.json",
+        Path("projects/.kora/outputs") / episode / "render" / "timeline.json",
+        Path(episode) / "timeline.json",
+    ]
+
+    timeline_path = None
+    for p in candidates:
+        if p.exists():
+            timeline_path = p
+            break
+
+    if not timeline_path:
+        console.print(f"[yellow]No timeline.json found for '{episode}'[/yellow]")
+        console.print("Searched:")
+        for c in candidates:
+            console.print(f"  {c}")
+        return
+
+    try:
+        tl = Timeline.model_validate_json(timeline_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        console.print(f"[red]Failed to parse timeline: {e}[/red]")
+        return
 
     console.print(f"[bold]Timeline: {episode}[/bold]")
+    console.print(f"  Path: {timeline_path}")
     console.print(f"  FPS: {tl.fps}")
     console.print(f"  Resolution: {tl.resolution[0]}x{tl.resolution[1]}")
     console.print(f"  Tracks: {len(tl.tracks)}")
     console.print(f"  Duration: {tl.duration_frames} frames ({tl.duration_seconds:.1f}s)")
+    console.print(f"  Subtitles: {len(tl.subtitles)}")
+
+    for track in tl.tracks:
+        clip_count = len(track.clips)
+        console.print(
+            f"    [{track.type.value}] {track.name or track.id}: "
+            f"{clip_count} clip{'s' if clip_count != 1 else ''}"
+        )
 
 
 @timeline.command("validate")
 @click.argument("episode")
 def timeline_validate(episode: str) -> None:
     """Validate timeline structure."""
+    from pathlib import Path
+
     from kora.engines.qc import QCEngine
+    from kora.engines.timeline import Timeline
+
+    # Look for timeline.json in the episode output directory
+    candidates = [
+        Path("projects/.kora/outputs") / episode / "timeline.json",
+        Path("projects/.kora/outputs") / episode / "render" / "timeline.json",
+        Path(episode) / "timeline.json",
+    ]
+
+    timeline_path = None
+    for p in candidates:
+        if p.exists():
+            timeline_path = p
+            break
+
+    if not timeline_path:
+        console.print(f"[yellow]No timeline.json found for '{episode}'[/yellow]")
+        console.print("Searched:")
+        for c in candidates:
+            console.print(f"  {c}")
+        return
+
+    try:
+        tl = Timeline.model_validate_json(timeline_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        console.print(f"[red]Failed to parse timeline: {e}[/red]")
+        return
+
+    # Convert timeline to dict for QC engine
+    timeline_dict = {
+        "tracks": [{"id": t.id, "type": t.type.value, "clips": len(t.clips)} for t in tl.tracks],
+        "fps": tl.fps,
+        "resolution": list(tl.resolution),
+        "duration_frames": tl.duration_frames,
+        "subtitle_count": len(tl.subtitles),
+    }
 
     engine = QCEngine()
-    # Placeholder validation
-    report = engine.check_timeline(
-        {
-            "tracks": [{"id": "v1"}, {"id": "a1"}],
-            "fps": 30,
-            "resolution": [1920, 1080],
-        }
-    )
+    report = engine.check_timeline(timeline_dict)
 
     if report.status.value == "PASS":
         console.print(f"[green]Timeline {episode}: PASS[/green]")
     else:
         console.print(f"[red]Timeline {episode}: FAIL[/red]")
         for f in report.findings:
-            console.print(f"  [{f.severity.value}] {f.message}")
+            console.print(f"  [{f.severity.value}] {f.rule_id}: {f.message}")
 
 
 # ── QC commands ───────────────────────────────────────────────────────────────

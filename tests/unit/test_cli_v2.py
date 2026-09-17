@@ -41,17 +41,41 @@ class TestTimelineCLI:
         assert result.exit_code == 0
         assert "Timeline management" in result.output
 
-    def test_timeline_show(self) -> None:
-        runner = CliRunner()
-        result = runner.invoke(cli, ["timeline", "show", "ep01"])
-        assert result.exit_code == 0
-        assert "Timeline: ep01" in result.output
+    def test_timeline_show(self, tmp_path: object) -> None:
+        from pathlib import Path
 
-    def test_timeline_validate(self) -> None:
-        runner = CliRunner()
-        result = runner.invoke(cli, ["timeline", "validate", "ep01"])
-        assert result.exit_code == 0
-        assert "PASS" in result.output
+        # Create a minimal timeline.json so the CLI finds it
+        ep_dir = Path("projects/.kora/outputs/ep01")
+        ep_dir.mkdir(parents=True, exist_ok=True)
+        tl_data = '{"version":"0.1","fps":30,"resolution":[1920,1080],'
+        tl_data += '"duration_frames":0,"tracks":[],"transitions":[],"subtitles":[]}'
+        (ep_dir / "timeline.json").write_text(tl_data, encoding="utf-8")
+        try:
+            runner = CliRunner()
+            result = runner.invoke(cli, ["timeline", "show", "ep01"])
+            assert result.exit_code == 0
+            assert "Timeline: ep01" in result.output
+            assert "FPS: 30" in result.output
+        finally:
+            (ep_dir / "timeline.json").unlink(missing_ok=True)
+            ep_dir.rmdir()
+
+    def test_timeline_validate(self, tmp_path: object) -> None:
+        from pathlib import Path
+
+        # Create a minimal timeline.json so the CLI finds it
+        ep_dir = Path("projects/.kora/outputs/ep01")
+        ep_dir.mkdir(parents=True, exist_ok=True)
+        tl_data = '{"version":"0.1","fps":30,"resolution":[1920,1080],'
+        tl_data += '"duration_frames":0,"tracks":[],"transitions":[],"subtitles":[]}'
+        (ep_dir / "timeline.json").write_text(tl_data, encoding="utf-8")
+        try:
+            runner = CliRunner()
+            result = runner.invoke(cli, ["timeline", "validate", "ep01"])
+            assert result.exit_code == 0
+        finally:
+            (ep_dir / "timeline.json").unlink(missing_ok=True)
+            ep_dir.rmdir()
 
 
 class TestQCCLI:

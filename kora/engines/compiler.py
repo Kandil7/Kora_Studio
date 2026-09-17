@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from kora.engines.timeline import (
     ClipType,
+    SubtitleEntry,
     Timeline,
 )
 
@@ -65,6 +66,78 @@ class TimelineCompiler:
     def __init__(self, config: CompilerConfig | None = None) -> None:
         self._config = config or CompilerConfig()
 
+    @staticmethod
+    def generate_ass(subtitles: list[SubtitleEntry], fps: int, output_path: Path) -> Path:
+        """Generate an ASS subtitle file from timeline SubtitleEntry list.
+
+        Args:
+            subtitles: List of SubtitleEntry from the timeline.
+            fps: Timeline FPS for frame-to-time conversion.
+            output_path: Path to write the ASS file.
+
+        Returns:
+            Path to the generated ASS file.
+        """
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        w, h = 1920, 1080  # ASS PlayRes matches timeline resolution
+
+        header = f"""[Script Info]
+Title: Kora Studio Subtitles
+ScriptType: v4.00+
+PlayResX: {w}
+PlayResY: {h}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
+BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle,
+BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,48,&H00FFFFFF,&H0000FFFF,&H00000000,\
+&H80000000,1,0,0,0,100,100,0,0,1,2,1,2,20,20,30,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+        events: list[str] = []
+        for sub in subtitles:
+            start_sec = sub.start_frame / fps if fps > 0 else 0.0
+            end_sec = sub.end_frame / fps if fps > 0 else 0.0
+
+            h_start = int(start_sec // 3600)
+            m_start = int((start_sec % 3600) // 60)
+            s_start = int(start_sec % 60)
+            cs_start = int((start_sec % 1) * 100)
+
+            h_end = int(end_sec // 3600)
+            m_end = int((end_sec % 3600) // 60)
+            s_end = int(end_sec % 60)
+            cs_end = int((end_sec % 1) * 100)
+
+            start_str = f"{h_start}:{m_start:02d}:{s_start:02d}.{cs_start:02d}"
+            end_str = f"{h_end}:{m_end:02d}:{s_end:02d}.{cs_end:02d}"
+
+            # Escape special characters for ASS
+            text = sub.text.replace("\\", "\\\\")
+            text = text.replace("{", "\\{")
+            text = text.replace("}", "\\}")
+
+            # Add RTL override for Arabic
+            import re
+
+            arabic_range = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
+            if arabic_range.search(text):
+                text = f"{{\\rtl}}{text}"
+
+            events.append(f"Dialogue: 0,{start_str},{end_str},Default,,0,0,0,,{text}")
+
+        content = header + "\n".join(events) + "\n"
+        output_path.write_text(content, encoding="utf-8-sig")
+        return output_path
+
     def _resolve_codec(self) -> str:
         """Return the video codec, preferring NVENC when GPU is enabled."""
         if self._config.use_gpu:
@@ -74,12 +147,18 @@ class TimelineCompiler:
                 return "h264_nvenc"
         return self._config.codec
 
-    def compile(self, timeline: Timeline, output_path: str) -> CompilerResult:
+    def compile(
+        self,
+        timeline: Timeline,
+        output_path: str,
+        subtitle_path: str | None = None,
+    ) -> CompilerResult:
         """Compile a Timeline to an FFmpeg command and execute it.
 
         Args:
             timeline: The Timeline model to compile.
             output_path: Path for the output video file.
+            subtitle_path: Optional ASS subtitle file to burn into video.
 
         Returns:
             CompilerResult with success status and metadata.
@@ -87,7 +166,7 @@ class TimelineCompiler:
         output_file = Path(output_path)
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
-        cmd = self.build_command(timeline, output_path)
+        cmd = self.build_command(timeline, output_path, subtitle_path=subtitle_path)
 
         try:
             result = subprocess.run(
@@ -132,7 +211,12 @@ class TimelineCompiler:
                 ffmpeg_command=cmd,
             )
 
-    def build_command(self, timeline: Timeline, output_path: str) -> list[str]:
+    def build_command(
+        self,
+        timeline: Timeline,
+        output_path: str,
+        subtitle_path: str | None = None,
+    ) -> list[str]:
         """Build the FFmpeg command with filter graph from a Timeline.
 
         This is the core compiler logic. It reads tracks, clips, and
@@ -298,11 +382,6 @@ class TimelineCompiler:
                 )
                 final_audio = "[aout]"
 
-        # ── Subtitles ─────────────────────────────────────────────────────
-        # Subtitles are rendered as ASS and burned in via subtitles filter
-        # For now, we store subtitle data but don't generate ASS yet
-        # TODO: Implement ASS generation from SubtitleEntry list
-
         # ── Video output ──────────────────────────────────────────────────
         if video_outputs:
             if len(video_outputs) == 1:
@@ -327,6 +406,17 @@ class TimelineCompiler:
                 ]
             )
             final_video = "[video_default]"
+
+        # ── Subtitles ─────────────────────────────────────────────────────
+        # Burn in ASS subtitles via FFmpeg subtitles filter
+        if subtitle_path and Path(subtitle_path).exists():
+            # Escape path for FFmpeg filter syntax (colons, backslashes, brackets)
+            escaped_path = subtitle_path.replace("\\", "/").replace(":", "\\:")
+            escaped_path = escaped_path.replace("[", "\\[").replace("]", "\\]")
+            # Apply subtitles filter to the final video stream
+            sub_label = "subtitled"
+            filter_parts.append(f"{final_video}subtitles='{escaped_path}'[{sub_label}]")
+            final_video = f"[{sub_label}]"
 
         # ── Build filter_complex ──────────────────────────────────────────
         if filter_parts:
@@ -370,9 +460,14 @@ class TimelineCompiler:
         cmd.append(output_path)
         return cmd
 
-    def preview_command(self, timeline: Timeline, output_path: str = "output.mp4") -> str:
+    def preview_command(
+        self,
+        timeline: Timeline,
+        output_path: str = "output.mp4",
+        subtitle_path: str | None = None,
+    ) -> str:
         """Return the FFmpeg command as a string for preview/debugging."""
-        cmd = self.build_command(timeline, output_path)
+        cmd = self.build_command(timeline, output_path, subtitle_path=subtitle_path)
         # Quote arguments with spaces
         parts = []
         for arg in cmd:

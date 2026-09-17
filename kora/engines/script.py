@@ -248,8 +248,10 @@ Return ONLY the revised script as JSON (same format as original)."""
             )
             if success:
                 return self._parse_script(response_text, script.episode_id)
-        except Exception:
-            pass
+        except Exception as e:
+            import logging
+
+            logging.getLogger(__name__).warning("Script revision failed: %s", e)
 
         return script
 
