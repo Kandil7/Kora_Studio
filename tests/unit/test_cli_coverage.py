@@ -265,3 +265,45 @@ class TestAssetCommands:
     def test_asset_help(self, runner) -> None:
         result = runner.invoke(cli, ["asset", "--help"])
         assert result.exit_code == 0
+
+
+class TestRenderCommands:
+    def test_render_dry_run_with_timeline(self, runner) -> None:
+        """episode render uses TimelineCompiler when timeline.json exists."""
+        import json
+        from pathlib import Path
+
+        with runner.isolated_filesystem():
+            output_dir = Path("projects/.kora/outputs/ep_render")
+            output_dir.mkdir(parents=True)
+            timeline_data = {
+                "episode_id": "ep_render",
+                "fps": 30,
+                "resolution": [1920, 1080],
+                "tracks": [],
+            }
+            (output_dir / "timeline.json").write_text(json.dumps(timeline_data), encoding="utf-8")
+            result = runner.invoke(cli, ["episode", "render", "ep_render", "--dry-run"])
+            assert result.exit_code == 0
+            assert "DRY RUN" in result.output
+            assert "TimelineCompiler" in result.output
+
+    def test_render_dry_run_no_audio(self, runner) -> None:
+        """episode render fails when no audio or timeline found."""
+        with runner.isolated_filesystem():
+            result = runner.invoke(cli, ["episode", "render", "ep_empty", "--dry-run"])
+            assert result.exit_code == 1
+
+    def test_render_fallback_to_assembler(self, runner) -> None:
+        """episode render falls back to VideoAssembler when no timeline.json."""
+        from pathlib import Path
+
+        with runner.isolated_filesystem():
+            output_dir = Path("projects/.kora/outputs/ep_fallback")
+            audio_dir = output_dir / "audio"
+            audio_dir.mkdir(parents=True)
+            (audio_dir / "scene_001.mp3").write_bytes(b"fake audio")
+            result = runner.invoke(cli, ["episode", "render", "ep_fallback", "--dry-run"])
+            assert result.exit_code == 0
+            assert "DRY RUN" in result.output
+            assert "Audio files: 1" in result.output
