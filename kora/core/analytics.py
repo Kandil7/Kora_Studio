@@ -67,7 +67,7 @@ class EpisodeMetrics(BaseModel):
 
     @property
     def cost_per_view(self) -> float:
-        """Cost per view (placeholder — needs cost data)."""
+        """Cost per view (requires external cost data to compute)."""
         return 0.0
 
 

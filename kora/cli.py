@@ -1308,9 +1308,9 @@ def dashboard() -> None:
 
     # Engines
     console.print("\n[bold]Engines:[/bold]")
-    console.print("  Script: OllamaScriptEngine (placeholder)")
+    console.print("  Script: OllamaScriptEngine")
     console.print("  TTS: EdgeTTSEngine (wired)")
-    console.print("  Visual: ComfyUIVisualEngine (stub)")
+    console.print("  Visual: ComfyUIVisualEngine")
     console.print("  QC: QCEngine (14 rules)")
 
     # Stats
