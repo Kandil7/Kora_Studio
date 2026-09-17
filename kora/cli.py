@@ -800,19 +800,26 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry
     from kora.engines.video import VideoAssembler, VideoConfig, detect_nvenc
 
     output_dir = Path("projects/.kora/outputs") / episode_id
+    timeline_file = output_dir / "timeline.json"
     audio_dir = output_dir / "audio"
 
+    if output is None:
+        output = str(output_dir / f"{episode_id}.mp4")
+
+    # Route to TimelineCompiler when timeline.json exists (proper filter graphs)
+    if timeline_file.exists():
+        _render_with_compiler(episode_id, timeline_file, output, fps, gpu, dry_run)
+        return
+
+    # Fallback: simple audio concat via VideoAssembler
     if not audio_dir.exists():
-        console.print(f"[red]No audio found for {episode_id}[/red]")
+        console.print(f"[red]No audio or timeline found for {episode_id}[/red]")
         sys.exit(1)
 
     audio_files = sorted(audio_dir.glob("*.mp3"))
     if not audio_files:
         console.print(f"[red]No audio files found in {audio_dir}[/red]")
         sys.exit(1)
-
-    if output is None:
-        output = str(output_dir / f"{episode_id}.mp4")
 
     use_gpu = gpu and detect_nvenc()
     codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
@@ -866,6 +873,71 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry
         console.print(f"  Size: {result.file_size_bytes / 1024:.1f} KB")
     else:
         console.print(f"[red]Render failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+def _render_with_compiler(
+    episode_id: str,
+    timeline_file: Path,
+    output: str,
+    fps: int,
+    gpu: bool,
+    dry_run: bool,
+) -> None:
+    """Render using TimelineCompiler with proper filter graphs."""
+    import json
+
+    from kora.engines.compiler import CompilerConfig, TimelineCompiler
+    from kora.engines.timeline import Timeline
+    from kora.engines.video import detect_nvenc
+
+    timeline_data = json.loads(timeline_file.read_text(encoding="utf-8"))
+    timeline = Timeline(**timeline_data)
+
+    use_gpu = gpu and detect_nvenc()
+    codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
+
+    config = CompilerConfig(fps=fps, use_gpu=use_gpu)
+    compiler = TimelineCompiler(config)
+
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — TimelineCompiler for {episode_id}")
+        console.print(f"  Tracks:     {len(timeline.tracks)}")
+        console.print(f"  Resolution: {timeline.resolution}")
+        console.print(f"  Duration:   {timeline.duration_seconds:.1f}s")
+        console.print(f"  Output:     {output}")
+        console.print(f"  Codec:      {codec_label}")
+        cmd_str = compiler.preview_command(timeline, output)
+        console.print(f"\n[bold]FFmpeg command:[/bold]\n{cmd_str}")
+        return
+
+    console.print("[bold]Compiling timeline with filter graphs...[/bold]")
+    console.print(f"  Tracks: {len(timeline.tracks)} | Codec: {codec_label}")
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Compiling...", total=100)
+
+        def _compile_progress(pct: float) -> None:
+            progress.update(task, completed=int(pct * 100))
+
+        result = compiler.compile(timeline, output)
+        progress.update(task, completed=100, description="[green]✓[/green] Compile complete")
+
+    if result.success:
+        console.print("[bold green]Timeline compiled![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Duration: {result.duration_seconds:.1f}s")
+        console.print(f"  Size: {result.file_size_bytes / 1024:.1f} KB")
+    else:
+        console.print(f"[red]Compile failed: {result.error}[/red]")
+        if result.ffmpeg_stderr:
+            console.print(f"[dim]{result.ffmpeg_stderr[:500]}[/dim]")
         sys.exit(1)
 
 
