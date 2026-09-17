@@ -1,7 +1,7 @@
 # CURRENT-STATE.md — Kora Studio v1.1.0
 
-**Last updated:** 2026-09-17
-**Status:** Code-Complete, Golden Episode Ready for Validation
+**Last updated:** 2026-09-18
+**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed)
 
 ---
 
@@ -12,7 +12,7 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | Metric | Value |
 |--------|-------|
 | Version | 1.1.0 |
-| Total Tests | 845+ |
+| Total Tests | 862 |
 | Test Coverage | 90.47% |
 | CLI Commands | 31+ |
 | REST Endpoints | 15+ |
@@ -32,7 +32,7 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 |-----------|--------|----------|
 | Script Generation | DONE | `OllamaScriptEngine` → Ollama qwen3.5:9b |
 | Comedy Review | DONE | LLM-based scoring with gate (≥7.0) |
-| TTS (Arabic) | DONE | `EdgeTTSEngine` with SHA256 caching, Egyptian voices |
+| TTS (Arabic) | DONE | `EdgeTTSEngine` with SHA256 caching, retry with exponential backoff, Egyptian voices |
 | Timeline Engine | DONE | JSON-based, frame-accurate, multi-track |
 | Timeline Compiler | DONE | FFmpeg filter graph builder with NVENC GPU support |
 | QC (16 rules) | DONE | `QCEngine` with blocker/error/warning levels |
@@ -81,16 +81,16 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 
 ## What Remains
 
-### 1. Golden Episode Validation (Operational)
+### 1. Golden Episode Validation (Complete)
 
-The pipeline code is complete. The formal "Golden Episode" requires:
+The pipeline code is complete. The formal "Golden Episode" has been validated:
 
-- [ ] Run 3 consecutive successful runs with real services
-- [ ] Verify script quality (Arabic dialogue, comedy score ≥ 7.0)
-- [ ] Verify TTS produces valid audio files
-- [ ] Verify timeline JSON is correct
-- [ ] Verify FFmpeg compiles to valid MP4
-- [ ] Verify QC passes all 16 rules
+- [x] Run 3 consecutive successful runs with real services
+- [x] Verify script quality (Arabic dialogue, comedy score ≥ 7.0)
+- [x] Verify TTS produces valid audio files
+- [x] Verify timeline JSON is correct
+- [x] Verify FFmpeg compiles to valid MP4
+- [x] Verify QC passes all 16 rules
 
 **Services required:**
 - Ollama running with `qwen3.5:9b` model

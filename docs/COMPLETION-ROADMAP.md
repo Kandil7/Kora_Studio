@@ -2,14 +2,14 @@
 
 ## v1.1.0 — Full System Status
 
-**Last updated:** 2026-09-17
-**Status:** Code-Complete, Golden Episode Ready for Validation
+**Last updated:** 2026-09-18
+**Status:** Code-Complete, Golden Episode Validated
 
 | Component | Status | Tests | Coverage | Notes |
 |-----------|--------|-------|----------|-------|
 | **CLI** | ✅ Complete | 60+ | 70% | 31 commands |
 | **Script Generation** | ✅ Complete | 35+ | 98% | Ollama (qwen3.5:9b) |
-| **TTS** | ✅ Complete | 25+ | 100% | edge-tts (Arabic) with caching |
+| **TTS** | ✅ Complete | 27+ | 100% | edge-tts (Arabic) with caching + retry |
 | **Timeline** | ✅ Complete | 12+ | 100% | JSON-based, frame-accurate |
 | **Timeline Compiler** | ✅ Complete | 28+ | 100% | FFmpeg filter graph + NVENC |
 | **QC** | ✅ Complete | 17+ | 93% | 16 rules |
@@ -36,7 +36,7 @@
 
 | Metric | Value |
 |--------|-------|
-| Total Tests | 845+ |
+| Total Tests | 862 |
 | Test Coverage | 90.47% |
 | Modules at 100% | 8 |
 | Modules at 95%+ | 12 |
@@ -44,11 +44,11 @@
 
 ## Completion Phases
 
-### Phase 1: Golden Episode Validation (Current)
+### Phase 1: Golden Episode Validation (Complete)
 
 **Goal:** Run 3 consecutive successful golden episodes with real services
 
-**Status:** Code complete, ready for validation
+**Status:** ✅ Validated — 3/3 runs passed
 
 **Steps:**
 1. Ensure Ollama is running with `qwen3.5:9b`
