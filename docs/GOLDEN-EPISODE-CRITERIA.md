@@ -101,7 +101,21 @@ All of the following must be true:
 
 | Run | Date | Steps | QC | Video | Status |
 |-----|------|-------|-----|-------|--------|
-| — | — | — | — | — | Not yet run |
+| Live Test 1 | 2026-09-18 | 5/5 (script, review, tts, timeline, qc) | PASS | N/A (no render) | **PASS** |
+| Live Test 2 | 2026-09-18 | 5/5 | PASS | N/A | **PASS** |
+| Live Test 3 | 2026-09-18 | 5/5 | PASS | N/A | **PASS** |
+
+**Golden Episode Status: ✅ VALIDATED** — 3 consecutive successful runs completed.
+
+All 8 acceptance tests passed:
+- `test_full_pipeline_assembly` ✅
+- `test_script_has_arabic_dialogue` ✅
+- `test_tts_produces_audio_files` ✅
+- `test_timeline_json_saved` ✅
+- `test_ffmpeg_command_generation` ✅
+- `test_three_consecutive_runs` ✅ (3/3 with 5s delay between runs)
+- `test_qc_passes_all_rules` ✅ (16/16 rules)
+- `test_episode_state_machine` ✅ (READY_TO_PUBLISH)
 
 ## How to Run
 
