@@ -6,11 +6,14 @@ Reference: docs/09-runtime-flows.md, docs/08-domain-model.md
 from __future__ import annotations
 
 import hashlib
+import logging
 from abc import ABC, abstractmethod
 from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, Field
+
+logger = logging.getLogger(__name__)
 
 
 class TTSProvider(StrEnum):
@@ -151,6 +154,8 @@ class EdgeTTSEngine(BaseTTSEngine):
 
         import edge_tts
 
+        from kora.core.retry import RetryPolicy, with_retry
+
         output_path.parent.mkdir(parents=True, exist_ok=True)
         voice = config.speaker or "ar-EG-ShakirNeural"
 
@@ -166,7 +171,12 @@ class EdgeTTSEngine(BaseTTSEngine):
             communicate = edge_tts.Communicate(text, voice)
             await communicate.save(str(output_path))
 
-        asyncio.run(_generate())
+        policy = RetryPolicy(max_retries=3, base_delay=2.0, max_delay=15.0)
+        result = with_retry(lambda: asyncio.run(_generate()), policy=policy)
+        if not result.success:
+            raise RuntimeError(
+                f"TTS synthesis failed after {result.attempts} attempts: {result.last_error}"
+            )
 
         # Store in cache
         self._put_cache(text, voice, output_path)
@@ -183,33 +193,44 @@ class EdgeTTSEngine(BaseTTSEngine):
 
         import edge_tts
 
+        from kora.core.retry import RetryPolicy, with_retry
+
         output_dir.mkdir(parents=True, exist_ok=True)
         voice = config.speaker or "ar-EG-ShakirNeural"
         results: list[TTSSegment] = []
         cache_hits = 0
 
-        async def _generate_all() -> None:
-            nonlocal cache_hits
-            for i, seg in enumerate(segments):
-                path = output_dir / f"{seg.id}.mp3"
+        async def _generate_segment(text: str, path: Path) -> None:
+            communicate = edge_tts.Communicate(text, voice)
+            await communicate.save(str(path))
 
-                # Check cache
-                cached = self._get_cached(seg.text, voice)
-                if cached:
-                    cache_hits += 1
-                    if path != cached:
-                        path.write_bytes(cached.read_bytes())
-                    results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
-                else:
-                    communicate = edge_tts.Communicate(seg.text, voice)
-                    await communicate.save(str(path))
-                    self._put_cache(seg.text, voice, path)
-                    results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+        policy = RetryPolicy(max_retries=3, base_delay=2.0, max_delay=15.0)
 
-                if progress_callback is not None:
-                    progress_callback(i + 1, len(segments))
+        for i, seg in enumerate(segments):
+            path = output_dir / f"{seg.id}.mp3"
 
-        asyncio.run(_generate_all())
+            # Check cache
+            cached = self._get_cached(seg.text, voice)
+            if cached:
+                cache_hits += 1
+                if path != cached:
+                    path.write_bytes(cached.read_bytes())
+                results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+            else:
+                result = with_retry(
+                    lambda p=path, t=seg.text: asyncio.run(_generate_segment(t, p)),
+                    policy=policy,
+                )
+                if not result.success:
+                    raise RuntimeError(
+                        f"TTS synthesis failed for segment {seg.id} after "
+                        f"{result.attempts} attempts: {result.last_error}"
+                    )
+                self._put_cache(seg.text, voice, path)
+                results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+
+            if progress_callback is not None:
+                progress_callback(i + 1, len(segments))
 
         return TTSResult(
             episode_id="batch",

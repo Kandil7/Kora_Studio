@@ -256,6 +256,63 @@ class TestEdgeTTSCache:
         assert len(progress_calls) == 1
         assert progress_calls[0] == (1, 1)
 
+    def test_synthesize_retry_on_failure(self, tmp_path) -> None:
+        """Verify synthesize retries on transient failure then succeeds."""
+        from unittest.mock import patch
+
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine()
+        cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+        call_count = 0
+
+        async def failing_then_saving(*args, **kwargs):
+            nonlocal call_count
+            call_count += 1
+            if call_count < 3:
+                raise RuntimeError(
+                    "No audio was received. Please verify that your parameters are correct."
+                )
+            # Write a small valid MP3 header on success
+            path = args[0] if args else kwargs.get("path", "")
+            if path:
+                Path(path).write_bytes(b"\xff\xfb\x90\x00" + b"\x00" * 100)
+
+        with patch("edge_tts.Communicate.save", side_effect=failing_then_saving):
+            path = engine.synthesize("مرحبا بيك", cfg, tmp_path / "test.mp3")
+            assert path.exists()
+            assert call_count == 3
+
+    def test_synthesize_batch_retry_on_failure(self, tmp_path) -> None:
+        """Verify synthesize_batch retries on transient failure then succeeds."""
+        from unittest.mock import patch
+
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine()
+        cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+        segments = [
+            TTSSegment(id="s1", text="مرحبا", duration_estimate=1.0),
+        ]
+
+        call_count = 0
+
+        async def failing_then_saving(*args, **kwargs):
+            nonlocal call_count
+            call_count += 1
+            if call_count < 2:
+                raise RuntimeError(
+                    "No audio was received. Please verify that your parameters are correct."
+                )
+            path = args[0] if args else kwargs.get("path", "")
+            if path:
+                Path(path).write_bytes(b"\xff\xfb\x90\x00" + b"\x00" * 100)
+
+        with patch("edge_tts.Communicate.save", side_effect=failing_then_saving):
+            result = engine.synthesize_batch(segments, cfg, tmp_path / "output")
+            assert len(result.segments) == 1
+            assert call_count == 2
+
     def test_placeholder_progress_callback(self, tmp_path) -> None:
         engine = PlaceholderTTSEngine()
         cfg = TTSConfig()
