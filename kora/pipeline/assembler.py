@@ -141,6 +141,7 @@ class EpisodeAssembler:
                 result.qc_report = qc_report
                 result.steps_completed.append("qc")
 
+            self._transition(EpisodeState.QC)
             self._transition(EpisodeState.READY_TO_PUBLISH)
             result.success = True
             result.state = self._state
@@ -276,6 +277,12 @@ class EpisodeAssembler:
             tracks=tracks,
         )
         timeline.calculate_duration()
+
+        # Save timeline JSON to disk for downstream rendering
+        timeline_dir = Path(self._config.output_dir) / script.episode_id
+        timeline_dir.mkdir(parents=True, exist_ok=True)
+        timeline_file = timeline_dir / "timeline.json"
+        timeline_file.write_text(timeline.model_dump_json(indent=2), encoding="utf-8")
 
         return timeline
 
