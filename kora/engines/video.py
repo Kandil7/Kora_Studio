@@ -11,6 +11,20 @@ from pathlib import Path
 from pydantic import BaseModel
 
 
+def detect_nvenc() -> bool:
+    """Detect if NVENC (NVIDIA GPU encoding) is available in FFmpeg."""
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-encoders"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return "h264_nvenc" in result.stdout
+    except Exception:
+        return False
+
+
 class VideoConfig(BaseModel):
     """Video rendering configuration."""
 
@@ -22,6 +36,7 @@ class VideoConfig(BaseModel):
     preset: str = "medium"
     crf: int = 23
     pixel_format: str = "yuv420p"
+    use_gpu: bool = False
 
 
 class VideoResult(BaseModel):
@@ -167,6 +182,12 @@ class VideoAssembler:
         except Exception as e:
             return VideoResult(success=False, error=str(e))
 
+    def _resolve_codec(self) -> str:
+        """Return the video codec, preferring NVENC when GPU is enabled."""
+        if self._config.use_gpu and detect_nvenc():
+            return "h264_nvenc"
+        return self._config.codec
+
     def _build_ffmpeg_command(
         self,
         audio_path: str,
@@ -175,6 +196,7 @@ class VideoAssembler:
         subtitle_text: str | None = None,
     ) -> list[str]:
         """Build FFmpeg command."""
+        codec = self._resolve_codec()
         cmd = ["ffmpeg", "-y"]
 
         if background_image:
@@ -185,7 +207,7 @@ class VideoAssembler:
                 cmd.extend(
                     [
                         "-c:v",
-                        self._config.codec,
+                        codec,
                         "-tune",
                         "stillimage",
                         "-c:a",
@@ -212,7 +234,7 @@ class VideoAssembler:
                 cmd.extend(
                     [
                         "-c:v",
-                        self._config.codec,
+                        codec,
                         "-c:a",
                         self._config.audio_codec,
                         "-pix_fmt",
@@ -233,7 +255,7 @@ class VideoAssembler:
             cmd.extend(
                 [
                     "-c:v",
-                    self._config.codec,
+                    codec,
                     "-c:a",
                     self._config.audio_codec,
                     "-pix_fmt",

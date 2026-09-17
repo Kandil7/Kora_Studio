@@ -5,6 +5,8 @@ Reference: docs/09-runtime-flows.md
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock, patch
+
 from kora.engines.script import (
     BaseScriptEngine,
     EpisodeScript,
@@ -91,22 +93,33 @@ class TestScriptReview:
 
 
 class TestOllamaScriptEngine:
-    """OllamaScriptEngine (placeholder implementation)."""
+    """OllamaScriptEngine — mocked to avoid real Ollama calls."""
 
-    def test_generate(self) -> None:
+    @patch("kora.providers.ollama.OllamaProvider")
+    def test_generate(self, MockProvider: MagicMock) -> None:
+        mock_instance = MockProvider.return_value
+        mock_instance.is_available.return_value = False
         engine = OllamaScriptEngine()
         script = engine.generate_from_brief("Test brief", {"kory": "bible text"})
-        # Script generation may succeed (real output) or fail (Ollama unavailable)
         assert script.episode_id is not None
         assert len(script.scenes) >= 1
+        # When Ollama unavailable, should return fallback
+        assert script.review_notes != ""
 
-    def test_review(self) -> None:
+    @patch("kora.providers.ollama.OllamaProvider")
+    def test_review(self, MockProvider: MagicMock) -> None:
+        mock_instance = MockProvider.return_value
+        mock_instance.is_available.return_value = False
         engine = OllamaScriptEngine()
         script = EpisodeScript(episode_id="ep01")
         review = engine.review_script(script)
         assert review.approved is False
+        assert review.reviewer_notes != ""
 
-    def test_revise(self) -> None:
+    @patch("kora.providers.ollama.OllamaProvider")
+    def test_revise(self, MockProvider: MagicMock) -> None:
+        mock_instance = MockProvider.return_value
+        mock_instance.is_available.return_value = False
         engine = OllamaScriptEngine()
         script = EpisodeScript(episode_id="ep01")
         review = ScriptReview()

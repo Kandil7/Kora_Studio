@@ -22,16 +22,20 @@ class TestCLI:
         assert "Kora Studio" in result.output
 
     def test_version(self) -> None:
+        from kora import __version__
+
         runner = CliRunner()
         result = runner.invoke(cli, ["version"])
         assert result.exit_code == 0
-        assert "1.0.0" in result.output
+        assert __version__ in result.output
 
     def test_version_flag(self) -> None:
+        from kora import __version__
+
         runner = CliRunner()
         result = runner.invoke(cli, ["--version"])
         assert result.exit_code == 0
-        assert "1.0.0" in result.output
+        assert __version__ in result.output
 
 
 class TestDoctorCommand:

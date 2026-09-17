@@ -11,6 +11,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
 from rich.table import Table
 
 from kora import __version__
@@ -678,9 +679,18 @@ def episode() -> None:
 @click.option("--episode-id", "-e", default="ep001", help="Episode ID")
 @click.option("--speaker", "-s", default="ar-EG-ShakirNeural", help="TTS speaker")
 @click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
-def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> None:
+@click.option("--dry-run", is_flag=True, help="Show what would be assembled without executing")
+def episode_assemble(brief: str, episode_id: str, speaker: str, output: str, dry_run: bool) -> None:
     """Assemble an episode from a brief (script → TTS → timeline)."""
     from kora.pipeline.assembler import AssemblyConfig, EpisodeAssembler
+
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would assemble episode {episode_id}")
+        console.print(f"  Brief:      {brief}")
+        console.print(f"  Speaker:    {speaker}")
+        console.print(f"  Output dir: {output}")
+        console.print(f"  Steps:      script → review → tts → timeline")
+        return
 
     console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
 
@@ -690,7 +700,20 @@ def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> 
         tts_speaker=speaker,
     )
     assembler = EpisodeAssembler(config)
-    result = assembler.assemble_from_brief(brief)
+
+    steps = ["Script generation", "Comedy review", "TTS synthesis", "Timeline build"]
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Assembling...", total=len(steps))
+        result = assembler.assemble_from_brief(brief)
+        for step_name in steps:
+            progress.advance(task)
+            progress.update(task, description=f"[green]✓[/green] {step_name}")
 
     # Report results
     console.print("[bold]Pipeline Steps:[/bold]")
@@ -759,11 +782,12 @@ def episode_status(episode_id: str) -> None:
 @click.argument("episode_id")
 @click.option("--output", "-o", default=None, help="Output video path")
 @click.option("--fps", default=30, help="Video FPS")
-def episode_render(episode_id: str, output: str | None, fps: int) -> None:
+@click.option("--gpu", is_flag=True, help="Use NVENC GPU encoding (RTX 5000)")
+def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool) -> None:
     """Render episode audio to MP4 video."""
     from pathlib import Path
 
-    from kora.engines.video import VideoAssembler, VideoConfig
+    from kora.engines.video import VideoAssembler, VideoConfig, detect_nvenc
 
     output_dir = Path("projects/.kora/outputs") / episode_id
     audio_dir = output_dir / "audio"
@@ -780,21 +804,38 @@ def episode_render(episode_id: str, output: str | None, fps: int) -> None:
     if output is None:
         output = str(output_dir / f"{episode_id}.mp4")
 
-    console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]\n")
+    use_gpu = gpu and detect_nvenc()
+    if gpu and not use_gpu:
+        console.print("[yellow]NVENC not available, falling back to CPU encoding[/yellow]")
 
-    config = VideoConfig(fps=fps)
+    codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
+    console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]")
+    console.print(f"  Codec: {codec_label}")
+
+    config = VideoConfig(fps=fps, use_gpu=use_gpu)
     assembler = VideoAssembler(config)
 
-    if len(audio_files) == 1:
-        result = assembler.assemble_from_audio(
-            audio_path=str(audio_files[0]),
-            output_path=output,
-        )
-    else:
-        result = assembler.assemble_timeline(
-            audio_files=[str(f) for f in audio_files],
-            output_path=output,
-        )
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Rendering...", total=len(audio_files))
+        if len(audio_files) == 1:
+            result = assembler.assemble_from_audio(
+                audio_path=str(audio_files[0]),
+                output_path=output,
+            )
+            progress.advance(task)
+        else:
+            result = assembler.assemble_timeline(
+                audio_files=[str(f) for f in audio_files],
+                output_path=output,
+            )
+            progress.advance(task)
+            progress.update(task, description="[green]✓[/green] All files rendered")
 
     if result.success:
         console.print("[bold green]Video rendered![/bold green]")

@@ -36,6 +36,7 @@ class CompilerConfig(BaseModel):
     crf: int = 23
     pixel_format: str = "yuv420p"
     background_color: str = "black"
+    use_gpu: bool = False
 
 
 class CompilerResult(BaseModel):
@@ -63,6 +64,15 @@ class TimelineCompiler:
 
     def __init__(self, config: CompilerConfig | None = None) -> None:
         self._config = config or CompilerConfig()
+
+    def _resolve_codec(self) -> str:
+        """Return the video codec, preferring NVENC when GPU is enabled."""
+        if self._config.use_gpu:
+            from kora.engines.video import detect_nvenc
+
+            if detect_nvenc():
+                return "h264_nvenc"
+        return self._config.codec
 
     def compile(self, timeline: Timeline, output_path: str) -> CompilerResult:
         """Compile a Timeline to an FFmpeg command and execute it.
@@ -329,10 +339,11 @@ class TimelineCompiler:
             cmd.extend(["-map", final_audio])
 
         # ── Encoding settings ─────────────────────────────────────────────
+        codec = self._resolve_codec()
         cmd.extend(
             [
                 "-c:v",
-                self._config.codec,
+                codec,
                 "-preset",
                 self._config.preset,
                 "-crf",

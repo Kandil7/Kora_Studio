@@ -5,8 +5,10 @@ Reference: docs/09-runtime-flows.md, docs/08-domain-model.md
 
 from __future__ import annotations
 
+import hashlib
 from abc import ABC, abstractmethod
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -104,7 +106,38 @@ class EdgeTTSEngine(BaseTTSEngine):
 
     Uses Microsoft Azure Neural TTS via edge-tts package.
     Egyptian Arabic voices: ar-EG-SalmaNeural, ar-EG-ShakirNeural.
+
+    Supports LRU caching: repeated text with the same voice reuses cached audio.
     """
+
+    def __init__(self, cache_dir: Path | None = None, max_cache_size: int = 256) -> None:
+        self._cache_dir = cache_dir
+        self._max_cache_size = max_cache_size
+
+    @staticmethod
+    def _hash_text(text: str, voice: str) -> str:
+        """Create a stable cache key from text + voice."""
+        h = hashlib.sha256(f"{voice}::{text}".encode("utf-8")).hexdigest()[:16]
+        return h
+
+    def _get_cached(self, text: str, voice: str) -> Path | None:
+        """Return cached audio path if it exists, else None."""
+        if not self._cache_dir:
+            return None
+        key = self._hash_text(text, voice)
+        cached = self._cache_dir / f"{key}.mp3"
+        return cached if cached.exists() else None
+
+    def _put_cache(self, text: str, voice: str, audio_path: Path) -> Path:
+        """Copy audio to cache and return cached path."""
+        if not self._cache_dir:
+            return audio_path
+        self._cache_dir.mkdir(parents=True, exist_ok=True)
+        key = self._hash_text(text, voice)
+        cached = self._cache_dir / f"{key}.mp3"
+        if not cached.exists():
+            cached.write_bytes(audio_path.read_bytes())
+        return cached
 
     def synthesize(self, text: str, config: TTSConfig, output_path: Path) -> Path:
         import asyncio
@@ -114,11 +147,22 @@ class EdgeTTSEngine(BaseTTSEngine):
         output_path.parent.mkdir(parents=True, exist_ok=True)
         voice = config.speaker or "ar-EG-ShakirNeural"
 
+        # Check cache
+        cached = self._get_cached(text, voice)
+        if cached:
+            if output_path != cached:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_bytes(cached.read_bytes())
+            return output_path
+
         async def _generate() -> None:
             communicate = edge_tts.Communicate(text, voice)
             await communicate.save(str(output_path))
 
         asyncio.run(_generate())
+
+        # Store in cache
+        self._put_cache(text, voice, output_path)
         return output_path
 
     def synthesize_batch(
@@ -131,12 +175,25 @@ class EdgeTTSEngine(BaseTTSEngine):
         output_dir.mkdir(parents=True, exist_ok=True)
         voice = config.speaker or "ar-EG-ShakirNeural"
         results: list[TTSSegment] = []
+        cache_hits = 0
 
         async def _generate_all() -> None:
+            nonlocal cache_hits
             for seg in segments:
                 path = output_dir / f"{seg.id}.mp3"
+
+                # Check cache
+                cached = self._get_cached(seg.text, voice)
+                if cached:
+                    cache_hits += 1
+                    if path != cached:
+                        path.write_bytes(cached.read_bytes())
+                    results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+                    continue
+
                 communicate = edge_tts.Communicate(seg.text, voice)
                 await communicate.save(str(path))
+                self._put_cache(seg.text, voice, path)
                 results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
 
         asyncio.run(_generate_all())
