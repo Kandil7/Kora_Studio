@@ -710,10 +710,19 @@ def episode_assemble(brief: str, episode_id: str, speaker: str, output: str, dry
         console=console,
     ) as progress:
         task = progress.add_task("Assembling...", total=len(steps))
+
+        # Wire TTS progress callback
+        def _tts_progress(completed: int, total: int) -> None:
+            pct = completed / total if total > 0 else 0
+            progress.update(
+                task, completed=2 + pct, description=f"[green]✓[/green] TTS ({completed}/{total})"
+            )
+
+        assembler.on_tts_progress = _tts_progress
         result = assembler.assemble_from_brief(brief)
-        for step_name in steps:
-            progress.advance(task)
-            progress.update(task, description=f"[green]✓[/green] {step_name}")
+
+        # Advance bar to reflect completed steps
+        progress.update(task, completed=len(result.steps_completed))
 
     # Report results
     console.print("[bold]Pipeline Steps:[/bold]")
@@ -831,20 +840,24 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry
         TaskProgressColumn(),
         console=console,
     ) as progress:
-        task = progress.add_task("Rendering...", total=len(audio_files))
+        task = progress.add_task("Rendering...", total=100)
+
+        def _render_progress(pct: float) -> None:
+            progress.update(task, completed=int(pct * 100))
+
         if len(audio_files) == 1:
             result = assembler.assemble_from_audio(
                 audio_path=str(audio_files[0]),
                 output_path=output,
+                progress_callback=_render_progress,
             )
-            progress.advance(task)
         else:
             result = assembler.assemble_timeline(
                 audio_files=[str(f) for f in audio_files],
                 output_path=output,
+                progress_callback=_render_progress,
             )
-            progress.advance(task)
-            progress.update(task, description="[green]✓[/green] All files rendered")
+        progress.update(task, completed=100, description="[green]✓[/green] Render complete")
 
     if result.success:
         console.print("[bold green]Video rendered![/bold green]")

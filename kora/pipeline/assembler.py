@@ -65,6 +65,8 @@ class EpisodeAssembler:
 
     Pipeline: brief → script → comedy review → TTS → timeline
     Enforces state machine transitions and comedy gate.
+
+    Set on_tts_progress and on_render_progress to receive real-time progress updates.
     """
 
     def __init__(self, config: AssemblyConfig | None = None) -> None:
@@ -73,6 +75,8 @@ class EpisodeAssembler:
         self._tts_engine = EdgeTTSEngine(cache_dir=Path(self._config.tts_cache_dir))
         self._qc_engine = QCEngine()
         self._state = EpisodeState.DRAFT
+        self.on_tts_progress: callable | None = None
+        self.on_render_progress: callable | None = None
 
     def _transition(self, target: EpisodeState) -> None:
         """Enforce state machine transition."""
@@ -213,7 +217,9 @@ class EpisodeAssembler:
         if not segments:
             return TTSResult(episode_id=script.episode_id)
 
-        return self._tts_engine.synthesize_batch(segments, config, output_dir)
+        return self._tts_engine.synthesize_batch(
+            segments, config, output_dir, progress_callback=self.on_tts_progress
+        )
 
     def _build_timeline(self, script: EpisodeScript, tts: TTSResult) -> Timeline:
         """Build a timeline from script + TTS results."""
