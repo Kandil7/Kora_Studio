@@ -171,3 +171,83 @@ class TestEpisodeAssembler:
             # Timeline duration = max of all tracks
             assert result.timeline.duration_frames > 0
             assert result.timeline.duration_seconds > 0
+
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_saves_timeline_json(self, mock_tts_cls) -> None:
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[SceneScript(id="s1", dialogue="test", duration_estimate=2.0)],
+            )
+            config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
+            assembler = EpisodeAssembler(config)
+            assembler.assemble_from_script(script)
+
+            import json
+            from pathlib import Path
+
+            timeline_file = Path(tmpdir) / "test_ep" / "timeline.json"
+            assert timeline_file.exists(), "Assembler should save timeline.json"
+            data = json.loads(timeline_file.read_text(encoding="utf-8"))
+            assert "tracks" in data
+            assert "fps" in data
+            assert "resolution" in data
+
+    @patch("kora.pipeline.assembler.OllamaScriptEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_assemble_from_brief_saves_timeline(self, mock_tts_cls, mock_script_cls) -> None:
+        mock_script_cls.return_value = _make_mock_script_engine()
+        mock_tts_cls.return_value = _make_mock_tts_engine()
+
+        with TemporaryDirectory() as tmpdir:
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                min_comedy_score=0.0,
+            )
+            assembler = EpisodeAssembler(config)
+            assembler.assemble_from_brief("Test brief about Kory")
+
+            from pathlib import Path
+
+            timeline_file = Path(tmpdir) / "test_ep" / "timeline.json"
+            assert timeline_file.exists(), "assemble_from_brief should save timeline.json"
+
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_on_tts_progress_called(self, mock_tts_cls) -> None:
+        def _mock_synthesize(segments, config, output_dir, progress_callback=None):
+            for i, seg in enumerate(segments):
+                if progress_callback:
+                    progress_callback(i + 1, len(segments))
+            return TTSResult(
+                episode_id="test_ep",
+                segments=[
+                    TTSSegment(id=seg.id, text=seg.text, audio_path=f"/tmp/{seg.id}.mp3")
+                    for seg in segments
+                ],
+                total_duration=sum(s.duration_estimate or 5.0 for s in segments),
+            )
+
+        mock_engine = MagicMock()
+        mock_engine.synthesize_batch.side_effect = _mock_synthesize
+        mock_tts_cls.return_value = mock_engine
+
+        with TemporaryDirectory() as tmpdir:
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[SceneScript(id="s1", dialogue="test", duration_estimate=2.0)],
+            )
+            config = AssemblyConfig(episode_id="test_ep", output_dir=tmpdir)
+            assembler = EpisodeAssembler(config)
+
+            progress_calls = []
+            assembler.on_tts_progress = lambda c, t: progress_calls.append((c, t))
+            assembler.assemble_from_script(script)
+
+            assert len(progress_calls) > 0, "TTS progress callback should be called"
+            # 1 scene → 1 TTS segment, so final call should be (1, 1)
+            assert progress_calls[-1] == (1, 1), (
+                f"Final call should be (1, 1), got {progress_calls[-1]}"
+            )
