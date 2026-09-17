@@ -155,3 +155,126 @@ class TestEdgeTTSEngine:
             result = engine.synthesize_batch(segments, cfg, Path(tmpdir))
             assert len(result.segments) == 2
             assert all(s.audio_path is not None for s in result.segments)
+
+
+class TestEdgeTTSCache:
+    """EdgeTTSEngine caching behavior."""
+
+    def test_hash_text(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        h1 = EdgeTTSEngine._hash_text("hello", "voice1")
+        h2 = EdgeTTSEngine._hash_text("hello", "voice1")
+        h3 = EdgeTTSEngine._hash_text("hello", "voice2")
+        assert h1 == h2
+        assert h1 != h3
+
+    def test_get_cached_no_cache_dir(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine(cache_dir=None)
+        assert engine._get_cached("text", "voice") is None
+
+    def test_get_cached_miss(self) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        with TemporaryDirectory() as tmpdir:
+            engine = EdgeTTSEngine(cache_dir=Path(tmpdir))
+            assert engine._get_cached("nonexistent text", "voice") is None
+
+    def test_put_cache_no_cache_dir(self, tmp_path) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine(cache_dir=None)
+        source = tmp_path / "audio.mp3"
+        source.write_bytes(b"audio data")
+        result = engine._put_cache("text", "voice", source)
+        assert result == source
+
+    def test_put_cache_creates_file(self, tmp_path) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        cache_dir = tmp_path / "cache"
+        engine = EdgeTTSEngine(cache_dir=cache_dir)
+        source = tmp_path / "audio.mp3"
+        source.write_bytes(b"audio data")
+        result = engine._put_cache("text", "voice", source)
+        assert result.exists()
+        assert result.read_bytes() == b"audio data"
+
+    def test_synthesize_cache_hit(self, tmp_path) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        cache_dir = tmp_path / "cache"
+        cache_dir.mkdir()
+        # Pre-populate cache
+        engine = EdgeTTSEngine(cache_dir=cache_dir)
+        source = tmp_path / "original.mp3"
+        source.write_bytes(b"cached audio")
+        engine._put_cache("مرحبا", "ar-EG-ShakirNeural", source)
+
+        # Synthesize should hit cache
+        output = tmp_path / "output.mp3"
+        result = engine.synthesize("مرحبا", TTSConfig(speaker="ar-EG-ShakirNeural"), output)
+        assert result.exists()
+
+    def test_synthesize_batch_with_cache(self, tmp_path) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        cache_dir = tmp_path / "cache"
+        cache_dir.mkdir()
+        engine = EdgeTTSEngine(cache_dir=cache_dir)
+
+        # Pre-populate cache for first segment
+        source = tmp_path / "audio.mp3"
+        source.write_bytes(b"cached audio")
+        engine._put_cache("مرحبا", "ar-EG-ShakirNeural", source)
+
+        cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+        segments = [
+            TTSSegment(id="s1", text="مرحبا", duration_estimate=1.0),
+        ]
+        # This will use cache for the segment
+        result = engine.synthesize_batch(segments, cfg, tmp_path / "output")
+        assert len(result.segments) == 1
+
+    def test_synthesize_batch_with_progress_callback(self, tmp_path) -> None:
+        from kora.engines.tts import EdgeTTSEngine
+
+        engine = EdgeTTSEngine()
+        cfg = TTSConfig(speaker="ar-EG-ShakirNeural")
+        segments = [
+            TTSSegment(id="s1", text="مرحبا", duration_estimate=1.0),
+        ]
+        progress_calls = []
+        engine.synthesize_batch(
+            segments,
+            cfg,
+            tmp_path / "output",
+            progress_callback=lambda c, t: progress_calls.append((c, t)),
+        )
+        assert len(progress_calls) == 1
+        assert progress_calls[0] == (1, 1)
+
+    def test_placeholder_progress_callback(self, tmp_path) -> None:
+        engine = PlaceholderTTSEngine()
+        cfg = TTSConfig()
+        segments = [
+            TTSSegment(id="s1", text="Line 1", duration_estimate=1.0),
+            TTSSegment(id="s2", text="Line 2", duration_estimate=2.0),
+        ]
+        progress_calls = []
+        engine.synthesize_batch(
+            segments,
+            cfg,
+            tmp_path / "output",
+            progress_callback=lambda c, t: progress_calls.append((c, t)),
+        )
+        assert progress_calls == [(1, 2), (2, 2)]
+
+    def test_audio_format_enum(self) -> None:
+        from kora.engines.tts import AudioFormat
+
+        assert AudioFormat.WAV == "wav"
+        assert AudioFormat.MP3 == "mp3"
+        assert AudioFormat.OGG == "ogg"

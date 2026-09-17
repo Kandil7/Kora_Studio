@@ -53,6 +53,28 @@ class TestLogging:
         assert "test_metric" in caplog.text
         assert "1.234" in caplog.text
 
+    def test_setup_logging_with_console(self):
+        setup_logging(level="WARNING", console=True)
+        logger = logging.getLogger("kora")
+        # Verify console handler was added
+        has_stream_handler = any(
+            isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+            for h in logger.handlers
+        )
+        assert has_stream_handler
+
+    def test_setup_logging_with_file(self, tmp_path):
+        log_dir = str(tmp_path / "logs")
+        setup_logging(level="DEBUG", log_dir=log_dir, console=False)
+        logger = logging.getLogger("kora")
+        # Verify file handler was added
+        has_file_handler = any(isinstance(h, logging.FileHandler) for h in logger.handlers)
+        assert has_file_handler
+        # Verify log file was created
+        from pathlib import Path
+
+        assert (Path(log_dir) / "kora.log").exists()
+
 
 class TestProgressStep:
     def test_defaults(self):

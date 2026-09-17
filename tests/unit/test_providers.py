@@ -114,6 +114,45 @@ class TestCheckComfyUIWorkflows:
         status = check_comfyui_workflows()
         assert status.available is False
 
+    @patch("httpx.get")
+    def test_workflows_timeout(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = httpx.TimeoutException("timed out")
+        status = check_comfyui_workflows()
+        assert status.available is False
+        assert "timed out" in status.detail.lower()
+
+    @patch("httpx.get")
+    def test_workflows_generic_exception(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = RuntimeError("disk error")
+        status = check_comfyui_workflows()
+        assert status.available is False
+        assert "disk error" in status.detail
+
+    @patch("httpx.get")
+    def test_workflows_non_200(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=500)
+        status = check_comfyui_workflows()
+        assert status.available is False
+        assert "500" in status.detail
+
+
+class TestCheckComfyUIErrorPaths:
+    """Additional ComfyUI error paths."""
+
+    @patch("httpx.get")
+    def test_comfyui_non_200(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=503)
+        status = check_comfyui()
+        assert status.available is False
+        assert "503" in status.detail
+
+    @patch("httpx.get")
+    def test_comfyui_generic_exception(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = RuntimeError("unexpected")
+        status = check_comfyui()
+        assert status.available is False
+        assert "unexpected" in status.detail
+
 
 class TestProviderStatus:
     """ProviderStatus dataclass."""
