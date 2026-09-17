@@ -39,6 +39,7 @@ class AssemblyConfig(BaseModel):
     tts_provider: TTSProvider = TTSProvider.EDGE_TTS
     tts_speaker: str = "ar-EG-ShakirNeural"
     tts_speed: float = 1.0
+    tts_cache_dir: str = "projects/.kora/tts-cache"
     fps: int = 30
     resolution: tuple[int, int] = (1920, 1080)
     min_comedy_score: float = 7.0
@@ -69,7 +70,7 @@ class EpisodeAssembler:
     def __init__(self, config: AssemblyConfig | None = None) -> None:
         self._config = config or AssemblyConfig(episode_id="default")
         self._script_engine = OllamaScriptEngine()
-        self._tts_engine = EdgeTTSEngine()
+        self._tts_engine = EdgeTTSEngine(cache_dir=Path(self._config.tts_cache_dir))
         self._qc_engine = QCEngine()
         self._state = EpisodeState.DRAFT
 
