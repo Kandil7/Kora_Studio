@@ -97,7 +97,11 @@ class BaseScriptEngine(ABC):
 class OllamaScriptEngine(BaseScriptEngine):
     """Script engine backed by Ollama LLM."""
 
-    def __init__(self, model: str = "qwen3.5:9b") -> None:
+    def __init__(self, model: str | None = None) -> None:
+        if model is None:
+            from kora.core.installer import KoraConfig
+
+            model = KoraConfig.load().default_model
         self._model = model
         from kora.providers.ollama import OllamaProvider
 
