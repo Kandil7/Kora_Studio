@@ -79,9 +79,17 @@ class BaseTTSEngine(ABC):
 
     @abstractmethod
     def synthesize_batch(
-        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+        self,
+        segments: list[TTSSegment],
+        config: TTSConfig,
+        output_dir: Path,
+        progress_callback: callable | None = None,
     ) -> TTSResult:
-        """Synthesize multiple segments. Returns complete result with durations."""
+        """Synthesize multiple segments. Returns complete result with durations.
+
+        Args:
+            progress_callback: Called as progress_callback(completed, total) after each segment.
+        """
 
     @abstractmethod
     def get_available_speakers(self) -> list[str]:
@@ -165,7 +173,11 @@ class EdgeTTSEngine(BaseTTSEngine):
         return output_path
 
     def synthesize_batch(
-        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+        self,
+        segments: list[TTSSegment],
+        config: TTSConfig,
+        output_dir: Path,
+        progress_callback: callable | None = None,
     ) -> TTSResult:
         import asyncio
 
@@ -178,7 +190,7 @@ class EdgeTTSEngine(BaseTTSEngine):
 
         async def _generate_all() -> None:
             nonlocal cache_hits
-            for seg in segments:
+            for i, seg in enumerate(segments):
                 path = output_dir / f"{seg.id}.mp3"
 
                 # Check cache
@@ -188,12 +200,14 @@ class EdgeTTSEngine(BaseTTSEngine):
                     if path != cached:
                         path.write_bytes(cached.read_bytes())
                     results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
-                    continue
+                else:
+                    communicate = edge_tts.Communicate(seg.text, voice)
+                    await communicate.save(str(path))
+                    self._put_cache(seg.text, voice, path)
+                    results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
 
-                communicate = edge_tts.Communicate(seg.text, voice)
-                await communicate.save(str(path))
-                self._put_cache(seg.text, voice, path)
-                results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+                if progress_callback is not None:
+                    progress_callback(i + 1, len(segments))
 
         asyncio.run(_generate_all())
 
@@ -218,14 +232,20 @@ class PlaceholderTTSEngine(BaseTTSEngine):
         return output_path
 
     def synthesize_batch(
-        self, segments: list[TTSSegment], config: TTSConfig, output_dir: Path
+        self,
+        segments: list[TTSSegment],
+        config: TTSConfig,
+        output_dir: Path,
+        progress_callback: callable | None = None,
     ) -> TTSResult:
         output_dir.mkdir(parents=True, exist_ok=True)
         results = []
-        for seg in segments:
+        for i, seg in enumerate(segments):
             path = output_dir / f"{seg.id}.wav"
             path.write_bytes(b"")
             results.append(TTSSegment(id=seg.id, text=seg.text, audio_path=str(path)))
+            if progress_callback is not None:
+                progress_callback(i + 1, len(segments))
         return TTSResult(
             episode_id="placeholder",
             segments=results,
