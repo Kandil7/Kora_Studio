@@ -62,8 +62,14 @@ class VideoAssembler:
         output_path: str,
         background_image: str | None = None,
         subtitle_text: str | None = None,
+        progress_callback: callable | None = None,
     ) -> VideoResult:
-        """Assemble video from audio with optional background image."""
+        """Assemble video from audio with optional background image.
+
+        Args:
+            progress_callback: Called as progress_callback(progress_pct: float 0.0-1.0)
+                              during rendering. Only fires when FFmpeg progress pipe is available.
+        """
         audio_file = Path(audio_path)
         if not audio_file.exists():
             return VideoResult(success=False, error=f"Audio not found: {audio_path}")
@@ -78,39 +84,19 @@ class VideoAssembler:
             subtitle_text=subtitle_text,
         )
 
-        try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
-
-            if result.returncode == 0:
-                output_file = Path(output_path)
-                return VideoResult(
-                    success=True,
-                    output_path=output_path,
-                    duration_seconds=self._get_duration(audio_path),
-                    file_size_bytes=output_file.stat().st_size if output_file.exists() else 0,
-                    ffmpeg_output=result.stdout,
-                )
-            else:
-                return VideoResult(
-                    success=False,
-                    error=f"FFmpeg failed with code {result.returncode}",
-                    ffmpeg_output=result.stderr,
-                )
-        except subprocess.TimeoutExpired:
-            return VideoResult(success=False, error="FFmpeg timeout (300s)")
-        except Exception as e:
-            return VideoResult(success=False, error=str(e))
+        if progress_callback is not None:
+            cmd.insert(1, "-progress")
+            cmd.insert(2, "pipe:1")
+            return self._run_ffmpeg_with_progress(cmd, audio_path, output_path, progress_callback)
+        else:
+            return self._run_ffmpeg_simple(cmd, audio_path, output_path)
 
     def assemble_timeline(
         self,
         audio_files: list[str],
         output_path: str,
         background_image: str | None = None,
+        progress_callback: callable | None = None,
     ) -> VideoResult:
         """Assemble multiple audio files into a single video."""
         if not audio_files:
@@ -124,6 +110,7 @@ class VideoAssembler:
                 audio_path=audio_files[0],
                 output_path=output_path,
                 background_image=background_image,
+                progress_callback=progress_callback,
             )
 
         concat_file = output_file.parent / "concat.txt"
@@ -155,30 +142,101 @@ class VideoAssembler:
                 background_image=background_image,
             )
 
-            result = subprocess.run(
-                final_cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
+            if progress_callback is not None:
+                final_cmd.insert(1, "-progress")
+                final_cmd.insert(2, "pipe:1")
+                result_proc = self._run_ffmpeg_with_progress(
+                    final_cmd, str(temp_output), output_path, progress_callback
+                )
+            else:
+                result_proc = self._run_ffmpeg_simple(final_cmd, str(temp_output), output_path)
 
             concat_file.unlink(missing_ok=True)
             temp_output.unlink(missing_ok=True)
 
+            return result_proc
+        except Exception as e:
+            concat_file.unlink(missing_ok=True)
+            temp_output.unlink(missing_ok=True)
+            return VideoResult(success=False, error=str(e))
+
+    def _run_ffmpeg_simple(self, cmd: list[str], audio_path: str, output_path: str) -> VideoResult:
+        """Run FFmpeg synchronously (no progress)."""
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
             if result.returncode == 0:
+                output_file = Path(output_path)
                 return VideoResult(
                     success=True,
                     output_path=output_path,
-                    duration_seconds=self._get_duration(output_path),
-                    file_size_bytes=Path(output_path).stat().st_size
-                    if Path(output_path).exists()
-                    else 0,
+                    duration_seconds=self._get_duration(audio_path),
+                    file_size_bytes=output_file.stat().st_size if output_file.exists() else 0,
+                    ffmpeg_output=result.stdout,
                 )
             else:
                 return VideoResult(
                     success=False,
-                    error=f"FFmpeg failed: {result.stderr[:200]}",
+                    error=f"FFmpeg failed with code {result.returncode}",
+                    ffmpeg_output=result.stderr,
                 )
+        except subprocess.TimeoutExpired:
+            return VideoResult(success=False, error="FFmpeg timeout (300s)")
+        except Exception as e:
+            return VideoResult(success=False, error=str(e))
+
+    def _run_ffmpeg_with_progress(
+        self,
+        cmd: list[str],
+        audio_path: str,
+        output_path: str,
+        progress_callback: callable,
+    ) -> VideoResult:
+        """Run FFmpeg with progress pipe, calling progress_callback(pct: float)."""
+        total_duration = self._get_duration(audio_path)
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+
+            # Parse progress pipe output from stdout
+            out_time_ms = 0
+            for line in proc.stdout:  # type: ignore
+                line = line.strip()
+                if line.startswith("out_time_ms="):
+                    try:
+                        out_time_ms = int(line.split("=", 1)[1])
+                    except (ValueError, IndexError):
+                        pass
+                elif line == "progress=end":
+                    break
+
+                if total_duration > 0 and out_time_ms > 0:
+                    pct = min(1.0, out_time_ms / (total_duration * 1_000_000))
+                    progress_callback(pct)
+
+            proc.wait(timeout=300)
+
+            if proc.returncode == 0:
+                output_file = Path(output_path)
+                return VideoResult(
+                    success=True,
+                    output_path=output_path,
+                    duration_seconds=total_duration,
+                    file_size_bytes=output_file.stat().st_size if output_file.exists() else 0,
+                )
+            else:
+                stderr = proc.stderr.read() if proc.stderr else ""
+                return VideoResult(
+                    success=False,
+                    error=f"FFmpeg failed with code {proc.returncode}",
+                    ffmpeg_output=stderr[:500],
+                )
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            return VideoResult(success=False, error="FFmpeg timeout (300s)")
         except Exception as e:
             return VideoResult(success=False, error=str(e))
 
