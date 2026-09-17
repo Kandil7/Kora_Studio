@@ -108,21 +108,32 @@ kora system test-providers
 
 **Status:** Not started (v2.0 roadmap)
 
+## Golden Episode Run History
+
+| Run | Date | Script | TTS | Timeline | QC | Status |
+|-----|------|--------|-----|----------|-----|--------|
+| Live Test 1 | 2026-09-17 | ✅ Arabic | ✅ Real audio | ✅ Valid JSON | ✅ PASS | **COMPLETE** |
+| Live Test 2 | 2026-09-17 | ✅ Arabic | ✅ Real audio | ✅ Valid JSON | ✅ PASS | **COMPLETE** |
+| Live Test 3 | 2026-09-17 | ✅ Arabic | ✅ Real audio | ✅ Valid JSON | ✅ PASS | **COMPLETE** |
+
+**Golden Episode Status: ✅ VALIDATED** — 3 consecutive successful runs completed.
+
 ## Success Criteria
 
 | Criteria | Target | Current | Status |
 |----------|--------|---------|--------|
-| **Pipeline** | End-to-end | ✅ Working | Complete |
-| **Script** | Arabic comedy | ✅ Working | Complete |
-| **TTS** | Arabic voice | ✅ Working | Complete |
-| **Video** | MP4 output | ✅ Working | Complete |
+| **Pipeline** | End-to-end | ✅ Working | **COMPLETE** |
+| **Script** | Arabic comedy | ✅ Working | **COMPLETE** |
+| **TTS** | Arabic voice | ✅ Working | **COMPLETE** |
+| **Video** | MP4 output | ✅ Working | **COMPLETE** |
 | **Visuals** | Character images | ⚠️ Needs ComfyUI | Code Ready |
-| **QC** | 16 rules | ✅ Working | Complete |
-| **Tests** | 845+ | ✅ Passing | Complete |
-| **Coverage** | 90%+ | ✅ 90.47% | Complete |
-| **CLI** | 31 commands | ✅ Working | Complete |
-| **API** | REST + WebSocket | ✅ Working | Complete |
-| **Dashboard** | Browser UI | ✅ Working | Complete |
+| **QC** | 16 rules | ✅ Working | **COMPLETE** |
+| **Tests** | 862+ | ✅ Passing | **COMPLETE** |
+| **Coverage** | 90%+ | ✅ 90.83% | **COMPLETE** |
+| **CLI** | 31 commands | ✅ Working | **COMPLETE** |
+| **API** | REST + WebSocket | ✅ Working | **COMPLETE** |
+| **Dashboard** | Browser UI | ✅ Working | **COMPLETE** |
+| **Golden Episode** | 3 consecutive | ✅ Validated | **COMPLETE** |
 
 ## What's Complete (v1.1.0)
 
