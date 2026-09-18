@@ -1287,7 +1287,7 @@ def video() -> None:
 
 @video.command("generate")
 @click.argument("prompt")
-@click.option("--output", "-o", default="output.mp4", help="Output video path")
+@click.option("--output", "-o", default=None, help="Output video path")
 @click.option("--width", "-W", default=832, help="Video width")
 @click.option("--height", "-H", default=480, help="Video height")
 @click.option("--frames", "-f", default=81, help="Number of frames (~5s at 16fps)")
@@ -1318,8 +1318,8 @@ def video_generate(
 
     if not engine.check_health():
         console.print("[red]Wan 2.2 engine not available.[/red]")
-        console.print("  Install: pip install wan2video")
-        console.print("  Setup: wan2video setup")
+        console.print("  1. Start ComfyUI: cd D:\\AI\\ComfyUI && python main.py --listen")
+        console.print("  2. Verify: kora video health")
         sys.exit(1)
 
     mode = VideoGenMode.IMAGE_TO_VIDEO if image else VideoGenMode.TEXT_TO_VIDEO
@@ -1377,7 +1377,7 @@ def video_batch(prompts_file, output_dir: str, width: int, height: int) -> None:
     engine = WanVideoEngine(config=config)
 
     if not engine.check_health():
-        console.print("[red]Wan 2.2 engine not available.[/red]")
+        console.print("[red]Wan 2.2 engine not available. Start ComfyUI first.[/red]")
         sys.exit(1)
 
     from pathlib import Path
@@ -1433,14 +1433,16 @@ def video_health() -> None:
     else:
         console.print("[red]✗[/red] Wan 2.2 engine not available")
         console.print("\n[bold]Setup instructions:[/bold]")
-        console.print("  1. pip install wan2video")
-        console.print("  2. wan2video setup")
-        console.print("  3. Or compile stable-diffusion.cpp with CUDA:")
+        console.print("  1. Start ComfyUI:")
+        console.print("     cd D:\\AI\\ComfyUI && python main.py --listen")
+        console.print("  2. Verify models exist:")
         console.print(
-            "     git clone --recurse-submodules https://github.com/leejet/stable-diffusion.cpp"
+            "     D:\\AI\\ComfyUI\\models\\diffusion_models\\wan2.2_ti2v_5B_fp16.safetensors"
         )
-        console.print("     cd stable-diffusion.cpp && mkdir build && cd build")
-        console.print("     cmake .. -DSD_CUBLAS=ON -DGGML_CUDA=ON && make -j")
+        console.print(
+            "     D:\\AI\\ComfyUI\\models\\text_encoders\\umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        )
+        console.print("     D:\\AI\\ComfyUI\\models\\vae\\wan2.2_vae.safetensors")
 
 
 @cli.command()

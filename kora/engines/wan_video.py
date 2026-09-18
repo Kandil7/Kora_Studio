@@ -166,9 +166,12 @@ class WanVideoEngine(BaseVideoGenEngine):
                 if prompt_id:
                     result = self._wait_for_completion(prompt_id, timeout=600.0)
                     if result:
-                        output_dir = Path(self._config.output_dir)
-                        output_dir.mkdir(parents=True, exist_ok=True)
-                        output_path = output_dir / f"{request.id}.mp4"
+                        if request.output_path:
+                            output_path = Path(request.output_path)
+                        else:
+                            output_dir = Path(self._config.output_dir)
+                            output_dir.mkdir(parents=True, exist_ok=True)
+                            output_path = output_dir / f"{request.id}.mp4"
                         self._download_video(result, output_path)
 
                         duration = request.num_frames / request.fps if request.fps > 0 else 5.0
@@ -299,16 +302,21 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "vae": ["39", 0],
                 },
             },
-            # SaveAnimatedWEBP - save output
-            "28": {
-                "class_type": "SaveAnimatedWEBP",
+            # CreateVideo - convert image sequence to video
+            "29": {
+                "class_type": "CreateVideo",
                 "inputs": {
                     "images": ["8", 0],
+                    "fps": float(request.fps),
+                },
+            },
+            # SaveVideo - save as MP4
+            "30": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": ["29", 0],
                     "filename_prefix": request.id,
-                    "fps": request.fps,
-                    "lossless": False,
-                    "quality": 80,
-                    "method": "default",
+                    "format": "mp4",
                 },
             },
         }
@@ -330,8 +338,14 @@ class WanVideoEngine(BaseVideoGenEngine):
                     if prompt_id in data:
                         outputs = data[prompt_id].get("outputs", {})
                         for node_id, node_output in outputs.items():
-                            if "gifs" in node_output or "images" in node_output:
-                                return node_output
+                            for key in ("gifs", "videos", "images"):
+                                if key in node_output:
+                                    items = node_output[key]
+                                    return (
+                                        items[0]
+                                        if isinstance(items, list) and items
+                                        else node_output
+                                    )
             except Exception:
                 pass
             time.sleep(2.0)

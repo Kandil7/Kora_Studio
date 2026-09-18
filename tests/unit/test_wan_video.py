@@ -109,7 +109,8 @@ class TestWanVideoEngine:
         assert workflow["55"]["class_type"] == "Wan22ImageToVideoLatent"
         assert workflow["3"]["class_type"] == "KSampler"
         assert workflow["8"]["class_type"] == "VAEDecode"
-        assert workflow["28"]["class_type"] == "SaveAnimatedWEBP"
+        assert workflow["29"]["class_type"] == "CreateVideo"
+        assert workflow["30"]["class_type"] == "SaveVideo"
 
         # Verify model file names
         assert workflow["37"]["inputs"]["unet_name"] == "wan2.2_ti2v_5B_fp16.safetensors"
