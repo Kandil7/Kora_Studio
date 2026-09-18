@@ -5,52 +5,65 @@
 Kora Studio integrates with ComfyUI for visual generation (images, video frames, lipsync).
 This guide covers setup, configuration, and usage.
 
+## Current Status (2026-09-18)
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| ComfyUI installed | ✅ v0.36.0 | `D:\AI\ComfyUI` |
+| PyTorch CUDA | ✅ 2.11.0+cu128 | System Python, venv inherits via `system-site-packages` |
+| GPU detection | ✅ cuda:0 | Quadro RTX 5000, 16GB |
+| ComfyUI requirements | ✅ Installed | 29 packages in venv |
+| FLUX.1 dev FP8 | ⏳ Not downloaded | ~12GB, needs manual browser download |
+| T5 text encoder | ⏳ Not downloaded | ~5GB, needs manual browser download |
+| AniPortrait | ⏳ Not downloaded | ~6-8GB, future work |
+
 ## Prerequisites
 
 1. **ComfyUI installed and running**
+   - Location: `D:\AI\ComfyUI`
    - Default URL: `http://localhost:8188`
    - Must have API access enabled
 
-2. **Required models** (download to ComfyUI/models/):
-   - **FLUX.1 dev FP8** (~13GB VRAM) — for image generation
-     - Path: `ComfyUI/models/checkpoints/flux1-dev-fp8.safetensors`
-     - Source: https://huggingface.co/ComfyUI-Org/flux1-dev/tree/main
-   
-   - **AniPortrait** (~6-8GB VRAM) — for video/lipsync
-     - Path: `ComfyUI/models/aniportrait/`
-     - Source: https://github.com/Zejun-Yang/AniPortrait
+2. **Required models** (download to `D:\AI\ComfyUI\models\`):
+   - **FLUX.1 dev FP8** (~12GB) — for image generation
+     - Path: `D:\AI\ComfyUI\models\checkpoints\flux1-dev-fp8.safetensors`
+     - Source: https://huggingface.co/black-forest-labs/FLUX.1-dev (gated, requires auth)
+     - Alternative: https://huggingface.co/AiAF/flux1-dev-fp8.safetensors (non-gated)
+   - **T5 text encoder** (~5GB) — required by FLUX
+     - Path: `D:\AI\ComfyUI\models\text_encoders\t5xxl_fp8_e4m3fn.safetensors`
+     - Source: https://huggingface.co/comfyanonymous/flux_text_encoders
 
 3. **Hardware requirements**:
-   - GPU: NVIDIA with 16GB+ VRAM (RTX 5000 works)
-   - Sequential execution (not parallel)
+   - GPU: NVIDIA with 16GB+ VRAM (RTX 5000 ✅)
+   - Sequential execution (GPU concurrency = 1)
    - BF16 routing for Turing architecture (sm_75)
 
 ## Installation
 
-### Option 1: Local Install
+### What's Already Done
 
-```bash
-# Clone ComfyUI
-git clone https://github.com/comfyanonymous/ComfyUI.git
-cd ComfyUI
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Download models (see Prerequisites)
-
-# Start ComfyUI
-python main.py --listen 0.0.0.0 --port 8188
+```
+D:\AI\ComfyUI\                          # ComfyUI v0.36.0
+├── models/
+│   ├── checkpoints/                    # ⏳ Empty (needs FLUX model)
+│   ├── text_encoders/                  # ⏳ Empty (needs T5 model)
+│   ├── configs/                        # 11 config files
+│   └── ... (26 model directories)
+├── extra_model_paths.yaml              # ✅ Configured for Kora
+├── main.py                             # Entry point
+└── requirements.txt                    # ✅ Installed in venv
 ```
 
-### Option 2: Docker
+### PyTorch CUDA Setup
 
-```bash
-# Using Docker with GPU support
-docker run --gpus all -p 8188:8188 \
-  -v ./models:/workspace/models \
-  comfyui:latest
+The Kora Studio venv uses `system-site-packages` to inherit the system Python's CUDA PyTorch:
+
 ```
+System Python:  PyTorch 2.11.0+cu128 (CUDA ✅)
+Kora venv:      Inherits system PyTorch via pyvenv.cfg
+```
+
+If you recreate the venv, ensure `include-system-site-packages = true` in `.venv/pyvenv.cfg`.
 
 ## Configuration
 
@@ -64,12 +77,41 @@ kora config --set comfyui_url=http://localhost:8188
 kora validate
 ```
 
-### ComfyUI Settings
-
-For Turing GPUs (RTX 5000), add to ComfyUI startup:
+### ComfyUI Startup (RTX 5000)
 
 ```bash
-python main.py --listen 0.0.0.0 --port 8188 --force-fp16
+# Start ComfyUI with GPU support
+python D:\AI\ComfyUI\main.py --listen 0.0.0.0 --port 8188 --force-fp16
+
+# Or with low VRAM mode
+python D:\AI\ComfyUI\main.py --listen 0.0.0.0 --port 8188 --force-fp16 --lowvram
+```
+
+### Model Download (Manual)
+
+Since the models are large (~17GB total), download via browser:
+
+**Step 1: FLUX.1 dev FP8 (~12GB)**
+```
+1. Visit: https://huggingface.co/black-forest-labs/FLUX.1-dev
+2. Accept model terms (requires HuggingFace account)
+3. Download: flux1-dev-fp8.safetensors
+4. Place in: D:\AI\ComfyUI\models\checkpoints\
+```
+
+**Step 2: T5 Text Encoder (~5GB)**
+```
+1. Visit: https://huggingface.co/comfyanonymous/flux_text_encoders
+2. Download: t5xxl_fp8_e4m3fn.safetensors
+3. Place in: D:\AI\ComfyUI\models\text_encoders\
+```
+
+**Alternative (non-gated FLUX):**
+```
+1. Visit: https://huggingface.co/AiAF/flux1-dev-fp8.safetensors
+2. Download the .safetensors file
+3. Rename to: flux1-dev-fp8.safetensors
+4. Place in: D:\AI\ComfyUI\models\checkpoints\
 ```
 
 ## Usage
@@ -82,180 +124,109 @@ kora visual generate \
   --prompt "Egyptian man in kitchen, friendly expression" \
   --character kareem \
   --output projects/.kora/outputs/ep001/visuals/
-
-# Generate with specific model
-kora visual generate \
-  --prompt "..." \
-  --model flux1-dev-fp8 \
-  --steps 20 \
-  --cfg 7.0
 ```
 
-### Generate Video Frames
+### Via API
 
-```bash
-# Generate video sequence
-kora visual video \
-  --prompt "Character cooking scene" \
-  --frames 30 \
-  --fps 30 \
-  --output projects/.kora/outputs/ep001/frames/
+```python
+import httpx
+
+# Generate image via ComfyUI API
+response = httpx.post(
+    "http://localhost:8188/prompt",
+    json={
+        "prompt": {
+            "1": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {"ckpt_name": "flux1-dev-fp8.safetensors"},
+            },
+            "2": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"text": "Egyptian man, friendly expression"},
+            },
+        }
+    },
+)
 ```
 
-### Lipsync Generation
+## VRAM Budget
 
-```bash
-# Generate lipsync video
-kora visual lipsync \
-  --image character.png \
-  --audio scene_001.mp3 \
-  --output projects/.kora/outputs/ep001/lipsync/
-```
-
-## Workflow Templates
-
-Kora Studio includes pre-built ComfyUI workflows:
-
-### 1. Character Generation
-
-```json
-{
-  "nodes": [
-    {
-      "type": "CheckpointLoaderSimple",
-      "inputs": {"ckpt_name": "flux1-dev-fp8.safetensors"}
-    },
-    {
-      "type": "CLIPTextEncode",
-      "inputs": {"text": "Egyptian man, friendly, kitchen background"}
-    },
-    {
-      "type": "EmptyLatentImage",
-      "inputs": {"width": 1024, "height": 1024}
-    },
-    {
-      "type": "KSampler",
-      "inputs": {"steps": 20, "cfg": 7.0, "sampler_name": "euler"}
-    },
-    {
-      "type": "VAEDecode",
-      "inputs": {}
-    },
-    {
-      "type": "SaveImage",
-      "inputs": {"filename_prefix": "character"}
-    }
-  ]
-}
-```
-
-### 2. Scene Generation
-
-```json
-{
-  "nodes": [
-    {
-      "type": "CheckpointLoaderSimple",
-      "inputs": {"ckpt_name": "flux1-dev-fp8.safetensors"}
-    },
-    {
-      "type": "CLIPTextEncode",
-      "inputs": {"text": "Arabic kitchen scene, warm lighting"}
-    },
-    {
-      "type": "EmptyLatentImage",
-      "inputs": {"width": 1920, "height": 1080}
-    },
-    {
-      "type": "KSampler",
-      "inputs": {"steps": 25, "cfg": 7.5}
-    },
-    {
-      "type": "VAEDecode",
-      "inputs": {}
-    },
-    {
-      "type": "SaveImage",
-      "inputs": {"filename_prefix": "scene"}
-    }
-  ]
-}
-```
+| Component | VRAM | Status |
+|-----------|------|--------|
+| FLUX.1 FP8 | ~13GB | ⏳ Needs model download |
+| Ollama (qwen3.5:9b) | ~5.5GB | ✅ Available |
+| NAMAA (Chatterbox) | ~3GB | ✅ Available |
+| **Max concurrent** | **1 model** | GPU concurrency = 1 |
 
 ## Troubleshooting
 
-### Connection Issues
+### "CUDA not available"
 
 ```bash
-# Test ComfyUI connection
-kora validate
+# Verify PyTorch CUDA
+python -c "import torch; print(torch.cuda.is_available())"
 
-# Check if ComfyUI is running
+# Should print: True
+# If False, check pyvenv.cfg has include-system-site-packages = true
+```
+
+### "No checkpoint found"
+
+Download FLUX.1 dev FP8 (see Model Download section above).
+
+### "Connection refused"
+
+```bash
+# Start ComfyUI
+python D:\AI\ComfyUI\main.py --listen 0.0.0.0 --port 8188
+
+# Verify it's running
 curl http://localhost:8188/system_stats
 ```
 
-### Memory Issues
-
-If you get OOM errors:
+### "Out of memory"
 
 1. Reduce image resolution (512x512 instead of 1024x1024)
-2. Use FP8 quantized models
-3. Enable `--lowvram` flag in ComfyUI
+2. Use `--lowvram` flag
+3. Ensure only one model is loaded at a time
 
-### Turing GPU Issues
-
-For RTX 5000 (sm_75):
+### Turing GPU Issues (RTX 5000)
 
 ```bash
-# Force FP16 mode
+# Force FP16 mode (recommended for sm_75)
 python main.py --force-fp16
 
-# Or use BF16 routing
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# Or set environment variable
+set PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 ```
 
-## Model Downloads
+## Architecture
 
-| Model | Size | Path | Source |
-|-------|------|------|--------|
-| FLUX.1 dev FP8 | ~13GB | checkpoints/ | HuggingFace |
-| Wan 2.2 Ti2V 5B | ~10GB | wan2.2/ | HuggingFace |
-| AniPortrait | ~6-8GB | aniportrait/ | GitHub |
-| ControlNet | ~1.4GB | controlnet/ | HuggingFace |
-
-### Wan 2.2 Download
-
-```bash
-# Download Wan 2.2 Ti2V 5B (text-to-video + image-to-video)
-huggingface-cli download Wan-AI/Wan2.2-TI2V-5B \
-  --local-dir D:/AI/Models/HuggingFace/Wan2.2-TI2V-5B
-
-# Or via ComfyUI Manager (recommended)
-# Open ComfyUI → Manager → Install Models → Search "Wan 2.2"
+```
+Kora Studio CLI
+    │
+    ▼
+ComfyUIVisualEngine (kora/engines/visual.py)
+    │
+    ▼
+ComfyUIProvider (kora/providers/comfyui.py)
+    │
+    ▼
+ComfyUI REST API (localhost:8188)
+    │
+    ▼
+Flux FP8 Workflow
+├── CheckpointLoaderSimple (flux1-dev-fp8.safetensors)
+├── FluxGuidance (prompt conditioning)
+├── BasicGuider + BasicScheduler
+├── SamplerCustomAdvanced (20-30 steps)
+├── VAEDecode
+└── SaveImage
 ```
 
-### FLUX.1 dev FP8 Download
+## References
 
-```bash
-# Download FLUX.1 dev FP8 (image generation)
-huggingface-cli download black-forest-labs/FLUX.1-dev \
-  --local-dir D:/AI/Models/HuggingFace/FLUX.1-dev
-
-# Place in ComfyUI/models/checkpoints/
-cp D:/AI/Models/HuggingFace/FLUX.1-dev/flux1-dev-fp8.safetensors \
-   ComfyUI/models/checkpoints/
-```
-
-## Performance Tips
-
-1. **Sequential execution**: Run one visual task at a time
-2. **Batch processing**: Use `kora visual batch` for multiple images
-3. **Cache results**: Reuse generated images when possible
-4. **Monitor VRAM**: Use `nvidia-smi` to check usage
-5. **RTX 5000 (16GB)**: Use `--force-fp16` for Turing compatibility
-6. **Wan 2.2**: Enable `low_vram_mode` for CPU offloading on 16GB GPUs
-
-## Support
-
-- ComfyUI Docs: https://docs.comfy.org/
-- Kora Studio Issues: https://github.com/kora-studio/kora-studio/issues
+- ComfyUI: https://github.com/comfyanonymous/ComfyUI
+- FLUX.1: https://huggingface.co/black-forest-labs/FLUX.1-dev
+- ADR-013: `docs/ADR-013-video-workflow-rtx5000.md`
+- Kora Visual Engine: `kora/engines/visual.py`
