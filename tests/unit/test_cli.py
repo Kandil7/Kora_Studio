@@ -19,7 +19,7 @@ class TestCLI:
         runner = CliRunner()
         result = runner.invoke(cli, ["--help"])
         assert result.exit_code == 0
-        assert "Kora Studio" in result.output
+        assert "عالم الكورة" in result.output
 
     def test_version(self) -> None:
         from kora import __version__

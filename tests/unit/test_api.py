@@ -36,7 +36,7 @@ class TestHealth:
         response = client.get("/")
         assert response.status_code == 200
         data = response.json()
-        assert data["name"] == "Kora Studio API"
+        assert data["name"] == "عالم الكورة API"
         assert "docs" in data
 
     def test_dashboard(self, client):

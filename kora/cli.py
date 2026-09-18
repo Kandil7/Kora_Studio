@@ -1290,10 +1290,13 @@ def video() -> None:
 @click.option("--output", "-o", default=None, help="Output video path")
 @click.option("--width", "-W", default=832, help="Video width")
 @click.option("--height", "-H", default=480, help="Video height")
-@click.option("--frames", "-f", default=81, help="Number of frames (~5s at 16fps)")
+@click.option("--frames", "-f", default=49, help="Number of frames (~2s at 24fps)")
 @click.option("--steps", "-s", default=20, help="Inference steps")
 @click.option("--seed", default=42, help="Random seed (-1 for random)")
-@click.option("--image", "-i", default=None, help="Input image for image-to-video mode")
+@click.option(
+    "--image", "-i", default=None, help="Input image for image-to-video mode (recommended)"
+)
+@click.option("--fps", default=24, help="Output FPS")
 def video_generate(
     prompt: str,
     output: str,
@@ -1303,17 +1306,31 @@ def video_generate(
     steps: int,
     seed: int,
     image: str | None,
+    fps: int,
 ) -> None:
-    """Generate a video clip from a text prompt (or image + prompt)."""
+    """Generate a video clip from a text prompt (or image + prompt for I2V).
+
+    I2V mode (recommended): provide an approved character keyframe with --image.
+    The motion prompt describes MOVEMENT only, not character identity.
+
+    Example (I2V):
+      kora video generate "subtle blink, slight head turn" -i hamza_keyframe.png
+
+    Example (T2V):
+      kora video generate "stadium exterior, rain, lights" --frames 49
+    """
     from kora.engines.wan_video import VideoGenConfig, VideoGenMode, VideoGenRequest, WanVideoEngine
 
-    console.print(f"[bold]Generating video with Wan 2.2...[/bold]\n")
-    console.print(f"  Prompt: {prompt[:60]}...")
+    mode_label = "Image-to-Video" if image else "Text-to-Video"
+    console.print(f"[bold]Generating video with Wan 2.2 ({mode_label})...[/bold]\n")
+    console.print(f"  Prompt: {prompt[:80]}...")
     console.print(f"  Size: {width}x{height}")
-    console.print(f"  Frames: {frames} (~{frames / 16:.1f}s at 16fps)")
+    console.print(f"  Frames: {frames} (~{frames / fps:.1f}s at {fps}fps)")
     console.print(f"  Steps: {steps}")
+    if image:
+        console.print(f"  Input image: {image}")
 
-    config = VideoGenConfig()
+    config = VideoGenConfig(default_fps=fps)
     engine = WanVideoEngine(config=config)
 
     if not engine.check_health():
@@ -1332,7 +1349,9 @@ def video_generate(
         height=height,
         num_frames=frames,
         num_inference_steps=steps,
+        cfg_scale=5.0,
         seed=seed if seed >= 0 else 42,
+        fps=fps,
         output_path=output,
     )
 
@@ -1417,7 +1436,9 @@ def video_batch(prompts_file, output_dir: str, width: int, height: int) -> None:
 
 @video.command("health")
 def video_health() -> None:
-    """Check Wan 2.2 video generation health."""
+    """Check Wan 2.2 video generation health with VRAM status."""
+    import subprocess
+
     from kora.engines.wan_video import VideoGenConfig, WanVideoEngine
 
     config = VideoGenConfig()
@@ -1443,6 +1464,44 @@ def video_health() -> None:
             "     D:\\AI\\ComfyUI\\models\\text_encoders\\umt5_xxl_fp8_e4m3fn_scaled.safetensors"
         )
         console.print("     D:\\AI\\ComfyUI\\models\\vae\\wan2.2_vae.safetensors")
+
+    # VRAM status
+    console.print("\n[bold]GPU / VRAM Status:[/bold]")
+    try:
+        result = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.used,memory.total,temperature.gpu,utilization.gpu",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+        )
+        if result.returncode == 0:
+            parts = result.stdout.strip().split(", ")
+            if len(parts) >= 5:
+                name = parts[0]
+                vram_used = float(parts[1])
+                vram_total = float(parts[2])
+                temp = parts[3]
+                util = parts[4]
+                pct = (vram_used / vram_total * 100) if vram_total > 0 else 0
+                color = "green" if pct < 80 else "yellow" if pct < 95 else "red"
+                console.print(f"  GPU: {name}")
+                console.print(
+                    f"  VRAM: [{color}]{vram_used:.0f} / {vram_total:.0f} MB ({pct:.0f}%)[/{color}]"
+                )
+                console.print(f"  Temperature: {temp}°C")
+                console.print(f"  Utilization: {util}%")
+            else:
+                console.print("  [yellow]Could not parse nvidia-smi output[/yellow]")
+        else:
+            console.print("  [yellow]nvidia-smi not available[/yellow]")
+    except FileNotFoundError:
+        console.print("  [yellow]nvidia-smi not found — install NVIDIA drivers[/yellow]")
+    except Exception as e:
+        console.print(f"  [yellow]Error running nvidia-smi: {e}[/yellow]")
 
 
 @cli.command()
@@ -1473,7 +1532,7 @@ def serve(host: str, port: int, reload: bool) -> None:
     """Start the عالم الكورة API server."""
     import uvicorn
 
-        console.print(f"[bold]Starting عالم الكورة API on {host}:{port}...[/bold]\n")
+    console.print(f"[bold]Starting عالم الكورة API on {host}:{port}...[/bold]\n")
     console.print(f"  Docs: http://{host}:{port}/docs")
     console.print(f"  Health: http://{host}:{port}/health\n")
 
@@ -1491,7 +1550,7 @@ def dashboard() -> None:
     from kora.core.hardware import detect_system_info
     from kora.core.providers import check_comfyui, check_ollama
 
-        console.print("[bold]عالم الكورة Dashboard[/bold]\n")
+    console.print("[bold]عالم الكورة Dashboard[/bold]\n")
 
     # System
     info = detect_system_info()
