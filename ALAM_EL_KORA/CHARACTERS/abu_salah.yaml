@@ -4,7 +4,7 @@ character:
   name_en: "Abu Salah"
   short_name: "أبو صلاح"
   type: original
-  role: media
+  role: commentator
   universe: [prime, trendverse, chaos]
   age: 40
   nationality: "مصري"
@@ -26,10 +26,14 @@ character:
   relationships:
     colleague: jalal
     rival: "المعلق المنافس"
+  want: "أن يكون أول من يفسر كل شيء"
+  flaw: "واثق أكثر من اللازم"
+  conflict: "الأحداث دائمًا تكشف أن تحليله خطأ"
+  comedy_mechanism: "يقول توقعات قطعية ثم يحدث العكس فورًا"
   arc:
     goal: "أن يكون أشهر معلق في العالم"
-    conflict: "صراع مع المعلقين المنافسين"
-    growth: "يتعلم أن الجدية أحياناً أفضل"
+    conflict: "تحليله دائمًا خطأ"
+    growth: "يتعلم أن الكرة لا تتوقع"
   quotes:
     - "أنا أبو صلاح، والنكتة جاهزة"
     - "النيل فاز! بس استنوا..."

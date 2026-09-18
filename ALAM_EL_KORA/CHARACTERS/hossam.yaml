@@ -5,7 +5,7 @@ character:
   short_name: "حسام"
   type: original
   role: coach
-  universe: [prime, chaos, trendverse]
+  universe: [prime, trendverse]
   age: 55
   nationality: "مصري"
   city: "القاهرة"
@@ -29,10 +29,14 @@ character:
     boss: ragheb_tayeb
     star_player: hamza
     rival_coach: "مدرب القلعة"
+  want: "صنع فريق بطل"
+  flaw: "عنيد ولا يغير خطته بسهولة"
+  conflict: "الإدارة والنتائج واللاعبون"
+  comedy_mechanism: "يشرح خططًا معقدة جدًا لموقف بسيط"
   arc:
     goal: "الفوز بدوري الأبطال"
     conflict: "صراع مع الإدارة واللاعبين"
-    growth: "يتعلم الثقة بالفريق"
+    growth: "يتعلم الثقة بالفريق والمرونة"
   quotes:
     - "أنا مش معلم، أنا فنان"
     - "الخطة B هي الخطة A بس أحسن"

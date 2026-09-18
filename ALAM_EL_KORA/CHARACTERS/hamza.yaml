@@ -5,7 +5,7 @@ character:
   short_name: "حمزة"
   type: original
   role: hero
-  universe: [prime, what_if, legends]
+  universe: [prime, trendverse]
   age: 22
   nationality: "مصري"
   city: "القاهرة"
@@ -44,6 +44,10 @@ character:
       - "مدرب القلعة"
     love_interest: "ليلى المصري"
     mentor: "حسام البدري"
+  want: "إثبات أنه يستحق أوروبا"
+  flaw: "متسرع ويربط قيمته بالشهرة"
+  conflict: "بين تطوير نفسه ووعود الوكيل والرئيس"
+  comedy_mechanism: "يأخذ كل كلمة حرفيًا ويحول الموقف لكارثة"
   arc:
     goal: "الانتقال لأوروبا"
     conflict: "صراع مع إدارة النيل"

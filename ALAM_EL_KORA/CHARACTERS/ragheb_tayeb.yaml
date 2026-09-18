@@ -5,7 +5,7 @@ character:
   short_name: "رجب"
   type: original
   role: president
-  universe: [prime, chaos, trendverse]
+  universe: [prime, trendverse]
   age: 60
   nationality: "مصري"
   city: "القاهرة"
@@ -28,6 +28,10 @@ character:
     coach: hossam
     star_player: hamza
     rival_president: "رئيس القلعة"
+  want: "أن يظهر كصاحب الفضل في كل نجاح"
+  flaw: "نرجسي ومتقلب"
+  conflict: "قراراته تهدد النادي"
+  comedy_mechanism: "يعلن قرارات ضخمة قبل أن يفهم التفاصيل"
   arc:
     goal: "جعل النيل أفضل نادي في العالم"
     conflict: "صراع مع المدربين واللاعبين"
