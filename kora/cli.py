@@ -1,4 +1,4 @@
-"""Kora Studio CLI — entry point for all kora commands.
+"""عالم الكورة (ALAM EL KORA) CLI — entry point for all commands.
 
 Reference: docs/05-system-definition.md
 """
@@ -33,7 +33,7 @@ console = Console()
 @click.group()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
-    """Kora Studio — local-first AI-assisted production OS for Kora Comedy."""
+    """عالم الكورة — AI-assisted motion-comic production."""
     # Force UTF-8 on Windows for Arabic text support
     if sys.platform == "win32":
         import io
@@ -51,7 +51,7 @@ def cli() -> None:
 def doctor(verbose: bool, as_json: bool, save: bool) -> None:
     """Check system health and component availability."""
     if not as_json:
-        console.print("[bold]Kora Studio Doctor[/bold]\n")
+        console.print("[bold]عالم الكورة — Doctor[/bold]\n")
 
     checks = _run_all_checks()
 
@@ -232,7 +232,7 @@ def _save_report(checks: list[dict[str, object]]) -> None:
 
 @cli.command()
 def version() -> None:
-    """Show Kora Studio version."""
+    """Show عالم الكورة version."""
     console.print(f"kora {__version__}")
 
 
@@ -1470,10 +1470,10 @@ def analytics() -> None:
 @click.option("--port", default=8000, help="Port to bind to")
 @click.option("--reload", is_flag=True, help="Enable auto-reload")
 def serve(host: str, port: int, reload: bool) -> None:
-    """Start the Kora Studio API server."""
+    """Start the عالم الكورة API server."""
     import uvicorn
 
-    console.print(f"[bold]Starting Kora Studio API on {host}:{port}...[/bold]\n")
+        console.print(f"[bold]Starting عالم الكورة API on {host}:{port}...[/bold]\n")
     console.print(f"  Docs: http://{host}:{port}/docs")
     console.print(f"  Health: http://{host}:{port}/health\n")
 
@@ -1491,7 +1491,7 @@ def dashboard() -> None:
     from kora.core.hardware import detect_system_info
     from kora.core.providers import check_comfyui, check_ollama
 
-    console.print("[bold]Kora Studio Dashboard[/bold]\n")
+        console.print("[bold]عالم الكورة Dashboard[/bold]\n")
 
     # System
     info = detect_system_info()
@@ -1583,7 +1583,7 @@ def validate(as_json: bool) -> None:
 @cli.command()
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON")
 def install(as_json: bool) -> None:
-    """Check system prerequisites for Kora Studio."""
+    """Check system prerequisites for عالم الكورة."""
     from kora.core.installer import check_prerequisites
 
     result = check_prerequisites()
@@ -1597,7 +1597,7 @@ def install(as_json: bool) -> None:
         console.print(json.dumps(data, indent=2))
         return
 
-    console.print("[bold]Kora Studio Installation Check[/bold]\n")
+        console.print("[bold]عالم الكورة Installation Check[/bold]\n")
 
     for check in result.checks:
         status = check["status"]
@@ -1622,7 +1622,7 @@ def install(as_json: bool) -> None:
 @click.option("--set", "set_key", help="Set a config value (key=value)")
 @click.option("--get", "get_key", help="Get a config value")
 def config(set_key: str | None, get_key: str | None) -> None:
-    """View or modify Kora Studio configuration."""
+    """View or modify عالم الكورة configuration."""
     from kora.core.installer import KoraConfig
 
     cfg = KoraConfig.load()
@@ -1647,7 +1647,7 @@ def config(set_key: str | None, get_key: str | None) -> None:
             console.print(f"[red]Unknown config key: {get_key}[/red]")
             sys.exit(1)
     else:
-        console.print("[bold]Kora Studio Configuration[/bold]\n")
+        console.print("[bold]عالم الكورة Configuration[/bold]\n")
         for key, value in cfg.model_dump().items():
             console.print(f"  {key}: {value}")
 
