@@ -1,0 +1,86 @@
+{
+  "description": "Scene still image with character + background. Primary production image workflow.",
+  "purpose": "Generate keyframe for each shot. 80% of episode shots use this workflow.",
+  "settings": {
+    "resolution": "1920x1080",
+    "steps": 28,
+    "cfg": 5.5,
+    "batch_size": 1,
+    "output_format": "png"
+  },
+  "notes": "This is the workhorse workflow. Generate approved stills, then apply camera motion in FFmpeg/DaVinci montage.",
+  "nodes": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "wan",
+        "device": "default"
+      }
+    },
+    "3": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "wan2.2_vae.safetensors"
+      }
+    },
+    "4": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "{{scene_prompt}}, {{character_prompt}}, {{location_prompt}}, leave empty space at the bottom for Arabic subtitles, 16:9 composition",
+        "clip": ["2", 0]
+      }
+    },
+    "5": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "real person, celebrity, real football logo, watermark, distorted face, extra fingers, blurry, photorealistic",
+        "clip": ["2", 0]
+      }
+    },
+    "6": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 1920,
+        "height": 1080,
+        "batch_size": 1
+      }
+    },
+    "7": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": ["1", 0],
+        "positive": ["4", 0],
+        "negative": ["5", 0],
+        "latent_image": ["6", 0],
+        "seed": "{{seed}}",
+        "steps": 28,
+        "cfg": 5.5,
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "denoise": 1.0
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["7", 0],
+        "vae": ["3", 0]
+      }
+    },
+    "9": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": ["8", 0],
+        "filename_prefix": "{{shot_id}}_still"
+      }
+    }
+  }
+}
