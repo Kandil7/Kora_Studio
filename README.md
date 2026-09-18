@@ -1,68 +1,153 @@
 <div align="center">
 
-# عالم الكورة (ALAM EL KORA)
+<!-- BRAND HEADER -->
 
-**كل كورة ليها حكاية — AI-assisted motion-comic production for Arabic football storyworld**
+# 🏟️ عالم الكورة (ALAM EL KORA)
+
+### **كل كورة ليها حكاية**
+
+**AI-Assisted Motion-Comic Production for Arabic Football Storyworld**
+
+<br/>
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.0.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-1016%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
-[![Coverage](https://img.shields.io/badge/Coverage-90%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
-[![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
+[![License](https://img.shields.io/badge/License-Proprietary-0B1F3A?style=for-the-badge)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-2.0.0-C99A2E?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-1016%20Passed-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Coverage](https://img.shields.io/badge/Coverage-90%25-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-0B1F3A?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
----
+<br/>
 
-**عالم الكورة** is an Arabic football storyworld IP — a complete AI-powered motion-comic production system for creating content with original characters, clubs, and tournaments. From script generation to final video rendering, everything runs locally on your machine.
+**عالم الكورة** is an Arabic football **storyworld IP** — not a comedy channel, not a news source.
+It's a **fictional universe** with original characters, clubs, and tournaments that produces
+content from real football trends while building long-term audience loyalty.
 
-[Quick Start](#quick-start) · [Features](#features) · [CLI Reference](#cli-reference) · [Architecture](#architecture) · [Development](#development)
+[Quick Start](#-quick-start) · [Features](#-features) · [CLI Reference](#-cli-reference) · [World Bible](#-world-bible) · [Architecture](#-architecture) · [Development](#-development)
 
 ---
 
 </div>
 
-## Features
+## 📖 Table of Contents
+
+- [What Is This?](#-what-is-this)
+- [Features](#-features)
+- [Quick Start](#-quick-start)
+- [System Requirements](#-system-requirements)
+- [CLI Reference](#-cli-reference)
+- [World Bible](#-world-bible)
+- [Characters](#-characters)
+- [Clubs](#-clubs)
+- [Season 1: وعد أوروبا](#-season-1-وعد-أوروبا)
+- [Architecture](#-architecture)
+- [Pipeline](#-pipeline)
+- [Configuration](#-configuration)
+- [Providers](#-providers)
+- [Development](#-development)
+- [Roadmap](#-roadmap)
+- [License](#-license)
+
+---
+
+## 🎯 What Is This?
 
 <table>
 <tr>
-<td width="50%">
+<td width="60%">
 
-### Script Generation
-AI-powered Arabic comedy scripts using Ollama LLMs. Generate hook, punchline, and scenes with cultural relevance.
+### عالم الكورة is NOT:
+- ❌ A football news channel
+- ❌ A meme page
+- ❌ A real-player biography channel
+- ❌ A single YouTube show
 
-### Text-to-Speech (Dual Engine)
-- **edge-tts** — Free Arabic neural voices (ShakirNeural, SalmaNeural). SHA256 caching for fast re-runs.
-- **NAMAA** — Voice cloning via Chatterbox Multilingual TTS (MIT). Character-specific voices from reference WAVs. Per-scene routing.
-
-### Voice Bible
-Map character IDs to voice reference audio files. Assembler auto-routes NAMAA for characters with references, edge-tts for others.
-
-### Timeline Engine
-JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurate editing. `timeline.json` is the source of truth for rendering.
+### عالم الكورة IS:
+- ✅ A **storyworld IP** with original characters
+- ✅ A **fictional universe** with 4 launch clubs
+- ✅ An **AI-powered production system** for motion comics
+- ✅ A **content engine** that converts trends into story
+- ✅ A **scalable brand** for products, licensing, and community
 
 </td>
-<td width="50%">
+<td width="40%">
 
-### Quality Control
-16 automated QC rules checking file integrity, video/audio specs, subtitles, and brand guidelines.
+### Brand Identity
 
-### Video Assembly
-Audio to MP4 via FFmpeg. NVENC GPU encoding support. Timeline compiler builds proper filter graphs (overlay, amix, transitions).
-
-### World Bible
-Full fictional universe for "Alam El Kora" — 6 universes, 20 clubs, 10 tournaments, 23 characters, coaches, media, stadiums.
-
-### Trend Research
-Automated trend discovery across 15+ platforms (YouTube, TikTok, Pinterest, Quora, Twitter, Reddit, GitHub, RSS). Generate episode briefs from trending topics. Zero API fees.
-
-### Subtitles & Publishing
-ASS/SRT subtitles with Arabic RTL support. Export for YouTube, TikTok, Instagram, Twitter, Facebook.
+| Field | Value |
+|---|---|
+| **Name (AR)** | عالم الكورة |
+| **Name (EN)** | ALAM EL KORA |
+| **Tagline** | كل كورة ليها حكاية |
+| **Type** | Storyworld IP |
+| **Production** | Motion Comics |
+| **Launch Characters** | 4 |
+| **Launch Clubs** | 4 |
+| **Launch Universes** | 2 |
 
 </td>
 </tr>
 </table>
 
-## Quick Start
+---
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%">
+
+### 🎬 Script Generation
+AI-powered Arabic scripts using Ollama LLMs.
+Generate hook, punchline, and scenes with
+cultural relevance and comedy timing.
+
+### 🎙️ Text-to-Speech (Dual Engine)
+- **edge-tts** — Free Arabic neural voices
+- **NAMAA** — Voice cloning via Chatterbox TTS
+- Per-scene routing based on character voice references
+- SHA256 caching for fast re-runs
+
+### 🎭 Voice Bible
+Map character IDs to voice reference WAVs.
+Assembler auto-routes NAMAA for characters
+with references, edge-tts for others.
+
+### 📊 Timeline Engine
+JSON-based render timeline with video, audio,
+and subtitle tracks. Frame-accurate editing.
+
+</td>
+<td width="50%">
+
+### ✅ Quality Control
+16 automated QC rules checking file integrity,
+video/audio specs, subtitles, and brand guidelines.
+
+### 🎥 Video Generation (Wan 2.2)
+Generate videos via ComfyUI + Wan 2.2 Ti2V model.
+Text-to-video and image-to-video on RTX 5000 16GB.
+
+### 🖼️ Visual Generation (ComfyUI)
+Generate character images, thumbnails, and
+visual assets via ComfyUI + FLUX.1 FP8.
+
+### 📈 Trend Research
+Automated trend discovery across 15+ platforms.
+Generate episode briefs from trending topics.
+Zero API fees.
+
+### 🌍 World Bible
+Full fictional universe — 4 launch clubs,
+4 launch characters, 2 universes, canon tracker.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🚀 Quick Start
 
 ### 1. Install
 
@@ -95,70 +180,289 @@ kora config --set default_tts_speaker=ar-EG-ShakirNeural
 kora doctor
 ```
 
-### 5. Generate Episode
+### 5. Generate Content
 
 ```bash
-# Create a brief
-cat > brief.md << 'EOF'
-## Hook
-هل تعلم أن الذكاء الاصطناعي يستطيع أن يطبخ لك؟
+# Generate a video clip
+kora video generate "Egyptian man cooking in kitchen" -o scene1.mp4
 
-## Punchline
-الذكاء الاصطناعي يمكنه أن يكون شيفك الشخصي!
+# Generate an image
+kora visual generate --character hamza --output hamza.png
 
-## Characters
-- كريم: شاب مصري مهتم بالتكنولوجيا
-- سارة: عالمة ذكاء اصطناعي
-EOF
+# Search trends
+kora trends search "Egyptian football" --platforms youtube,tiktok
 
-# Assemble episode (script + TTS + timeline + QC)
+# Assemble a full episode
 kora episode assemble brief.md --episode-id ep001
-
-# Render video (auto-detects timeline.json for filter graphs)
-kora episode render ep001
 ```
 
-### Dry Run
-
-Preview the pipeline without executing anything:
+### 6. Explore the World
 
 ```bash
-kora episode assemble brief.md --episode-id ep001 --dry-run
-kora episode render ep001 --dry-run
+# See the world overview
+kora world summary
+
+# List all characters
+kora world characters
+
+# List all clubs
+kora world clubs
+
+# Show a specific character
+kora world character hamza
+
+# Show a specific club
+kora world club nile_fc
 ```
 
-### GPU Rendering
+---
 
-```bash
-kora episode render ep001 --gpu
-```
+## 💻 System Requirements
 
-## System Requirements
+<table>
+<tr>
+<td width="50%">
 
-| Component | Minimum | Recommended |
-|-----------|---------|-------------|
-| **Python** | 3.12+ | 3.12 |
-| **RAM** | 8 GB | 16 GB+ |
-| **GPU** | None (CPU mode) | RTX 5000 16GB |
-| **Disk** | 10 GB | 50 GB+ |
-| **OS** | Windows/Linux/macOS | Windows 11 + WSL2 |
+### Minimum
+
+| Component | Spec |
+|---|---|
+| **Python** | 3.12+ |
+| **RAM** | 8 GB |
+| **GPU** | None (CPU mode) |
+| **Disk** | 10 GB |
+| **OS** | Windows/Linux/macOS |
+
+</td>
+<td width="50%">
+
+### Recommended
+
+| Component | Spec |
+|---|---|
+| **Python** | 3.12 |
+| **RAM** | 16 GB+ |
+| **GPU** | RTX 5000 16GB |
+| **Disk** | 50 GB+ |
+| **OS** | Windows 11 + WSL2 |
+
+</td>
+</tr>
+</table>
 
 ### Optional Components
 
 | Component | Purpose | Required |
-|-----------|---------|----------|
+|---|---|---|
 | **Ollama** | Script generation | Yes (for AI scripts) |
 | **FFmpeg** | Video rendering | Yes (for video output) |
 | **edge-tts** | Text-to-speech | Yes (for audio) |
 | **chatterbox-tts** | NAMAA voice cloning | No (for character voices) |
-| **ComfyUI** | Visual generation | No (for images/video) |
+| **ComfyUI** | Visual/video generation | No (for images/video) |
+| **Wan 2.2** | Video generation | No (for AI video) |
 
-## Architecture
+---
+
+## 🖥️ CLI Reference
+
+### System Commands
+
+| Command | Description |
+|---|---|
+| `kora install` | Check system prerequisites |
+| `kora config` | View/modify configuration |
+| `kora doctor` | System diagnostics |
+| `kora dashboard` | Overview of all components |
+| `kora validate` | Provider health checks |
+| `kora version` | Show version |
+| `kora serve` | Start the API server |
+
+### Episode Commands
+
+| Command | Description |
+|---|---|
+| `kora episode assemble` | Script → TTS → Timeline → QC |
+| `kora episode render` | Audio → MP4 (auto-detects timeline.json) |
+| `kora episode status` | Check episode status |
+| `kora episode subtitle` | Generate subtitles |
+| `kora episode publish` | Export for publishing platforms |
+
+### Video Commands
+
+| Command | Description |
+|---|---|
+| `kora video generate` | Generate video from text prompt (Wan 2.2) |
+| `kora video batch` | Batch generate videos from file |
+| `kora video health` | Check video generation health |
+
+### Visual Commands
+
+| Command | Description |
+|---|---|
+| `kora visual generate` | Generate image with ComfyUI |
+| `kora visual workflow` | Run ComfyUI workflow |
+
+### Script Commands
+
+| Command | Description |
+|---|---|
+| `kora script generate` | Generate script from brief |
+| `kora script review` | Review script comedy score |
+
+### World Bible Commands
+
+| Command | Description |
+|---|---|
+| `kora world summary` | World overview |
+| `kora world clubs` | List all clubs |
+| `kora world club CLUB_ID` | Show club details |
+| `kora world characters` | List all characters |
+| `kora world character CHAR_ID` | Show character details |
+| `kora world tournaments` | List tournaments |
+| `kora world coaches` | List coaches |
+| `kora world media` | List media entities |
+| `kora world stadiums` | List stadiums |
+| `kora world map` | Universe tree |
+| `kora world pipeline` | Content engine flow |
+
+### Trend Research Commands
+
+| Command | Description |
+|---|---|
+| `kora trends search QUERY` | Search trends across platforms |
+| `kora trends analyze QUERY` | Search and analyze trends |
+| `kora trends brief TOPIC` | Generate episode brief from topic |
+| `kora trends doctor` | Check trend research status |
+
+### Registry Commands
+
+| Command | Description |
+|---|---|
+| `kora model list` | List registered models |
+| `kora model status MODEL_ID` | Show model status |
+| `kora workflow list` | List registered workflows |
+| `kora workflow status WORKFLOW_ID` | Show workflow status |
+| `kora character list` | List registered characters |
+| `kora asset list` | List assets |
+
+### QC & Analytics Commands
+
+| Command | Description |
+|---|---|
+| `kora qc check` | Run QC checks on output |
+| `kora qc rules` | List all QC rules |
+| `kora timeline show` | Show timeline structure |
+| `kora timeline validate` | Validate timeline |
+| `kora analytics` | Episode metrics & analytics |
+
+---
+
+## 🌍 World Bible
+
+### Universe Tree
+
+```
+عالم الكورة
+│
+├── PRIME — الكون الأساسي (Launch)
+│   └── Episodes 3–6 min, character arcs, season narratives
+│
+├── TRENDVERSE — كون التريندات (Launch)
+│   └── Shorts 20–45s, trend reactions, quick comedy
+│
+├── WHAT IF — كون ماذا لو؟ (Post-launch: 3–6 months)
+├── CHAOS — كون الفوضى (Post-launch: after tone is set)
+├── MOCKUMENTARY — وثائقيات خيالية (Post-launch)
+└── LEGENDS — كون الأساطير (Post-launch: Season 2+)
+```
+
+### Content Engine
+
+```
+حدث/خبر/فكرة
+    ↓
+اختيار زاوية المحتوى
+    ↓
+تحديد: PRIME أم TRENDVERSE؟
+    ↓
+اختيار الشخصيات والنادي
+    ↓
+تحديد الصراع والنكتة
+    ↓
+كتابة Script + Shot List
+    ↓
+مراجعة Canon + Brand + Legal
+    ↓
+توليد الأصول البصرية
+    ↓
+تسجيل الأصوات
+    ↓
+Motion + Edit + Subtitles + SFX
+    ↓
+QC يدوي وتقني
+    ↓
+نشر + عنوان + Thumbnail + سؤال تفاعلي
+```
+
+---
+
+## 🎭 Characters
+
+### Launch Characters (4)
+
+| Character | Role | Want | Flaw | Comedy Mechanism |
+|---|---|---|---|---|
+| **حمزة عبد الكريم** | البطل | إثبات أنه يستحق أوروبا | متسرع | يأخذ كل كلمة حرفيًا |
+| **رجب طيب** | الرئيس | أن يظهر كصاحب الفضل | نرجسي | يعلن قرارات قبل أن يفهم |
+| **حسام البدري** | المدرب | صنع فريق بطل | عنيد | يشرح خططًا معقدة لموقف بسيط |
+| **أبو صلاح** | المعلق | أن يكون أول من يفسر | واثق زيادة | يقول توقعات ثم يحدث العكس |
+
+---
+
+## 🏟️ Clubs
+
+### Launch Clubs (4)
+
+| Club | Region | Identity | Style | Rival | Dramatic Flaw |
+|---|---|---|---|---|---|
+| **نادي النيل** | مصر | كبير تاريخي | هجومي | نادي القلعة | الإدارة تريد البطولات الآن |
+| **نادي القلعة** | مصر | منظم، أنيق | دفاعي | نادي النيل | لا يثق في المواهب الجديدة |
+| **الهلال السماوي** | الخليج | مشروع حديث | منظم | النيل | ضغط الفوز المستمر |
+| **مدريد** | أوروبا | مؤسسة عابرة | مرن | — | يبتلع المواهب قبل أن تنضج |
+
+---
+
+## 📺 Season 1: وعد أوروبا
+
+### Logline
+
+> حمزة عبد الكريم، موهبة صاعدة في نادي النيل، يحصل على وعد غامض بانتقاله إلى أوروبا.
+> بينما يحاول المدرب حسام بناء فريق ينافس على الدوري، يستغل الرئيس رجب طيب الحلم
+> لصناعة ضجة إعلامية، ويتحول كل وعد إلى أزمة جديدة.
+
+### Episodes
+
+| # | Title | Event | Function |
+|---|---|---|---|
+| 1 | الفرصة | حمزة يدخل الفريق الأول | تعريف البطل |
+| 2 | الوعد | رجب يعلن عرضًا أوروبيًا | تعريف الرئيس |
+| 3 | الخطة | حسام يضع خطة مستحيلة | تعريف المدرب |
+| 4 | المنافس | القلعة يقترب من كريم | بناء المنافسة |
+| 5 | الإخفاق | حمزة يضيع فرصة | إظهار الـFlaw |
+| 6 | التحليل | أبو صلاح يخطئ التحليل | توسيع عالم الإعلام |
+| 7 | العرض | عرض حقيقي من مدريد | رفع الرهان |
+| 8 | العقبات | الإدارة تعقّد الصفقة | ذروة داخلية |
+| 9 | الاختيار | حمزة يختار بين نفسه والفريق | القرار الأخلاقي |
+| 10 | النهاية المفتوحة | الدوري مستمر | دعوة لموسم ثانٍ |
+
+---
+
+## 🏗️ Architecture
 
 ```
 kora-studio/
 ├── kora/
-│   ├── core/                    # Core modules (21 files)
+│   ├── core/                    # Core modules (22 files)
 │   │   ├── analytics.py         # Episode metrics
 │   │   ├── assets.py            # Asset registry
 │   │   ├── backup.py            # Backup/DR
@@ -168,14 +472,14 @@ kora-studio/
 │   │   ├── episode.py           # Episode aggregate
 │   │   ├── errors.py            # ErrorCode + classify_exception
 │   │   ├── hardware.py          # GPU/RAM detection
-│   │   ├── installer.py         # KoraConfig (JSON-file, single source of truth)
+│   │   ├── installer.py         # KoraConfig (JSON-file)
 │   │   ├── model_registry.py    # Model tracking
 │   │   ├── retry.py             # Error recovery
 │   │   ├── state_machine.py     # Episode states
 │   │   ├── validator.py         # Provider health
-│   │   ├── world_bible.py       # Alam El Kora world engine + Voice Bible
+│   │   ├── world_bible.py       # World engine + Voice Bible
 │   │   └── workflow_registry.py # Workflow tracking
-│   ├── engines/                 # Processing engines (13 files)
+│   ├── engines/                 # Processing engines (15 files)
 │   │   ├── analytics.py         # Performance feedback loop
 │   │   ├── batch.py             # Multi-episode queue
 │   │   ├── character.py         # Character consistency
@@ -185,28 +489,34 @@ kora-studio/
 │   │   ├── script.py            # Script generation
 │   │   ├── subtitle.py          # ASS/SRT subtitles
 │   │   ├── timeline.py          # Timeline engine
-│   │   ├── tts.py               # TTS (edge-tts + NAMAA) + STT (QwenCleo)
-│   │   ├── video.py             # Video assembly (NVENC support)
-│   │   └── visual.py            # Image generation (ComfyUI)
+│   │   ├── tts.py               # TTS (edge-tts + NAMAA)
+│   │   ├── video.py             # Video assembly (NVENC)
+│   │   ├── visual.py            # Image generation (ComfyUI)
+│   │   └── wan_video.py         # Video generation (Wan 2.2)
 │   ├── pipeline/                # Assembly pipeline
-│   │   └── assembler.py         # Episode assembler (with voice routing)
+│   │   └── assembler.py         # Episode assembler
 │   ├── apps/api/                # FastAPI + WebSocket + dashboard
 │   └── providers/               # Backend providers
 │       ├── base.py              # Provider ABC
 │       ├── comfyui.py           # ComfyUI provider
-│       ├── namaa.py             # NAMAA-Egyptian-TTS provider (Chatterbox)
+│       ├── namaa.py             # NAMAA voice cloning
 │       └── ollama.py            # Ollama provider
-├── ALAM_EL_KORA/                # World Bible (24 dirs, 96 files)
-├── brand/                       # Brand tokens, guidelines, governance
-├── characters/                  # Character bibles (23 characters)
-├── examples/                    # Example files
-├── tests/                       # Test suite (910 tests, 53 files)
-├── docs/                        # Documentation + tutorials
-├── pyproject.toml               # Project configuration
-└── README.md                    # This file
+├── ALAM_EL_KORA/                # World Bible data
+│   ├── WORLD_BIBLE.md           # Constitution
+│   ├── BRAND_KIT.md             # Visual identity guide
+│   ├── CHARACTERS/              # Character YAMLs
+│   ├── CLUBS/                   # Club YAMLs
+│   ├── CONTENT/                 # Policy docs
+│   ├── STORIES/                 # Season bibles
+│   └── UNIVERSES/               # Universe definitions
+├── docs/                        # 55+ documentation files
+├── tests/                       # Test suite (1016 tests)
+└── pyproject.toml               # Project configuration
 ```
 
-## Pipeline
+---
+
+## 🔄 Pipeline
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
@@ -239,93 +549,11 @@ kora-studio/
 - `timeline.json` exists → `TimelineCompiler` (proper filter graphs, overlay, amix)
 - No timeline → `VideoAssembler` (simple audio concat fallback)
 
-**Progress callbacks:** Both TTS and FFmpeg rendering emit real-time progress via callback hooks. CLI shows live progress bars.
+---
 
-## CLI Reference
+## ⚙️ Configuration
 
-### System Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora install` | Check system prerequisites |
-| `kora config` | View/modify configuration |
-| `kora doctor` | System diagnostics |
-| `kora dashboard` | Overview of all components |
-| `kora validate` | Provider health checks |
-| `kora version` | Show version |
-
-### Episode Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora episode assemble` | Script → TTS → Timeline → QC (with `--dry-run`) |
-| `kora episode render` | Audio → MP4 (auto-detects timeline.json; `--gpu` for NVENC) |
-| `kora episode status` | Check episode status |
-| `kora episode subtitle` | Generate subtitles |
-
-### Script Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora script generate` | Generate script from brief |
-| `kora script review` | Review script comedy score |
-
-### Visual Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora visual generate` | Generate image with ComfyUI |
-| `kora visual workflow` | Run ComfyUI workflow |
-
-### World Bible Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora world summary` | World overview |
-| `kora world clubs` | List all clubs |
-| `kora world characters` | List all characters |
-| `kora world tournaments` | List tournaments |
-| `kora world coaches` | List coaches |
-| `kora world media` | List media entities |
-| `kora world stadiums` | List stadiums |
-| `kora world map` | Universe tree |
-| `kora world pipeline` | Content engine flow |
-
-### Registry Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora model list` | List registered models |
-| `kora model add` | Add model to registry |
-| `kora workflow list` | List registered workflows |
-| `kora workflow add` | Add workflow to registry |
-| `kora kory show` | Show character bible |
-| `kora kory validate` | Validate character bible |
-| `kora asset list` | List assets |
-
-### QC Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora qc check` | Run QC checks on output |
-| `kora qc rules` | List all QC rules |
-
-### Timeline Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora timeline show` | Show timeline structure |
-| `kora timeline validate` | Validate timeline |
-
-### Analytics Commands
-
-| Command | Description |
-|---------|-------------|
-| `kora analytics` | Episode metrics & production analytics |
-
-## Configuration
-
-Kora Studio stores configuration in `kora.json` (single source of truth):
+عالم الكورة stores configuration in `kora.json`:
 
 ```json
 {
@@ -344,7 +572,7 @@ Kora Studio stores configuration in `kora.json` (single source of truth):
 ### Configuration Options
 
 | Key | Default | Description |
-|-----|---------|-------------|
+|---|---|---|
 | `ollama_url` | `http://localhost:11434` | Ollama API endpoint |
 | `comfyui_url` | `http://localhost:8188` | ComfyUI API endpoint |
 | `default_model` | `qwen3.5:9b` | Default LLM model |
@@ -355,9 +583,9 @@ Kora Studio stores configuration in `kora.json` (single source of truth):
 | `backup_dir` | `projects/.kora/backups` | Backup directory |
 | `database_path` | `projects/.kora/kora.db` | SQLite database path |
 
-Engines (`OllamaScriptEngine`, `ComfyUIVisualEngine`) read defaults from `KoraConfig` when no explicit parameters are provided.
+---
 
-## Providers
+## 🔌 Providers
 
 ### Ollama (Required)
 
@@ -404,26 +632,24 @@ cp my-recordings/kory.wav projects/.kora/voices/kory.wav
 
 **VRAM:** ~3 GB on GPU. Fits RTX 5000 16GB with Ollama sequentially (~8.5 GB total).
 
-**Documentation:** [NAMAA Integration Guide](docs/NAMAA-INTEGRATION.md) · [Voice Bible Guide](docs/VOICE-BIBLE.md)
-
 ### ComfyUI (Optional)
 
-Visual generation with FLUX.1 FP8.
+Visual and video generation with Wan 2.2 and FLUX.1.
 
 ```bash
-# Install ComfyUI
-git clone https://github.com/comfyanonymous/ComfyUI.git
-cd ComfyUI
-pip install -r requirements.txt
-
-# Download FLUX.1 dev FP8 (~13GB)
-# Place in ComfyUI/models/checkpoints/
+# ComfyUI is already installed at D:\AI\ComfyUI
+# Models downloaded:
+# - wan2.2_ti2v_5B_fp16.safetensors (9.31 GB)
+# - umt5_xxl_fp8_e4m3fn_scaled.safetensors (6.27 GB)
+# - wan2.2_vae.safetensors
 
 # Start ComfyUI
 python main.py --listen 0.0.0.0 --port 8188
 ```
 
-## Development
+---
+
+## 🛠️ Development
 
 ### Setup
 
@@ -440,9 +666,6 @@ pytest
 
 # Run linter
 ruff check kora/ tests/
-
-# Fix lint issues
-ruff check kora/ tests/ --fix
 ```
 
 ### Testing
@@ -461,11 +684,11 @@ pytest --cov=kora
 pytest -v
 ```
 
-**Test speed:** All 910 tests complete in ~3 minutes. Assembler tests run in 0.3s (mocked Ollama).
+**Test speed:** All 1016 tests complete in ~3 minutes.
 
 ### Code Style
 
-Kora Studio uses Ruff for linting and formatting:
+عالم الكورة uses Ruff for linting and formatting:
 
 ```bash
 # Check for issues
@@ -478,7 +701,7 @@ ruff check kora/ tests/ --fix
 ruff format kora/ tests/
 ```
 
-## Git Workflow
+### Git Workflow
 
 ```
 main (release-only)
@@ -487,14 +710,6 @@ main (release-only)
       ├── fix/* (bug fixes)
       └── release/* (release prep)
 ```
-
-### Branch Naming
-
-- `feature/v1.0-feature-name` — New features
-- `fix/issue-description` — Bug fixes
-- `release/v1.0.0` — Release preparation
-
-### Commits
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
@@ -508,44 +723,66 @@ test: add tests
 chore: maintenance tasks
 ```
 
-## Statistics
+---
+
+## 📊 Statistics
 
 | Metric | Value |
-|--------|-------|
-| **Version** | 1.1.0 |
-| **CLI Commands** | 31+ |
-| **Core Modules** | 21 |
-| **Engine Modules** | 13 |
-| **Test Files** | 53 |
-| **Total Tests** | 910 |
-| **Coverage** | 90.21% |
+|---|---|
+| **Version** | 2.0.0 |
+| **Brand** | عالم الكورة (ALAM EL KORA) |
+| **Tagline** | كل كورة ليها حكاية |
+| **CLI Commands** | 42 |
+| **Core Modules** | 22 |
+| **Engine Modules** | 15 |
+| **Test Files** | 57 |
+| **Total Tests** | 1016 |
+| **Coverage** | 90%+ |
 | **Test Runtime** | ~3 min |
-| **Documentation** | 47 files |
+| **Documentation** | 55+ files |
+| **World Bible Characters** | 23 (4 launch) |
+| **World Bible Clubs** | 20+ (4 launch) |
+| **Universes** | 6 (2 launch) |
 
-## Roadmap
+---
 
-### v1.1 (Current)
-- [x] TTS caching (SHA256 hash)
-- [x] NVENC GPU encoding
-- [x] Progress callbacks (TTS + FFmpeg)
-- [x] Timeline compiler integration
-- [x] Dry-run mode
-- [x] World Bible (Alam El Kora)
-- [x] Brand system (tokens, guidelines, governance)
-- [x] NAMAA voice cloning (Chatterbox Multilingual)
-- [x] Voice Bible (character → voice reference mapping)
-- [x] Per-scene TTS routing (NAMAA / edge-tts)
-- [x] QwenCleo ASR (Egyptian Arabic speech-to-text)
-- [x] 910 tests, 90%+ coverage
-- [x] Golden Episode acceptance test (3/3 consecutive runs)
+## 🗺️ Roadmap
 
-### v2.0 (Next)
+### v2.0 (Current) ✅
+
+- [x] Full rebrand to عالم الكورة (ALAM EL KORA)
+- [x] Storyworld IP with original characters, clubs, tournaments
+- [x] 4 launch characters with Want/Flaw/Conflict/Comedy/Arc
+- [x] 4 launch clubs with identity/style/rival/dramatic_flaw
+- [x] 2 launch universes (PRIME + TRENDVERSE)
+- [x] Season 1 story bible: وعد أوروبا (10 episodes)
+- [x] Brand Kit with 5-color palette, typography, logo concept
+- [x] Comedy/Naming/Dialect policies
+- [x] Canon tracker system
+- [x] Wan 2.2 video generation via ComfyUI
+- [x] Trend research across 15+ platforms
+- [x] NAMAA voice cloning with Voice Bible
+- [x] 1016 tests, 90%+ coverage
+
+### v2.1 (Next)
+
 - [ ] YouTube/TikTok OAuth upload
 - [ ] Interactive episode wizard
+- [ ] What If universe launch
+- [ ] Chaos universe launch
 - [ ] Notion/Perplexity integrations
+
+### v3.0 (Future)
+
+- [ ] Mockumentary universe
+- [ ] Legends universe
+- [ ] Merch licensing system
+- [ ] Community platform
 - [ ] Cloud deployment (Vast.ai)
 
-## Contributing
+---
+
+## 🤝 Contributing
 
 Contributions are welcome! Please follow these steps:
 
@@ -555,13 +792,19 @@ Contributions are welcome! Please follow these steps:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## Support
+---
+
+## 📚 Support
 
 - **Documentation:** [docs/](docs/)
+- **World Bible:** [ALAM_EL_KORA/](ALAM_EL_KORA/)
+- **Brand Kit:** [ALAM_EL_KORA/BRAND_KIT.md](ALAM_EL_KORA/BRAND_KIT.md)
 - **Issues:** [GitHub Issues](https://github.com/kora-studio/kora-studio/issues)
 - **Discussions:** [GitHub Discussions](https://github.com/kora-studio/kora-studio/discussions)
 
-## License
+---
+
+## 📄 License
 
 This project is proprietary software. See [LICENSE](LICENSE) for details.
 
@@ -569,8 +812,16 @@ This project is proprietary software. See [LICENSE](LICENSE) for details.
 
 <div align="center">
 
-**Built with for Kora Comedy**
+### **كل كورة ليها حكاية**
+
+**عالم الكورة (ALAM EL KORA)**
+
+<br/>
 
 [![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/kora-studio/kora-studio)
+
+<br/>
+
+*Built with ❤️ for Arabic football storytelling*
 
 </div>
