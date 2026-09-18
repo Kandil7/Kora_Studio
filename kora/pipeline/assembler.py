@@ -1,4 +1,4 @@
-"""Episode assembly pipeline — wires script → TTS → timeline.
+"""Episode assembly pipeline — wires script → TTS → video → timeline.
 
 Reference: docs/09-runtime-flows.md, docs/11-episode-state-machine.md
 """
@@ -29,6 +29,14 @@ from kora.engines.tts import (
     TTSResult,
     TTSSegment,
 )
+from kora.engines.wan_video import (
+    VideoGenConfig,
+    VideoGenMode,
+    VideoGenProvider,
+    VideoGenRequest,
+    VideoGenResult,
+    WanVideoEngine,
+)
 
 logger = get_logger("assembler")
 
@@ -51,6 +59,17 @@ class AssemblyConfig(BaseModel):
     voice_dir: str = "projects/.kora/voices"
     use_namaa_when_available: bool = True
     tts_model_cache_dir: str = "models/namaa"
+    # Video generation: when enabled, generates animated video clips per scene
+    # instead of static images. Requires Wan 2.2 model and GPU with 11+ GB VRAM.
+    enable_video_generation: bool = False
+    video_gen_provider: VideoGenProvider = VideoGenProvider.COMFYUI
+    video_gen_model: str = "wan2.2-ti2v-5b-q8"
+    video_gen_width: int = 832
+    video_gen_height: int = 480
+    video_gen_frames: int = 81  # ~5s at 16fps
+    video_gen_fps: int = 16
+    video_gen_steps: int = 20
+    video_gen_cfg_scale: float = 7.0
 
 
 class AssemblyResult(BaseModel):
@@ -59,6 +78,7 @@ class AssemblyResult(BaseModel):
     episode_id: str
     script: EpisodeScript | None = None
     tts_result: TTSResult | None = None
+    video_results: list[VideoGenResult] = Field(default_factory=list)
     timeline: Timeline | None = None
     review: ScriptReview | None = None
     qc_report: QCReport | None = None
@@ -71,7 +91,7 @@ class AssemblyResult(BaseModel):
 class EpisodeAssembler:
     """Orchestrates the episode assembly pipeline.
 
-    Pipeline: brief → script → comedy review → TTS → timeline
+    Pipeline: brief → script → comedy review → TTS → video → timeline
     Enforces state machine transitions and comedy gate.
 
     Set on_tts_progress and on_render_progress to receive real-time progress updates.
@@ -85,6 +105,22 @@ class EpisodeAssembler:
         self._state = EpisodeState.DRAFT
         self.on_tts_progress: callable | None = None
         self.on_render_progress: callable | None = None
+        self.on_video_progress: callable | None = None
+
+        # Initialize video engine if enabled
+        self._video_engine = None
+        if self._config.enable_video_generation:
+            video_config = VideoGenConfig(
+                provider=self._config.video_gen_provider,
+                model_path=self._config.video_gen_model,
+                output_dir=self._config.output_dir,
+                default_width=self._config.video_gen_width,
+                default_height=self._config.video_gen_height,
+                default_frames=self._config.video_gen_frames,
+                default_fps=self._config.video_gen_fps,
+                default_steps=self._config.video_gen_steps,
+            )
+            self._video_engine = WanVideoEngine(config=video_config)
 
     def _transition(self, target: EpisodeState) -> None:
         """Enforce state machine transition."""
@@ -135,14 +171,21 @@ class EpisodeAssembler:
                 result.tts_result = tts_result
                 result.steps_completed.append("tts")
 
-            # Step 4: Build timeline
+            # Step 4: Generate video clips (if enabled)
+            if self._video_engine and self._config.enable_video_generation:
+                with log_timing(logger, "video generation"):
+                    video_results = self._generate_videos(script)
+                    result.video_results = video_results
+                    result.steps_completed.append("video")
+
+            # Step 5: Build timeline
             with log_timing(logger, "timeline build"):
                 self._transition(EpisodeState.VISUALS_READY)
-                timeline = self._build_timeline(script, tts_result)
+                timeline = self._build_timeline(script, tts_result, result.video_results)
                 result.timeline = timeline
                 result.steps_completed.append("timeline")
 
-            # Step 5: QC
+            # Step 6: QC
             with log_timing(logger, "QC check"):
                 self._transition(EpisodeState.RENDERING)
                 qc_report = self._run_qc(timeline)
@@ -177,8 +220,14 @@ class EpisodeAssembler:
             result.tts_result = tts_result
             result.steps_completed.append("tts")
 
+            # Generate video clips (if enabled)
+            if self._video_engine and self._config.enable_video_generation:
+                video_results = self._generate_videos(script)
+                result.video_results = video_results
+                result.steps_completed.append("video")
+
             # Timeline
-            timeline = self._build_timeline(script, tts_result)
+            timeline = self._build_timeline(script, tts_result, result.video_results)
             result.timeline = timeline
             result.steps_completed.append("timeline")
 
@@ -290,10 +339,82 @@ class EpisodeAssembler:
             provider=self._config.tts_provider,
         )
 
-    def _build_timeline(self, script: EpisodeScript, tts: TTSResult) -> Timeline:
-        """Build a timeline from script + TTS results."""
+    def _generate_videos(self, script: EpisodeScript) -> list[VideoGenResult]:
+        """Generate video clips for all script scenes using Wan 2.2.
+
+        For each scene, generates a 5-second animated video clip from the
+        scene description. Uses text-to-video mode by default.
+        """
+        if not self._video_engine:
+            return []
+
+        output_dir = Path(self._config.output_dir) / script.episode_id / "video"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        requests = []
+        for i, scene in enumerate(script.scenes):
+            # Build prompt from scene description and dialogue
+            prompt_parts = []
+            if scene.description:
+                prompt_parts.append(scene.description)
+            if scene.dialogue:
+                prompt_parts.append(f"Characters speaking: {scene.dialogue[:100]}")
+            prompt = ", ".join(prompt_parts) if prompt_parts else f"Scene {i + 1}"
+
+            # Add style prefix for consistent look
+            styled_prompt = f"Egyptian comedy, warm lighting, cartoon style: {prompt}"
+
+            requests.append(
+                VideoGenRequest(
+                    id=f"scene_{i + 1:03d}",
+                    prompt=styled_prompt,
+                    mode=VideoGenMode.TEXT_TO_VIDEO,
+                    width=self._config.video_gen_width,
+                    height=self._config.video_gen_height,
+                    num_frames=self._config.video_gen_frames,
+                    fps=self._config.video_gen_fps,
+                    num_inference_steps=self._config.video_gen_steps,
+                    cfg_scale=self._config.video_gen_cfg_scale,
+                )
+            )
+
+        # Generate videos with progress callback
+        results = []
+        for i, request in enumerate(requests):
+            if self.on_video_progress:
+                self.on_video_progress(i / len(requests))
+
+            result = self._video_engine.generate_video(request)
+            results.append(result)
+
+            if not result.success:
+                logger.warning("Video generation failed for %s: %s", request.id, result.error)
+
+        if self.on_video_progress:
+            self.on_video_progress(1.0)
+
+        return results
+
+    def _build_timeline(
+        self,
+        script: EpisodeScript,
+        tts: TTSResult,
+        video_results: list[VideoGenResult] | None = None,
+    ) -> Timeline:
+        """Build a timeline from script + TTS results + optional video clips.
+
+        When video_results are provided and successful, uses animated video clips
+        instead of static images for the video track.
+        """
         fps = self._config.fps
         w, h = self._config.resolution
+
+        # Build a map of successful video results by scene ID
+        video_map = {}
+        if video_results:
+            for vr in video_results:
+                if vr.success and vr.output_path:
+                    video_map[vr.request_id] = vr
 
         # Video track: one clip per scene
         video_clips = []
@@ -301,14 +422,30 @@ class EpisodeAssembler:
         for i, scene in enumerate(script.scenes):
             duration_sec = scene.duration_estimate or 5.0
             duration_frames = int(duration_sec * fps)
-            video_clips.append(
-                TimelineClip(
-                    id=f"vid_{i + 1:03d}",
-                    type=ClipType.IMAGE,
-                    start_frame=frame_offset,
-                    duration_frames=duration_frames,
+            scene_id = f"scene_{i + 1:03d}"
+
+            # Use video clip if available, otherwise static image
+            if scene_id in video_map:
+                vr = video_map[scene_id]
+                video_clips.append(
+                    TimelineClip(
+                        id=f"vid_{i + 1:03d}",
+                        type=ClipType.VIDEO,
+                        source_path=vr.output_path,
+                        start_frame=frame_offset,
+                        duration_frames=duration_frames,
+                    )
                 )
-            )
+            else:
+                # Fallback to static image (placeholder)
+                video_clips.append(
+                    TimelineClip(
+                        id=f"vid_{i + 1:03d}",
+                        type=ClipType.IMAGE,
+                        start_frame=frame_offset,
+                        duration_frames=duration_frames,
+                    )
+                )
             frame_offset += duration_frames
 
         # Audio track: one clip per TTS segment
