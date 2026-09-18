@@ -208,9 +208,13 @@ class WanVideoEngine(BaseVideoGenEngine):
         return results
 
     def _build_workflow(self, request: VideoGenRequest) -> dict:
-        """Build ComfyUI workflow matching the official Wan 2.2 5B T2V example.
+        """Build ComfyUI workflow for Wan 2.2 video generation.
 
-        Workflow: UNETLoader -> ModelSamplingSD3 -> KSampler -> VAEDecode -> SaveAnimatedWEBP
+        Supports both Text-to-Video (T2V) and Image-to-Video (I2V):
+        - T2V: Empty latent, motion from prompt only
+        - I2V: LoadImage -> Wan22ImageToVideoLatent with reference image
+
+        Workflow: UNETLoader -> ModelSamplingSD3 -> KSampler -> VAEDecode -> CreateVideo -> SaveVideo
         Reference: https://comfyanonymous.github.io/ComfyUI_examples/wan22/
         """
         import random
@@ -218,8 +222,15 @@ class WanVideoEngine(BaseVideoGenEngine):
         seed = request.seed if request.seed != 42 else random.randint(0, 2**32)
         length = ((request.num_frames - 1) // 4) + 1  # latent frames
 
-        workflow = {
-            # UNETLoader - load diffusion model
+        is_i2v = request.mode == VideoGenMode.IMAGE_TO_VIDEO and request.input_image
+
+        if is_i2v:
+            return self._build_i2v_workflow(request, seed, length)
+        return self._build_t2v_workflow(request, seed, length)
+
+    def _build_t2v_workflow(self, request: VideoGenRequest, seed: int, length: int) -> dict:
+        """Build Text-to-Video workflow (no input image)."""
+        return {
             "37": {
                 "class_type": "UNETLoader",
                 "inputs": {
@@ -227,7 +238,6 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "weight_dtype": "default",
                 },
             },
-            # CLIPLoader - load text encoder (UMT5-XXL)
             "38": {
                 "class_type": "CLIPLoader",
                 "inputs": {
@@ -236,30 +246,18 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "device": "default",
                 },
             },
-            # VAELoader - load Wan 2.2 VAE
             "39": {
                 "class_type": "VAELoader",
-                "inputs": {
-                    "vae_name": "wan2.2_vae.safetensors",
-                },
+                "inputs": {"vae_name": "wan2.2_vae.safetensors"},
             },
-            # ModelSamplingSD3 - configure model shift for Wan 2.2
             "48": {
                 "class_type": "ModelSamplingSD3",
-                "inputs": {
-                    "model": ["37", 0],
-                    "shift": 8.0,
-                },
+                "inputs": {"model": ["37", 0], "shift": 8.0},
             },
-            # CLIPTextEncode - positive prompt
             "6": {
                 "class_type": "CLIPTextEncode",
-                "inputs": {
-                    "text": request.prompt,
-                    "clip": ["38", 0],
-                },
+                "inputs": {"text": request.prompt, "clip": ["38", 0]},
             },
-            # CLIPTextEncode - negative prompt
             "7": {
                 "class_type": "CLIPTextEncode",
                 "inputs": {
@@ -267,7 +265,6 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "clip": ["38", 0],
                 },
             },
-            # Wan22ImageToVideoLatent - create empty latent
             "55": {
                 "class_type": "Wan22ImageToVideoLatent",
                 "inputs": {
@@ -278,7 +275,6 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "batch_size": 1,
                 },
             },
-            # KSampler - run denoising
             "3": {
                 "class_type": "KSampler",
                 "inputs": {
@@ -294,23 +290,14 @@ class WanVideoEngine(BaseVideoGenEngine):
                     "denoise": 1.0,
                 },
             },
-            # VAEDecode - decode latent to frames
             "8": {
                 "class_type": "VAEDecode",
-                "inputs": {
-                    "samples": ["3", 0],
-                    "vae": ["39", 0],
-                },
+                "inputs": {"samples": ["3", 0], "vae": ["39", 0]},
             },
-            # CreateVideo - convert image sequence to video
             "29": {
                 "class_type": "CreateVideo",
-                "inputs": {
-                    "images": ["8", 0],
-                    "fps": float(request.fps),
-                },
+                "inputs": {"images": ["8", 0], "fps": float(request.fps)},
             },
-            # SaveVideo - save as MP4
             "30": {
                 "class_type": "SaveVideo",
                 "inputs": {
@@ -321,7 +308,131 @@ class WanVideoEngine(BaseVideoGenEngine):
             },
         }
 
-        return workflow
+    def _build_i2v_workflow(self, request: VideoGenRequest, seed: int, length: int) -> dict:
+        """Build Image-to-Video workflow with input image as reference frame.
+
+        Uploads the input image to ComfyUI, then feeds it into
+        Wan22ImageToVideoLatent as the starting frame. The model
+        generates motion from the reference image + prompt.
+        """
+        # Upload image to ComfyUI first
+        image_filename = self._upload_image(request.input_image)
+        if not image_filename:
+            # Fallback to T2V if image upload fails
+            return self._build_t2v_workflow(request, seed, length)
+
+        return {
+            # Load reference image
+            "100": {
+                "class_type": "LoadImage",
+                "inputs": {"image": image_filename},
+            },
+            "37": {
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": self._config.model_path,
+                    "weight_dtype": "default",
+                },
+            },
+            "38": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                    "type": "wan",
+                    "device": "default",
+                },
+            },
+            "39": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": "wan2.2_vae.safetensors"},
+            },
+            "48": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {"model": ["37", 0], "shift": 8.0},
+            },
+            "6": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"text": request.prompt, "clip": ["38", 0]},
+            },
+            "7": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                    "text": request.negative_prompt or "low quality, blurry, distorted",
+                    "clip": ["38", 0],
+                },
+            },
+            # Wan22ImageToVideoLatent with reference image
+            "55": {
+                "class_type": "Wan22ImageToVideoLatent",
+                "inputs": {
+                    "vae": ["39", 0],
+                    "image": ["100", 0],  # reference frame from loaded image
+                    "width": request.width,
+                    "height": request.height,
+                    "length": length,
+                    "batch_size": 1,
+                },
+            },
+            "3": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["48", 0],
+                    "positive": ["6", 0],
+                    "negative": ["7", 0],
+                    "latent_image": ["55", 0],
+                    "seed": seed,
+                    "steps": request.num_inference_steps,
+                    "cfg": request.cfg_scale,
+                    "sampler_name": "uni_pc",
+                    "scheduler": "simple",
+                    "denoise": 1.0,
+                },
+            },
+            "8": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["3", 0], "vae": ["39", 0]},
+            },
+            "29": {
+                "class_type": "CreateVideo",
+                "inputs": {"images": ["8", 0], "fps": float(request.fps)},
+            },
+            "30": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                    "video": ["29", 0],
+                    "filename_prefix": request.id,
+                    "format": "mp4",
+                },
+            },
+        }
+
+    def _upload_image(self, image_path: str) -> str | None:
+        """Upload an image to ComfyUI's input directory.
+
+        Returns the filename to use in LoadImage node, or None on failure.
+        """
+        import httpx
+
+        path = Path(image_path)
+        if not path.exists():
+            return None
+
+        try:
+            with open(path, "rb") as f:
+                files = {"image": (path.name, f, "image/png")}
+                data = {"overwrite": "true"}
+                r = httpx.post(
+                    f"{self._comfyui_url}/upload/image",
+                    files=files,
+                    data=data,
+                    timeout=30.0,
+                )
+                if r.status_code == 200:
+                    result = r.json()
+                    return result.get("name", path.name)
+        except Exception:
+            pass
+        return None
 
     def _wait_for_completion(self, prompt_id: str, timeout: float = 600.0) -> dict | None:
         """Wait for ComfyUI workflow completion."""
