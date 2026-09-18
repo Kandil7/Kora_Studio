@@ -1,22 +1,23 @@
-# CURRENT-STATE.md — Kora Studio v1.1.0
+# CURRENT-STATE.md — عالم الكورة v2.0.0
 
 **Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated, Trend Research Integrated, 1007 Tests Passing
+**Status:** Full Rebrand Complete, Storyworld IP, 4 Launch Characters, Season 1 Bible, 1022 Tests Passing
 
 ---
 
 ## Summary
 
-Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content production system for Egyptian football comedy. All engines, CLI commands, API endpoints, and contracts are implemented and tested. NAMAA-Egyptian-TTS voice cloning is integrated and wired to the Voice Bible. Trend research supports 15+ platforms via Agent-Reach v1.5.0.
+عالم الكورة v2.0.0 is a **code-complete** AI-assisted motion-comic production system for an Arabic football storyworld IP. The project has been fully rebranded from "Kora Studio / Kora Comedy" to "عالم الكورة (ALAM EL KORA)" — a storyworld with original characters, clubs, and tournaments.
 
 | Metric | Value |
 |--------|-------|
-| Version | 1.1.0 |
-| Total Tests | 1007 |
-| Test Coverage | 90.21% |
-| CLI Commands | 31+ |
-| REST Endpoints | 15+ |
-| WebSocket | Real-time dashboard updates |
+| Version | 2.0.0 |
+| Brand | عالم الكورة (ALAM EL KORA) |
+| Tagline | كل كورة ليها حكاية |
+| Total Tests | 1022 |
+| Test Coverage | 90%+ |
+| CLI Commands | 42 |
+| REST Endpoints | 20+ |
 | Engines | 14 (all real implementations) |
 | Core Modules | 20+ |
 | Documentation | 55+ files |
