@@ -1,19 +1,19 @@
 <div align="center">
 
-# Kora Studio
+# عالم الكورة (ALAM EL KORA)
 
-**Local-first AI-assisted production OS for Kora Comedy**
+**كل كورة ليها حكاية — AI-assisted motion-comic production for Arabic football storyworld**
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.1.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-1007%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
-[![Coverage](https://img.shields.io/badge/Coverage-90.21%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Version](https://img.shields.io/badge/Version-2.0.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-1016%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Coverage](https://img.shields.io/badge/Coverage-90%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
 ---
 
-**Kora Studio** is a complete AI-powered video production pipeline for creating Arabic comedy content. From script generation to final video rendering, everything runs locally on your machine.
+**عالم الكورة** is an Arabic football storyworld IP — a complete AI-powered motion-comic production system for creating content with original characters, clubs, and tournaments. From script generation to final video rendering, everything runs locally on your machine.
 
 [Quick Start](#quick-start) · [Features](#features) · [CLI Reference](#cli-reference) · [Architecture](#architecture) · [Development](#development)
 

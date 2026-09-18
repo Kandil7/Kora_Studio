@@ -1,14 +1,14 @@
 [project]
 name = "kora-studio"
-version = "1.1.0"
-description = "Kora Studio — local-first AI-assisted production OS for Kora Comedy"
+version = "2.0.0"
+description = "عالم الكورة (ALAM EL KORA) — AI-assisted motion-comic production for Arabic football storyworld"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }
 authors = [
-    { name = "Kora Studio" },
+    { name = "عالم الكورة" },
 ]
-keywords = ["ai", "video", "production", "arabic", "comedy"]
+keywords = ["ai", "video", "production", "arabic", "football", "storyworld"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
