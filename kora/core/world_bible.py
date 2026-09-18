@@ -55,6 +55,7 @@ class CharacterData:
     quotes: list[str] = field(default_factory=list)
     comedy_scenes: list[str] = field(default_factory=list)
     status: str = "active"
+    voice_reference: str | None = None  # Absolute path to 10-30s WAV for cloning
     raw: dict[str, Any] = field(default_factory=dict)
 
 
@@ -145,11 +146,54 @@ class UniverseData:
     content_types: list[str] = field(default_factory=list)
 
 
+DEFAULT_VOICE_DIR = Path("projects/.kora/voices")
+
+
+class VoiceBible:
+    """Maps character IDs to voice reference WAVs for NAMAA cloning.
+
+    Looks up WAV files in `voice_dir/<character_id>.wav` (and a few common
+    extensions). Returns absolute paths so downstream TTS engines can pass
+    them directly to chatterbox's `audio_prompt_path`.
+    """
+
+    VALID_EXTS = (".wav", ".mp3", ".ogg", ".flac")
+
+    def __init__(self, voice_dir: Path | None = None) -> None:
+        self.voice_dir = voice_dir or DEFAULT_VOICE_DIR
+
+    def get_reference(self, character_id: str) -> str | None:
+        """Return absolute path to a voice reference file for a character, or None."""
+        if not self.voice_dir.exists():
+            return None
+        for ext in self.VALID_EXTS:
+            candidate = self.voice_dir / f"{character_id}{ext}"
+            if candidate.is_file():
+                return str(candidate.resolve())
+        return None
+
+    def list_characters(self) -> list[str]:
+        """Return all character IDs that have a voice reference on disk."""
+        if not self.voice_dir.exists():
+            return []
+        ids: set[str] = set()
+        for p in self.voice_dir.iterdir():
+            if p.is_file() and p.suffix in self.VALID_EXTS:
+                ids.add(p.stem)
+        return sorted(ids)
+
+
 class WorldBible:
     """Main world bible loader and query interface."""
 
-    def __init__(self, base_dir: Path | None = None) -> None:
+    def __init__(
+        self,
+        base_dir: Path | None = None,
+        voice_dir: Path | None = None,
+    ) -> None:
         self.base_dir = base_dir or WORLD_BIBLE_DIR
+        self.voice_dir = voice_dir or DEFAULT_VOICE_DIR
+        self.voice_bible = VoiceBible(self.voice_dir)
         self.clubs: dict[str, ClubData] = {}
         self.characters: dict[str, CharacterData] = {}
         self.coaches: dict[str, CoachData] = {}
@@ -225,6 +269,7 @@ class WorldBible:
                         quotes=c.get("quotes", []),
                         comedy_scenes=c.get("comedy_scenes", []),
                         status=c.get("status", "active"),
+                        voice_reference=self.voice_bible.get_reference(c["id"]),
                         raw=data,
                     )
             except Exception:
@@ -379,6 +424,19 @@ class WorldBible:
         self.load()
         return [c for c in self.characters.values() if c.type == char_type]
 
+    def get_characters_with_voice(self) -> list[CharacterData]:
+        """Get characters that have a voice reference available."""
+        self.load()
+        return [c for c in self.characters.values() if c.voice_reference]
+
+    def resolve_voice_for(self, character_id: str) -> str | None:
+        """Return absolute path to voice reference for a character, or None."""
+        self.load()
+        char = self.characters.get(character_id)
+        if char and char.voice_reference:
+            return char.voice_reference
+        return self.voice_bible.get_reference(character_id)
+
     def get_tournaments_by_type(self, t_type: str) -> list[TournamentData]:
         """Get tournaments filtered by type."""
         self.load()
@@ -460,6 +518,7 @@ class WorldBible:
         return {
             "clubs": len(self.clubs),
             "characters": len(self.characters),
+            "characters_with_voice": len(self.get_characters_with_voice()),
             "coaches": len(self.coaches),
             "media": len(self.media),
             "stadiums": len(self.stadiums),
@@ -472,8 +531,11 @@ class WorldBible:
         }
 
 
-def load_world_bible(base_dir: Path | None = None) -> WorldBible:
+def load_world_bible(
+    base_dir: Path | None = None,
+    voice_dir: Path | None = None,
+) -> WorldBible:
     """Load and return the world bible."""
-    bible = WorldBible(base_dir)
+    bible = WorldBible(base_dir, voice_dir=voice_dir)
     bible.load()
     return bible

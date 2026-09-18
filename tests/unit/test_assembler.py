@@ -5,6 +5,7 @@ Reference: docs/09-runtime-flows.md
 
 from __future__ import annotations
 
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
@@ -412,3 +413,201 @@ class TestInvalidStateTransition:
             result2 = assembler.assemble_from_brief("Test brief 2")
             assert result2.success is False
             assert "Pipeline state error" in result2.error
+
+
+class TestAssemblerVoiceCloneRouting:
+    """Voice-cloning routing: NAMAA for scenes with refs, edge-tts fallback."""
+
+    @patch("kora.pipeline.assembler.NamaaTTSEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_uses_namaa_for_scenes_with_voice_refs(
+        self, mock_edge_cls: MagicMock, mock_namaa_cls: MagicMock
+    ) -> None:
+        with TemporaryDirectory() as tmpdir:
+            voice_dir = Path(tmpdir) / "voices"
+            voice_dir.mkdir()
+            (voice_dir / "kareem.wav").write_bytes(b"\x00\x00")
+            (voice_dir / "tarek.wav").write_bytes(b"\x00\x00")
+
+            mock_namaa_engine = MagicMock()
+            mock_namaa_engine.synthesize_batch.return_value = TTSResult(
+                episode_id="test_ep",
+                segments=[
+                    TTSSegment(
+                        id="scene_001",
+                        text="مرحبا",
+                        audio_path="/tmp/kareem.wav",
+                        voice_reference=str(voice_dir / "kareem.wav"),
+                        duration_estimate=3.0,
+                    ),
+                ],
+                total_duration=3.0,
+            )
+            mock_namaa_cls.return_value = mock_namaa_engine
+
+            mock_edge_engine = MagicMock()
+            mock_edge_engine.synthesize_batch.return_value = TTSResult(
+                episode_id="test_ep",
+                segments=[
+                    TTSSegment(
+                        id="scene_002",
+                        text="إزيك",
+                        audio_path="/tmp/edge.wav",
+                        duration_estimate=2.0,
+                    ),
+                ],
+                total_duration=2.0,
+            )
+            mock_edge_cls.return_value = mock_edge_engine
+
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                voice_dir=str(voice_dir),
+            )
+
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[
+                    SceneScript(
+                        id="s1",
+                        dialogue="مرحبا",
+                        duration_estimate=3.0,
+                        characters=["kareem"],
+                    ),
+                    SceneScript(
+                        id="s2",
+                        dialogue="إزيك",
+                        duration_estimate=2.0,
+                        characters=["unknown_character"],
+                    ),
+                ],
+            )
+
+            assembler = EpisodeAssembler(config)
+            tts_result = assembler._generate_tts(script)
+
+            # NAMAA was called for kareem (has voice ref)
+            assert mock_namaa_engine.synthesize_batch.called
+            namaa_segments = mock_namaa_engine.synthesize_batch.call_args.args[0]
+            assert len(namaa_segments) == 1
+            assert namaa_segments[0].voice_reference == str(voice_dir / "kareem.wav")
+
+            # edge-tts was called for the unknown character (no ref)
+            assert mock_edge_engine.synthesize_batch.called
+            edge_segments = mock_edge_engine.synthesize_batch.call_args.args[0]
+            assert len(edge_segments) == 1
+            assert edge_segments[0].voice_reference is None
+
+            # Final output has both segments in original scene order
+            assert len(tts_result.segments) == 2
+            assert tts_result.segments[0].id == "scene_001"
+            assert tts_result.segments[1].id == "scene_002"
+
+    @patch("kora.pipeline.assembler.NamaaTTSEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_falls_back_to_edge_when_no_voice_refs(
+        self, mock_edge_cls: MagicMock, mock_namaa_cls: MagicMock
+    ) -> None:
+        """When no character has a voice ref, NAMAA is not invoked at all."""
+        with TemporaryDirectory() as tmpdir:
+            voice_dir = Path(tmpdir) / "voices"  # empty
+            voice_dir.mkdir()
+
+            mock_edge_engine = _make_mock_tts_engine()
+            mock_edge_cls.return_value = mock_edge_engine
+
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                voice_dir=str(voice_dir),
+            )
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[
+                    SceneScript(id="s1", dialogue="مرحبا", duration_estimate=2.0, characters=["x"]),
+                    SceneScript(id="s2", dialogue="إزيك", duration_estimate=2.0, characters=["y"]),
+                ],
+            )
+
+            assembler = EpisodeAssembler(config)
+            assembler._generate_tts(script)
+
+            assert not mock_namaa_cls.called, "NAMAA should not be instantiated when no refs exist"
+            assert mock_edge_engine.synthesize_batch.called
+
+    @patch("kora.pipeline.assembler.NamaaTTSEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_namaa_failure_falls_back_to_edge(
+        self, mock_edge_cls: MagicMock, mock_namaa_cls: MagicMock
+    ) -> None:
+        """If NamaaTTSEngine raises, all segments go through edge-tts."""
+        with TemporaryDirectory() as tmpdir:
+            voice_dir = Path(tmpdir) / "voices"
+            voice_dir.mkdir()
+            (voice_dir / "kareem.wav").write_bytes(b"\x00\x00")
+
+            mock_namaa_cls.side_effect = RuntimeError("chatterbox not installed")
+            mock_edge_engine = _make_mock_tts_engine()
+            mock_edge_cls.return_value = mock_edge_engine
+
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                voice_dir=str(voice_dir),
+            )
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[
+                    SceneScript(
+                        id="s1",
+                        dialogue="hi",
+                        duration_estimate=2.0,
+                        characters=["kareem"],
+                    ),
+                ],
+            )
+
+            assembler = EpisodeAssembler(config)
+            tts_result = assembler._generate_tts(script)
+
+            assert tts_result is not None
+            assert len(tts_result.segments) == 2  # mock returns both
+
+    @patch("kora.pipeline.assembler.NamaaTTSEngine")
+    @patch("kora.pipeline.assembler.EdgeTTSEngine")
+    def test_use_namaa_when_available_disables_routing(
+        self, mock_edge_cls: MagicMock, mock_namaa_cls: MagicMock
+    ) -> None:
+        """Disabling use_namaa_when_available keeps everything on edge-tts."""
+        with TemporaryDirectory() as tmpdir:
+            voice_dir = Path(tmpdir) / "voices"
+            voice_dir.mkdir()
+            (voice_dir / "kareem.wav").write_bytes(b"\x00\x00")
+
+            mock_edge_engine = _make_mock_tts_engine()
+            mock_edge_cls.return_value = mock_edge_engine
+
+            config = AssemblyConfig(
+                episode_id="test_ep",
+                output_dir=tmpdir,
+                voice_dir=str(voice_dir),
+                use_namaa_when_available=False,
+            )
+            script = EpisodeScript(
+                episode_id="test_ep",
+                scenes=[
+                    SceneScript(
+                        id="s1",
+                        dialogue="hi",
+                        duration_estimate=2.0,
+                        characters=["kareem"],
+                    ),
+                ],
+            )
+
+            assembler = EpisodeAssembler(config)
+            assembler._generate_tts(script)
+
+            assert not mock_namaa_cls.called
+            assert mock_edge_engine.synthesize_batch.called

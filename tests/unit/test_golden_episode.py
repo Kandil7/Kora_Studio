@@ -234,8 +234,11 @@ class TestGoldenEpisodeCriteria:
             assembler = EpisodeAssembler(config)
             assembler.assemble_from_brief("كوري لقى كرة سحرية في الشارع")
 
-            # EdgeTTSEngine was constructed with cache_dir
-            mock_tts_cls.assert_called_once_with(cache_dir=cache_dir)
+            # EdgeTTSEngine was constructed with cache_dir at least once
+            assert mock_tts_cls.called
+            assert any(
+                call.kwargs.get("cache_dir") == cache_dir for call in mock_tts_cls.call_args_list
+            )
 
     @patch("kora.pipeline.assembler.OllamaScriptEngine")
     @patch("kora.pipeline.assembler.EdgeTTSEngine")

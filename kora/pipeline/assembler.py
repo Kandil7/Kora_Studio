@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from kora.core.logging import get_logger, log_timing
 from kora.core.state_machine import EpisodeState, InvalidTransitionError, validate_transition
+from kora.core.world_bible import VoiceBible
 from kora.engines.qc import QCEngine, QCReport
 from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
 from kora.engines.timeline import (
@@ -22,6 +23,7 @@ from kora.engines.timeline import (
 )
 from kora.engines.tts import (
     EdgeTTSEngine,
+    NamaaTTSEngine,
     TTSConfig,
     TTSProvider,
     TTSResult,
@@ -43,6 +45,12 @@ class AssemblyConfig(BaseModel):
     fps: int = 30
     resolution: tuple[int, int] = (1920, 1080)
     min_comedy_score: float = 7.0
+    # Voice cloning: when a scene's character has a voice_reference WAV in
+    # voice_dir, the assembler switches to NAMAA for that scene and clones
+    # the voice. Characters without a ref fall back to tts_provider above.
+    voice_dir: str = "projects/.kora/voices"
+    use_namaa_when_available: bool = True
+    tts_model_cache_dir: str = "models/namaa"
 
 
 class AssemblyResult(BaseModel):
@@ -187,30 +195,38 @@ class EpisodeAssembler:
         return result
 
     def _generate_tts(self, script: EpisodeScript) -> TTSResult:
-        """Generate TTS for all script scenes."""
+        """Generate TTS for all script scenes.
+
+        Per-scene routing: when a scene's first character has a voice reference
+        in voice_dir, that scene is synthesized via NamaaTTSEngine (voice
+        cloning). Otherwise it falls back to the configured tts_provider
+        (default: edge-tts).
+        """
         output_dir = Path(self._config.output_dir) / script.episode_id / "audio"
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        config = TTSConfig(
-            provider=self._config.tts_provider,
-            speaker=self._config.tts_speaker,
-            speed=self._config.tts_speed,
-        )
+        # Voice bible for resolving character_id → voice_reference path
+        voice_bible = VoiceBible(Path(self._config.voice_dir))
 
-        # Build segments from script
-        segments = []
+        # Build segments with per-scene voice_reference resolution
+        segments: list[TTSSegment] = []
         for i, scene in enumerate(script.scenes):
-            if scene.dialogue:
-                segments.append(
-                    TTSSegment(
-                        id=f"scene_{i + 1:03d}",
-                        text=scene.dialogue,
-                        duration_estimate=scene.duration_estimate or 5.0,
-                    )
+            if not scene.dialogue:
+                continue
+            voice_ref: str | None = None
+            if scene.characters and self._config.use_namaa_when_available:
+                # Use the first character's voice for the scene's dialogue
+                voice_ref = voice_bible.get_reference(scene.characters[0])
+            segments.append(
+                TTSSegment(
+                    id=f"scene_{i + 1:03d}",
+                    text=scene.dialogue,
+                    duration_estimate=scene.duration_estimate or 5.0,
+                    voice_reference=voice_ref,
                 )
+            )
 
         if not segments:
-            # Use full text if no scenes
             full_text = script.full_text
             if full_text:
                 segments.append(TTSSegment(id="full", text=full_text, duration_estimate=10.0))
@@ -218,8 +234,60 @@ class EpisodeAssembler:
         if not segments:
             return TTSResult(episode_id=script.episode_id)
 
-        return self._tts_engine.synthesize_batch(
-            segments, config, output_dir, progress_callback=self.on_tts_progress
+        # Split segments by voice-clone vs fallback
+        cloned = [s for s in segments if s.voice_reference]
+        fallback = [s for s in segments if not s.voice_reference]
+
+        results: list[TTSSegment] = []
+
+        # Cloned segments → NamaaTTSEngine (lazy-loaded)
+        if cloned:
+            try:
+                namaa_engine = NamaaTTSEngine(
+                    cache_dir=Path(self._config.tts_cache_dir),
+                    device="cuda",
+                )
+                namaa_cfg = TTSConfig(
+                    provider=TTSProvider.NAMAA,
+                    model_cache_dir=self._config.tts_model_cache_dir,
+                )
+                namaa_result = namaa_engine.synthesize_batch(
+                    cloned,
+                    namaa_cfg,
+                    output_dir,
+                    progress_callback=self.on_tts_progress,
+                )
+                results.extend(namaa_result.segments)
+            except Exception as e:
+                logger.warning("NamaaTTSEngine failed (%s); falling back to edge-tts", e)
+                # On failure, cloned segments fall through to fallback
+                fallback = segments
+
+        # Fallback segments → configured provider (default edge-tts)
+        if fallback:
+            cfg = TTSConfig(
+                provider=self._config.tts_provider,
+                speaker=self._config.tts_speaker,
+                speed=self._config.tts_speed,
+            )
+            engine = EdgeTTSEngine(cache_dir=Path(self._config.tts_cache_dir))
+            fb_result = engine.synthesize_batch(
+                fallback,
+                cfg,
+                output_dir,
+                progress_callback=self.on_tts_progress,
+            )
+            results.extend(fb_result.segments)
+
+        # Preserve original scene order in the output
+        results.sort(key=lambda s: int(s.id.split("_")[-1]) if s.id.startswith("scene_") else 0)
+
+        return TTSResult(
+            episode_id=script.episode_id,
+            segments=results,
+            total_duration=sum(s.duration_estimate for s in segments),
+            output_dir=str(output_dir),
+            provider=self._config.tts_provider,
         )
 
     def _build_timeline(self, script: EpisodeScript, tts: TTSResult) -> Timeline:
