@@ -1,4 +1,4 @@
-"""Kora Studio API — FastAPI backend for web dashboard.
+"""عالم الكورة API — FastAPI backend for web dashboard.
 
 Provides:
 - Episode management (list, get, assemble, render)
@@ -98,7 +98,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title="Kora Studio API",
+    title="عالم الكورة API",
     description="Arabic comedy episode production system",
     version=__version__,
     lifespan=lifespan,
@@ -163,7 +163,7 @@ async def health_check() -> HealthResponse:
 async def root() -> dict[str, str]:
     """Root endpoint."""
     return {
-        "name": "Kora Studio API",
+        "name": "عالم الكورة API",
         "version": __version__,
         "docs": "/docs",
     }
@@ -475,7 +475,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         # Send welcome
         welcome = WSMessage(
             type=MessageType.PONG,
-            data={"connection_id": conn_id, "message": "Connected to Kora Studio"},
+            data={"connection_id": conn_id, "message": "Connected to عالم الكورة"},
         )
         await websocket.send_text(welcome.to_json())
 
