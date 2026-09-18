@@ -35,7 +35,7 @@ Evolve Kora Studio into the operating system behind an Egyptian football comedy 
 - FastAPI is the initial API boundary.
 - ComfyUI is a visual execution backend, not the Kora Studio core.
 - FFmpeg is the rendering backend.
-- Whisper is STT/subtitle infrastructure and script-to-audio verification.
+- QwenCleo-ASR is STT/subtitle infrastructure and script-to-audio verification.
 - Content performance eventually feeds ideation.
 
 ## Non-negotiable constraints

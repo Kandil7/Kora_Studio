@@ -10,6 +10,7 @@
 | **CLI** | ✅ Complete | 60+ | 70% | 31 commands |
 | **Script Generation** | ✅ Complete | 35+ | 98% | Ollama (qwen3.5:9b) |
 | **TTS** | ✅ Complete | 27+ | 100% | edge-tts (Arabic) with caching + retry |
+| **STT** | ✅ Complete | 11+ | 100% | QwenCleo-ASR (Egyptian Arabic, 1.7B) |
 | **Timeline** | ✅ Complete | 12+ | 100% | JSON-based, frame-accurate |
 | **Timeline Compiler** | ✅ Complete | 28+ | 100% | FFmpeg filter graph + NVENC |
 | **QC** | ✅ Complete | 17+ | 93% | 16 rules |
@@ -36,9 +37,9 @@
 
 | Metric | Value |
 |--------|-------|
-| Total Tests | 862 |
-| Test Coverage | 90.47% |
-| Modules at 100% | 8 |
+| Total Tests | 910 |
+| Test Coverage | 90.83% |
+| Modules at 100% | 9 |
 | Modules at 95%+ | 12 |
 | Modules at 90%+ | 16 |
 
@@ -128,7 +129,7 @@ kora system test-providers
 | **Video** | MP4 output | ✅ Working | **COMPLETE** |
 | **Visuals** | Character images | ⚠️ Needs ComfyUI | Code Ready |
 | **QC** | 16 rules | ✅ Working | **COMPLETE** |
-| **Tests** | 862+ | ✅ Passing | **COMPLETE** |
+| **Tests** | 910+ | ✅ Passing | **COMPLETE** |
 | **Coverage** | 90%+ | ✅ 90.83% | **COMPLETE** |
 | **CLI** | 31 commands | ✅ Working | **COMPLETE** |
 | **API** | REST + WebSocket | ✅ Working | **COMPLETE** |
@@ -141,6 +142,7 @@ All production-ready components:
 - Script generation via Ollama (qwen3.5:9b)
 - Comedy review with scoring gate (≥7.0)
 - TTS via edge-tts (Arabic, SHA256 caching)
+- STT via QwenCleo-ASR (Egyptian Arabic, 1.7B params, word-level timestamps)
 - Timeline compilation (FFmpeg filter graph, NVENC GPU)
 - Quality control (16 rules, blocker/error/warning levels)
 - Video assembly (FFmpeg + NVENC GPU encoding)
@@ -171,7 +173,6 @@ All production-ready components:
 | ComfyUI install | Medium | 2-4h | Code ready |
 | Visual generation test | Medium | 1-2h | After ComfyUI |
 | Publishing OAuth | Low | TBD | v2.0 roadmap |
-| Real STT (Whisper) | Low | TBD | Optional |
 
 ## How to Use
 

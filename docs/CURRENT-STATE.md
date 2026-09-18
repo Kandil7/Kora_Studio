@@ -12,14 +12,14 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | Metric | Value |
 |--------|-------|
 | Version | 1.1.0 |
-| Total Tests | 862 |
-| Test Coverage | 90.47% |
+| Total Tests | 910 |
+| Test Coverage | 90.83% |
 | CLI Commands | 31+ |
 | REST Endpoints | 15+ |
 | WebSocket | Real-time dashboard updates |
-| Engines | 13 (all real implementations) |
+| Engines | 14 (all real implementations) |
 | Core Modules | 18+ |
-| Documentation | 44 files |
+| Documentation | 46 files |
 | Contracts/Schemas | 6 JSON schemas |
 
 ---
@@ -117,13 +117,19 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 - [ ] TikTok OAuth integration
 - [ ] Automated upload workflow
 
-### 4. Real STT (Optional)
+### 4. Real STT (Complete)
 
-`PlaceholderSTTEngine` exists but no real Whisper integration:
+`QwenCleoSTTEngine` integrated — best open-source ASR for Egyptian Arabic:
 
-- [ ] Whisper model integration
-- [ ] Post-render audio verification
-- [ ] Auto-subtitle generation from audio
+- [x] QwenCleo-ASR model integration (1.7B params, Apache-2.0)
+- [x] WER: 19.85% overall, 20.75% code-switching
+- [x] Lazy model loading (GPU memory only on first use)
+- [x] Word-level timestamps via forced alignment
+- [x] Egyptian-aware normalization enabled by default
+- [x] Language mapping: ar→Arabic, en→English, msa→Arabic
+- [x] 11 comprehensive unit tests
+
+**Documentation:** `docs/STT-INTEGRATION.md`
 
 ---
 
@@ -133,8 +139,8 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 
 All engines use abstract base classes:
 - `BaseTTSEngine` → `EdgeTTSEngine` (real), `PlaceholderTTSEngine` (test)
+- `BaseSTTEngine` → `QwenCleoSTTEngine` (real), `PlaceholderSTTEngine` (test)
 - `BaseVisualEngine` → `ComfyUIVisualEngine` (real), `PlaceholderVisualEngine` (test)
-- `BaseSTTEngine` → `PlaceholderSTTEngine` (test only)
 - `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`
 
 ### Configuration

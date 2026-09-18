@@ -11,7 +11,7 @@ IDEA → RESEARCH → SCORE → BRIEF → SCRIPT → COMEDY REVIEW → APPROVAL 
 Render → integrity → duration/FPS/resolution → black frames → audio/silence/clipping → subtitles → script/audio comparison → character/brand review → PASS/FAIL.
 
 ## Script/audio verification
-Final Script → TTS → Audio → Whisper → normalized transcript → compare → report.
+Final Script → TTS → Audio → QwenCleo-ASR → normalized transcript → compare → report.
 
 ## Asset reuse
 Scene requirement → Asset Registry → suitable asset? yes: reuse; no: generate → register.

@@ -17,7 +17,7 @@ Include Egyptian idioms, names/football terms, numbers, punctuation, fast comedi
 Score pronunciation, naturalness, rhythm, intelligibility, repeatability, latency, resource use and license suitability.
 
 ## STT
-Whisper is verification evidence. Compare approved script vs transcript, especially critical words and punchlines. Critical semantic mismatch blocks publication.
+QwenCleo-ASR (1.7B params) is verification evidence. WER 19.85% overall, 20.75% code-switching. Compare approved script vs transcript, especially critical words and punchlines. Critical semantic mismatch blocks publication. Supports word-level timestamps via forced alignment for subtitle timing. Egyptian-aware normalization enabled by default.
 
 ## Subtitle QA
 Check Arabic shaping, RTL order, line wrapping, punctuation, numerals, clipping, safe margins and mobile readability. Use an Arabic-capable font and ASS/libass rendering where appropriate.

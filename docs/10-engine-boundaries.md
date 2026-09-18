@@ -9,7 +9,7 @@
 | Script | structured writing | idea/brief | script | probabilistic |
 | Comedy | evaluate/rewrite humor | script | report | mixed |
 | TTS | voice synthesis | dialogue | audio | probabilistic |
-| STT | transcription/verification | audio | transcript | probabilistic |
+| STT | transcription/verification | audio | transcript | probabilistic (QwenCleo-ASR 1.7B) |
 | Visual | still generation | scene/assets | images | probabilistic |
 | Video | short motion | scene/image | clips | probabilistic |
 | LipSync | synchronize | clip/audio | video | probabilistic |
