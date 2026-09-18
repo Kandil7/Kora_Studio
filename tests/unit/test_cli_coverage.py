@@ -315,12 +315,15 @@ class TestVersionCommand:
 
 
 class TestDashboardCommand:
-    @patch("kora.cli.detect_system_info")
-    @patch("kora.cli.check_comfyui")
-    @patch("kora.cli.check_ollama")
-    def test_dashboard(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
+    @patch("kora.core.hardware.detect_system_info")
+    @patch("kora.core.providers.check_comfyui")
+    @patch("kora.core.providers.check_ollama")
+    def test_dashboard(self, mock_sysinfo, mock_comfyui, mock_ollama, runner) -> None:
+        gpu = MagicMock()
+        gpu.name = "RTX 5000"
+        gpu.vram_total_gb = 16.0
         mock_sysinfo.return_value = MagicMock(
-            gpu=MagicMock(name="RTX 5000", vram_total_gb=16.0),
+            gpu=gpu,
             total_ram_gb=32.0,
             disk_free_gb=500.0,
         )
@@ -334,12 +337,15 @@ class TestDashboardCommand:
         assert "Ollama" in result.output
         assert "ComfyUI" in result.output
 
-    @patch("kora.cli.detect_system_info")
-    @patch("kora.cli.check_comfyui")
-    @patch("kora.cli.check_ollama")
-    def test_dashboard_all_down(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
+    @patch("kora.core.hardware.detect_system_info")
+    @patch("kora.core.providers.check_comfyui")
+    @patch("kora.core.providers.check_ollama")
+    def test_dashboard_all_down(self, mock_sysinfo, mock_comfyui, mock_ollama, runner) -> None:
+        gpu = MagicMock()
+        gpu.name = "No GPU"
+        gpu.vram_total_gb = 0
         mock_sysinfo.return_value = MagicMock(
-            gpu=MagicMock(name="No GPU", vram_total_gb=0),
+            gpu=gpu,
             total_ram_gb=8.0,
             disk_free_gb=100.0,
         )
