@@ -14,6 +14,7 @@ from kora.core.state_machine import EpisodeState, InvalidTransitionError, valida
 from kora.core.world_bible import VoiceBible
 from kora.engines.qc import QCEngine, QCReport
 from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
+from kora.engines.script import Shot, ShotType, VisualMethod, ShotStatus
 from kora.engines.timeline import (
     ClipType,
     Timeline,
@@ -342,8 +343,13 @@ class EpisodeAssembler:
     def _generate_videos(self, script: EpisodeScript) -> list[VideoGenResult]:
         """Generate video clips for all script scenes using Wan 2.2.
 
-        For each scene, generates a 5-second animated video clip from the
-        scene description. Uses text-to-video mode by default.
+        Shot-aware routing:
+        - STILL_PLUS_CAMERA: generate still image (via visual engine), no video
+        - WAN_I2V: generate 2-3s I2V clip from keyframe
+        - LIP_SYNC: generate audio-driven lip-sync clip (needs audio first)
+        - OVERLAY: static overlay, no video generation needed
+
+        For scenes without shots, falls back to T2V for backward compatibility.
         """
         if not self._video_engine:
             return []
@@ -353,30 +359,51 @@ class EpisodeAssembler:
 
         requests = []
         for i, scene in enumerate(script.scenes):
-            # Build prompt from scene description and dialogue
-            prompt_parts = []
-            if scene.description:
-                prompt_parts.append(scene.description)
-            if scene.dialogue:
-                prompt_parts.append(f"Characters speaking: {scene.dialogue[:100]}")
-            prompt = ", ".join(prompt_parts) if prompt_parts else f"Scene {i + 1}"
+            if scene.shots:
+                # Shot-aware: process each shot individually
+                for shot in scene.shots:
+                    if shot.visual_method == VisualMethod.WAN_I2V:
+                        motion_prompt = self._build_motion_prompt(shot)
+                        requests.append(
+                            VideoGenRequest(
+                                id=shot.id,
+                                prompt=motion_prompt,
+                                mode=VideoGenMode.IMAGE_TO_VIDEO,
+                                input_image=shot.asset_refs[0] if shot.asset_refs else None,
+                                width=self._config.video_gen_width,
+                                height=self._config.video_gen_height,
+                                num_frames=self._config.video_gen_frames,
+                                fps=self._config.video_gen_fps,
+                                num_inference_steps=self._config.video_gen_steps,
+                                cfg_scale=self._config.video_gen_cfg_scale,
+                                seed=shot.seed or 42,
+                            )
+                        )
+                    # STILL_PLUS_CAMERA, OVERLAY: handled by visual engine, skip here
+                    # LIP_SYNC: needs audio-first pipeline, skip in video gen
+            else:
+                # Fallback: generate T2V for entire scene (legacy mode)
+                prompt_parts = []
+                if scene.description:
+                    prompt_parts.append(scene.description)
+                if scene.dialogue:
+                    prompt_parts.append(f"Characters speaking: {scene.dialogue[:100]}")
+                prompt = ", ".join(prompt_parts) if prompt_parts else f"Scene {i + 1}"
+                styled_prompt = f"Egyptian comedy, warm lighting, cartoon style: {prompt}"
 
-            # Add style prefix for consistent look
-            styled_prompt = f"Egyptian comedy, warm lighting, cartoon style: {prompt}"
-
-            requests.append(
-                VideoGenRequest(
-                    id=f"scene_{i + 1:03d}",
-                    prompt=styled_prompt,
-                    mode=VideoGenMode.TEXT_TO_VIDEO,
-                    width=self._config.video_gen_width,
-                    height=self._config.video_gen_height,
-                    num_frames=self._config.video_gen_frames,
-                    fps=self._config.video_gen_fps,
-                    num_inference_steps=self._config.video_gen_steps,
-                    cfg_scale=self._config.video_gen_cfg_scale,
+                requests.append(
+                    VideoGenRequest(
+                        id=f"scene_{i + 1:03d}",
+                        prompt=styled_prompt,
+                        mode=VideoGenMode.TEXT_TO_VIDEO,
+                        width=self._config.video_gen_width,
+                        height=self._config.video_gen_height,
+                        num_frames=self._config.video_gen_frames,
+                        fps=self._config.video_gen_fps,
+                        num_inference_steps=self._config.video_gen_steps,
+                        cfg_scale=self._config.video_gen_cfg_scale,
+                    )
                 )
-            )
 
         # Generate videos with progress callback
         results = []
@@ -395,6 +422,48 @@ class EpisodeAssembler:
 
         return results
 
+    def _build_motion_prompt(self, shot: Shot) -> str:
+        """Build a motion prompt for I2V generation from a shot definition.
+
+        The motion prompt should describe MOVEMENT, not character identity.
+        Character identity comes from the input image (keyframe).
+        """
+        parts = []
+
+        # Camera motion
+        if shot.camera and shot.camera != "static":
+            parts.append(f"{shot.camera} camera movement")
+
+        # Expression-based motion
+        if shot.expression:
+            for char, expr in shot.expression.items():
+                if expr == "angry":
+                    parts.append("subtle frustrated hand gesture")
+                elif expr == "shocked":
+                    parts.append("slight head pull back, eyes widen")
+                elif expr == "happy":
+                    parts.append("subtle smile, slight head nod")
+                elif expr == "nervous":
+                    parts.append("slight fidget, looking sideways")
+                elif expr == "confident":
+                    parts.append("steady gaze, subtle chin raise")
+
+        # Add stability constraints
+        parts.extend(
+            [
+                "stable character identity",
+                "stable outfit and appearance",
+                "static background",
+                "subtle blinking",
+                "no scene changes",
+                "no new people",
+                "no camera cuts",
+                "no text",
+            ]
+        )
+
+        return ", ".join(parts) if parts else "subtle natural blink, slight head movement"
+
     def _build_timeline(
         self,
         script: EpisodeScript,
@@ -403,50 +472,91 @@ class EpisodeAssembler:
     ) -> Timeline:
         """Build a timeline from script + TTS results + optional video clips.
 
-        When video_results are provided and successful, uses animated video clips
-        instead of static images for the video track.
+        Shot-aware: when scenes have shots, uses shot-level asset resolution.
+        When scenes don't have shots, falls back to scene-level (legacy mode).
         """
         fps = self._config.fps
         w, h = self._config.resolution
 
-        # Build a map of successful video results by scene ID
+        # Build a map of successful video results by ID
         video_map = {}
         if video_results:
             for vr in video_results:
                 if vr.success and vr.output_path:
                     video_map[vr.request_id] = vr
 
-        # Video track: one clip per scene
+        # Video track: one clip per shot (or per scene if no shots)
         video_clips = []
         frame_offset = 0
-        for i, scene in enumerate(script.scenes):
-            duration_sec = scene.duration_estimate or 5.0
-            duration_frames = int(duration_sec * fps)
-            scene_id = f"scene_{i + 1:03d}"
 
-            # Use video clip if available, otherwise static image
-            if scene_id in video_map:
-                vr = video_map[scene_id]
-                video_clips.append(
-                    TimelineClip(
-                        id=f"vid_{i + 1:03d}",
-                        type=ClipType.VIDEO,
-                        source_path=vr.output_path,
-                        start_frame=frame_offset,
-                        duration_frames=duration_frames,
-                    )
-                )
+        for i, scene in enumerate(script.scenes):
+            if scene.shots:
+                # Shot-aware timeline construction
+                for shot in scene.shots:
+                    duration_frames = int(shot.duration_seconds * fps)
+                    scene_id = f"scene_{i + 1:03d}"
+
+                    # Use video clip if generated, otherwise static placeholder
+                    if shot.id in video_map:
+                        vr = video_map[shot.id]
+                        video_clips.append(
+                            TimelineClip(
+                                id=f"vid_{shot.id}",
+                                type=ClipType.VIDEO,
+                                source_path=vr.output_path,
+                                start_frame=frame_offset,
+                                duration_frames=duration_frames,
+                            )
+                        )
+                    elif shot.asset_refs:
+                        # Use first asset reference as static image
+                        video_clips.append(
+                            TimelineClip(
+                                id=f"vid_{shot.id}",
+                                type=ClipType.IMAGE,
+                                source_path=shot.asset_refs[0],
+                                start_frame=frame_offset,
+                                duration_frames=duration_frames,
+                            )
+                        )
+                    else:
+                        # Placeholder
+                        video_clips.append(
+                            TimelineClip(
+                                id=f"vid_{shot.id}",
+                                type=ClipType.IMAGE,
+                                start_frame=frame_offset,
+                                duration_frames=duration_frames,
+                            )
+                        )
+                    frame_offset += duration_frames
             else:
-                # Fallback to static image (placeholder)
-                video_clips.append(
-                    TimelineClip(
-                        id=f"vid_{i + 1:03d}",
-                        type=ClipType.IMAGE,
-                        start_frame=frame_offset,
-                        duration_frames=duration_frames,
+                # Legacy: scene-level timeline (no shots)
+                duration_sec = scene.duration_estimate or 5.0
+                duration_frames = int(duration_sec * fps)
+                scene_id = f"scene_{i + 1:03d}"
+
+                if scene_id in video_map:
+                    vr = video_map[scene_id]
+                    video_clips.append(
+                        TimelineClip(
+                            id=f"vid_{i + 1:03d}",
+                            type=ClipType.VIDEO,
+                            source_path=vr.output_path,
+                            start_frame=frame_offset,
+                            duration_frames=duration_frames,
+                        )
                     )
-                )
-            frame_offset += duration_frames
+                else:
+                    video_clips.append(
+                        TimelineClip(
+                            id=f"vid_{i + 1:03d}",
+                            type=ClipType.IMAGE,
+                            start_frame=frame_offset,
+                            duration_frames=duration_frames,
+                        )
+                    )
+                frame_offset += duration_frames
 
         # Audio track: one clip per TTS segment
         audio_clips = []
@@ -490,6 +600,53 @@ class EpisodeAssembler:
         timeline_file.write_text(timeline.model_dump_json(indent=2), encoding="utf-8")
 
         return timeline
+
+    def render(
+        self,
+        script: EpisodeScript,
+        tts: TTSResult,
+        video_results: list[VideoGenResult] | None = None,
+        output_path: str | None = None,
+    ) -> CompilerResult:
+        """Build timeline, generate subtitles, and compile to MP4.
+
+        Full pipeline: timeline → subtitles → FFmpeg render with burn-in.
+        """
+        from kora.engines.compiler import CompilerConfig, TimelineCompiler
+        from kora.engines.subtitle import SubtitleEngine
+
+        timeline = self._build_timeline(script, tts, video_results)
+
+        # Generate subtitles
+        subtitle_engine = SubtitleEngine()
+        sub_output_dir = Path(self._config.output_dir) / script.episode_id
+        sub_output_dir.mkdir(parents=True, exist_ok=True)
+        sub_result = subtitle_engine.generate_subtitles(
+            script=script,
+            tts_result=tts,
+            output_dir=sub_output_dir,
+        )
+
+        # Determine subtitle path
+        subtitle_path = None
+        if sub_result.success and sub_result.output_path:
+            subtitle_path = sub_result.output_path
+
+        # Compile with subtitle burn-in
+        if not output_path:
+            output_path = str(sub_output_dir / f"{script.episode_id}.mp4")
+
+        compiler_config = CompilerConfig(
+            fps=self._config.fps,
+            resolution=self._config.resolution,
+        )
+        compiler = TimelineCompiler(config=compiler_config)
+        result = compiler.compile(timeline, output_path, subtitle_path=subtitle_path)
+
+        if self.on_render_progress:
+            self.on_render_progress(1.0 if result.success else 0.0)
+
+        return result
 
     def _run_qc(self, timeline: Timeline) -> QCReport:
         """Run QC checks on the timeline."""
