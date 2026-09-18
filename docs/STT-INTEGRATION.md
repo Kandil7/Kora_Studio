@@ -62,8 +62,8 @@ from kora.engines.tts import QwenCleoSTTEngine
 engine = QwenCleoSTTEngine(device="cuda:0")
 result = engine.transcribe(Path("audio.wav"))
 
-print(result.text)       # Transcribed text
-print(result.language)   # Detected language ("Arabic", "English")
+print(result.text)  # Transcribed text
+print(result.language)  # Detected language ("Arabic", "English")
 ```
 
 ### With Timestamps
@@ -110,8 +110,8 @@ result = engine.transcribe(audio, language=None)
 engine = QwenCleoSTTEngine(
     model_id="mohammedaly22/QwenCleo-ASR",
     device="cuda:0",
-    dtype="bfloat16",      # Turing sm_75 supports bf16
-    max_new_tokens=512,    # Increase for longer segments
+    dtype="bfloat16",  # Turing sm_75 supports bf16
+    max_new_tokens=512,  # Increase for longer segments
 )
 ```
 
@@ -156,11 +156,11 @@ class BaseSTTEngine(ABC):
 
 ```python
 class STTResult(BaseModel):
-    text: str = ""                    # Transcribed text
-    segments: list[dict] = []         # Word-level timestamps (if available)
-    language: str = "ar"              # Detected/provided language
-    duration: float = 0.0             # Total duration in seconds
-    confidence: float = 0.0           # Confidence score (0-1)
+    text: str = ""  # Transcribed text
+    segments: list[dict] = []  # Word-level timestamps (if available)
+    language: str = "ar"  # Detected/provided language
+    duration: float = 0.0  # Total duration in seconds
+    confidence: float = 0.0  # Confidence score (0-1)
 ```
 
 ### Data Flow

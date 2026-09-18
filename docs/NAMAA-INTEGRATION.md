@@ -91,10 +91,10 @@ from kora.pipeline.assembler import AssemblyConfig
 config = AssemblyConfig(
     episode_id="ep001",
     output_dir="projects/.kora/outputs",
-    voice_dir="projects/.kora/voices",           # Voice Bible directory
-    use_namaa_when_available=True,                # Enable NAMAA routing
-    tts_model_cache_dir="models/namaa",           # HF model cache
-    tts_provider="edge-tts",                      # Default provider
+    voice_dir="projects/.kora/voices",  # Voice Bible directory
+    use_namaa_when_available=True,  # Enable NAMAA routing
+    tts_model_cache_dir="models/namaa",  # HF model cache
+    tts_provider="edge-tts",  # Default provider
 )
 ```
 
@@ -182,8 +182,8 @@ from kora.providers.namaa import NamaaTTSProvider
 
 provider = NamaaTTSProvider(device="cuda", cache_dir=Path("models/namaa"))
 health = provider.health_check()  # ProviderHealth
-engine = provider.get_engine()    # Returns chatterbox model
-provider.unload()                 # Release VRAM
+engine = provider.get_engine()  # Returns chatterbox model
+provider.unload()  # Release VRAM
 ```
 
 ### NamaaTTSEngine
@@ -243,6 +243,7 @@ The model downloads automatically on first use. To pre-download:
 
 ```python
 from kora.providers.namaa import NamaaTTSProvider
+
 provider = NamaaTTSProvider()
 provider.get_engine()  # Triggers download
 ```

@@ -164,7 +164,7 @@ model = provider.get_engine()  # Lazy loads on first call
 # Clone Kory's voice from reference audio
 result = model.generate(
     text="يلا نبدأ الحلقة النهارده",
-    audio_prompt_path="assets/kory_voice_sample.wav"  # 10-30 sec reference
+    audio_prompt_path="assets/kory_voice_sample.wav",  # 10-30 sec reference
 )
 ```
 
