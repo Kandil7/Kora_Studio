@@ -1,6 +1,6 @@
-# عالم الكورة — World Bible v1.0
+# عالم الكورة — World Bible v2.0
 
-> **"Everything is canon somewhere."**
+> **"كل كورة ليها حكاية"**
 
 ---
 
@@ -8,31 +8,25 @@
 
 ### What Is This?
 
-**عالم الكورة (Alam El Kora)** is not a comedy channel. It is a **storyworld** — a self-contained fictional football universe with its own characters, clubs, tournaments, history, geography, and laws of physics (mostly).
+**عالم الكورة (ALAM EL KORA)** is not a comedy channel. It is a **storyworld** — a self-contained Arabic football universe with its own characters, clubs, tournaments, history, and geography.
 
-It generates content across formats: shorts, sketches, episodes, seasons, mockumentaries, trend reactions, and long-form narratives.
-
-### Tagline
-
-> **"من النيل للعالم... كرة واحدة"**
-> *From the Nile to the World... One Ball.*
+It generates content across formats: motion-comic episodes, shorts, trend reactions, and long-form narratives.
 
 ### Core Values
 
-1. **Arabic Identity** — pride in language, culture, and history.
-2. **Universality** — all continents, all tournaments, all stars — in one world.
-3. **Narrative Creativity** — stories, not just matches.
-4. **Inclusivity** — Egyptian, Gulf, North African, Levantine, European, Global.
-5. **Smart Entertainment** — comedy, drama, thrill — without offense.
+1. **Arabic Identity** — pride in language, culture, and football heritage
+2. **Narrative Creativity** — stories, not just matches
+3. **Originality** — all clubs, characters, and events are fictional and ownable
+4. **Inclusivity** — Egyptian, Gulf, North African, European — all represented with respect
+5. **Smart Entertainment** — comedy, drama, thriller — without offense
 
 ### Scope
 
 | Layer | Coverage |
 |-------|----------|
 | **Core** | Egypt — Egyptian clubs, players, culture, dialect |
-| **Regional** | Arab world — Gulf, Levant, North Africa |
-| **Continental** | Africa + Europe |
-| **Global** | Rest of world — Americas, Asia, etc. |
+| **Regional** | Arab world — Gulf, North Africa |
+| **Continental** | Africa + Europe (target destinations) |
 
 Real-world events enter the world as **echoes** — not as direct imports. The world has its own version of everything.
 
@@ -40,18 +34,18 @@ Real-world events enter the world as **echoes** — not as direct imports. The w
 
 ## 2. The Golden Rule
 
-> **Everything is canon somewhere.**
+> **كل شيء canon في مكان ما**
 
-Every joke, every sketch, every trend reaction, every What-If — it all happened. Just not necessarily in the same universe.
+Every joke, every sketch, every trend reaction — it all happened. Just not necessarily in the same universe.
 
 | Content Type | Where It's Canon |
 |-------------|-----------------|
 | Core story (serious) | PRIME Universe |
-| Comedy sketch | CHAOS Universe |
-| What-If scenario | WHAT IF Universe |
 | Trend reaction | TRENDVERSE |
-| Historical parody | MOCKUMENTARY Universe |
-| Legendary version | LEGENDS Universe |
+| Comedy sketch | CHAOS Universe (post-launch) |
+| What-If scenario | WHAT IF Universe (post-launch) |
+| Historical parody | MOCKUMENTARY Universe (post-launch) |
+| Legendary version | LEGENDS Universe (post-launch) |
 
 **No content "breaks" the world.** If it exists, it has a universe.
 
@@ -62,21 +56,45 @@ Every joke, every sketch, every trend reaction, every What-If — it all happene
 ```
 عالم الكورة
 │
-├── PRIME — الكون الأساسي (Foundation reality)
-├── WHAT IF — كون ماذا لو؟ (Speculative scenarios)
-├── CHAOS — كون الفوضى (Pure comedy)
-├── LEGENDS — كون الأساطير (Mythic versions)
-├── MOCKUMENTARY — وثائقيات خيالية (Fake documentaries)
-└── TRENDVERSE — كون التريندات (Real-time reactions)
+├── PRIME — الكون الأساسي (Launch)
+├── TRENDVERSE — كون التريندات (Launch)
+├── WHAT IF — كون ماذا لو؟ (Post-launch: 3–6 months)
+├── CHAOS — كون الفوضى (Post-launch: after tone is set)
+├── MOCKUMENTARY — وثائقيات خيالية (Post-launch: after world history exists)
+└── LEGENDS — كون الأساطير (Post-launch: Season 2+)
 ```
+
+### Launch Universes
+
+**PRIME** — الكون الأساسي
+- Foundation reality with natural football laws
+- Characters, clubs, and tournaments live here
+- Every event affects future episodes
+- Content: Episodes 3–6 minutes
+
+**TRENDVERSE** — كون التريندات
+- Quick reaction room inside the brand
+- Converts real football events into 20–45 second videos
+- Does NOT change the Canon
+- Does NOT make claims about real people
+- Content: Shorts 20–45 seconds
 
 ---
 
 ## 4. Character System
 
-### Narrative Roles
+### Launch Characters (4 Only)
 
-Every character must have a **narrative function**, not just a funny name.
+Every character has: **Want**, **Flaw**, **Conflict**, **Comedy Mechanism**, **Arc**.
+
+| Character | Role | Want | Flaw | Conflict | Comedy | Arc |
+|---|---|---|---|---|---|---|
+| **حمزة عبد الكريم** | البطل | إثبات أنه يستحق أوروبا | متسرع ويربط قيمته بالشهرة | بين تطوير نفسه ووعود الوكيل والرئيس | يأخذ كل كلمة حرفيًا | من لاعب موهوب إلى لاعب يفهم أن النجاح يحتاج صبر |
+| **رجب طيب** | الرئيس | أن يظهر كصاحب الفضل | نرجسي ومتقلب | قراراته تهدد النادي | يعلن قرارات قبل أن يفهم | من يريد البطولات الآن إلى من يفهم أن البناء يحتاج وقت |
+| **حسام البدري** | المدرب | صنع فريق بطل | عنيد ولا يغير خطته | الإدارة والنتائج واللاعبون | يشرح خططًا معقدة لموقف بسيط | من مدرب عنيد إلى من يفهم المرونة |
+| **أبو صلاح** | المعلق | أن يكون أول من يفسر | واثق أكثر من اللازم | الأحداث تكشف خطأ تحليله | يقول توقعات ثم يحدث العكس | من واثق إلى من يفهم أن الكرة لا تتوقع |
+
+### Narrative Roles
 
 | Role | Arabic | Function |
 |------|--------|----------|
@@ -84,135 +102,59 @@ Every character must have a **narrative function**, not just a funny name.
 | Rival | المنافس | Conflict, opposition |
 | Coach | المدرب | Decisions, strategy, drama |
 | President | الرئيس | Power, money, politics |
-| Agent | الوكيل | Chaos, deals, manipulation |
-| Journalist | الصحفي | Secrets, investigation, leaks |
 | Commentator | المعلق | Comedy, reaction, narration |
-| Fan | المشجع | Voice of the people, passion |
-| Trickster | المحتال | Problems, schemes, chaos |
-| Legend | الأسطورة | History, nostalgia, mentorship |
+| Agent | الوكيل | Deals, manipulation |
+| Fan | المشجع | Voice of the people |
 
-### Character Types
+### Real Person Policy
 
-| Type | Description | Usage |
-|------|-------------|-------|
-| **Original** | Created for the world | Kory, Abu Dahka, Jalal |
-| **Echo** | Inspired by real player | "The Egyptian King" (Salah echo) |
-| **NPC** | Background, one-off | Random fans, reporters |
+Real-world players are mentioned in **news context only** — never as brand foundation.
 
-### Echo Rules
-
-Real-world players are NOT directly represented. Instead:
-
-1. Never use real name directly
-2. Must be clearly fictional (different appearance, different club)
-3. Can only appear in WHAT IF, LEGENDS, or TRENDVERSE (not PRIME)
-4. Never make real-world claims about real people
-5. Always comedic or mythic, never serious biographical
-
-### Starting Cast
-
-- **5 Heroes** (original players)
-- **10 Supporting** (coaches, presidents, agents, journalists)
-- **10 Media** (commentators, analysts, presenters)
-- **20 Club Characters** (embedded in club YAMLs)
+| الشيء | السياسة |
+|---|---|
+| أسماء لاعبين حقيقيين | يمكن ذكرهم في سياق خبر موثوق فقط |
+| نجوم كعالم الكورة | لا — الشخصيات أصلية بالكامل |
+| What If لاحقًا | نسخ أصلية مستوحاة من "نموذج اللاعب"، لا وضع شخص حقيقي |
+| صور وشعارات حقيقية | لا تجعلها أصولًا ثابتة للبراند |
 
 ---
 
 ## 5. Club System
 
-### Naming Language
+### Launch Clubs (4 Only)
 
-Clubs are renamed with poetic Arabic names that evoke their real-world identity.
+| Club | Region | Identity | Style | Rival | Dramatic Flaw |
+|---|---|---|---|---|---|
+| **نادي النيل** | مصر | كبير تاريخي، جماهيري | هجومي، عاطفي | نادي القلعة | إدارة تريد البطولات الآن |
+| **نادي القلعة** | مصر | منظم، أنيق، يرى نفسه الأذكى | دفاعي/مرتد | نادي النيل | لا يثق في المواهب الجديدة |
+| **الهلال السماوي** | الخليج | مشروع حديث بموارد كبيرة | منظم وسريع | النيل في البطولة | ضغط الفوز المستمر |
+| **مدريد** | أوروبا | مؤسسة عابرة للأجيال | مرن وعملي | ليس خصمًا مباشرًا | يبتلع المواهب قبل أن تنضج |
 
 ### Naming Rules
 
 1. Name must feel real — not a parody, not a joke
 2. Name must evoke identity — the city, the history, the culture
-3. Name must be pronounceable — Arabic, but accessible
-4. Name must be ownable — no conflicts with real club names
-
-### Initial Clubs (20)
-
-#### Egypt (5)
-| ID | Arabic | English | Echo |
-|----|--------|---------|------|
-| `nile_fc` | نادي النيل | Nile FC | Al Ahly |
-| `fortress_fc` | نادي القلعة | Fortress FC | Zamalek |
-| `pyramids_fc` | نادي الأهرام | Pyramids FC | Pyramids FC |
-| `alexandria_sc` | نادي الإسكندرية | Alexandria SC | Smouha |
-| `upper_egypt_fc` | نادي الصعيد | Upper Egypt FC | ENPPI |
-
-#### Gulf (5)
-| ID | Arabic | English | Echo |
-|----|--------|---------|------|
-| `sky_hilal_fc` | الهلال السماوي | Sky Hilal FC | Al Hilal |
-| `royal_nassr_fc` | النصر الملكي | Royal Nassr FC | Al Nassr |
-| `golden_ittihad_fc` | الاتحاد الذهبي | Golden Ittihad FC | Al Ittihad |
-| `gulf_hawks_fc` | صقور الخليج | Gulf Hawks FC | Al Ettifaq |
-| `shield_qatar_fc` | السد العنيد | Shield Qatar FC | Al Sadd |
-
-#### North Africa (3)
-| ID | Arabic | English | Echo |
-|----|--------|---------|------|
-| `atlas_dar_fc` | أطلس الدار | Atlas Dar FC | Wydad |
-| `green_rajaa_fc` | الرجاء الأخضر | Green Rajaa FC | Raja CA |
-| `lions_morocco_fc` | أسود المغرب | Lions of Morocco FC | FAR Rabat |
-
-#### Europe (5)
-| ID | Arabic | English | Echo |
-|----|--------|---------|------|
-| `madrid_royal_fc` | مدريد الملكي | Madrid Royal FC | Real Madrid |
-| `barca_catalan_fc` | برشلونة الكاتالوني | Barca Catalan FC | FC Barcelona |
-| `liverpool_red_fc` | ليفربول الأحمر | Liverpool Red FC | Liverpool FC |
-| `bavaria_munich_fc` | بافاريا ميونخ | Bavaria Munich FC | Bayern Munich |
-| `turin_juve_fc` | يوفنتوس الأسود | Turin Juve FC | Juventus |
-
-#### World (2)
-| ID | Arabic | English | Echo |
-|----|--------|---------|------|
-| `flamengo_samba_fc` | فلامنغو السامبا | Flamengo Samba FC | Flamengo |
-| `boca_barrio_fc` | بوكا الحي الجنوبي | Boca Barrio FC | Boca Juniors |
+3. Name must be ownable — no conflicts with real club names
+4. All clubs are **fully fictional** — original names, colors, histories
 
 ---
 
 ## 6. Tournament System
 
-### Hierarchy
-
-```
-WORLD
-│
-├── كأس مجرة الكرة (World Championship)
-│
-├── CONTINENTAL
-│   ├── دوري أبطال العرب (Arab Champions League)
-│   ├── دوري أبطال أفريقيا (African Champions League)
-│   └── دوري أبطال أوروبا (European Champions League)
-│
-├── NATIONAL
-│   ├── الدوري المصري (Egyptian Premier League)
-│   ├── الدوري السعودي (Saudi Pro League)
-│   └── [Country] League
-│
-└── SPECIAL
-    ├── كأس ماذا لو (What If Cup)
-    ├── كأس الأساطير (Legends Cup)
-    └── كأس الفوضى (Chaos Cup)
-```
-
-### Initial Tournaments (10)
+### Launch Tournament
 
 | ID | Arabic | English | Type |
-|----|--------|---------|------|
+|---|---|---|---|
+| `egyptian_pl` | الدوري المصري | Egyptian Premier League | National |
+
+### Post-Launch Tournaments
+
+| ID | Arabic | English | Type |
+|---|---|---|---|
 | `kora_galaxy_cup` | كأس مجرة الكرة | Kora Galaxy Cup | World |
 | `arab_champions` | دوري أبطال العرب | Arab Champions League | Continental |
 | `african_champions` | دوري أبطال أفريقيا | African Champions League | Continental |
 | `european_champions` | دوري أبطال أوروبا | European Champions League | Continental |
-| `egyptian_pl` | الدوري المصري | Egyptian Premier League | National |
-| `gulf_pl` | الدوري السعودي | Saudi Pro League | National |
-| `what_if_cup` | كأس ماذا لو | What If Cup | Special |
-| `legends_cup` | كأس الأساطير | Legends Cup | Special |
-| `chaos_cup` | كأس الفوضى | Chaos Cup | Special |
 | `nile_cup` | كأس النيل | Nile Cup | National |
 
 ---
@@ -222,35 +164,52 @@ WORLD
 ### The Pipeline
 
 ```
-EVENT → IDEA → UNIVERSE → CHARACTERS → CONFLICT → JOKE → FORMAT → CONTENT
+حدث/خبر/فكرة
+    ↓
+اختيار زاوية المحتوى
+    ↓
+تحديد: PRIME أم TRENDVERSE؟
+    ↓
+اختيار الشخصيات والنادي
+    ↓
+تحديد الصراع والنكتة
+    ↓
+كتابة Script + Shot List
+    ↓
+مراجعة Canon + Brand + Legal
+    ↓
+توليد الأصول البصرية
+    ↓
+تسجيل الأصوات
+    ↓
+Motion + Edit + Subtitles + SFX
+    ↓
+QC يدوي وتقني
+    ↓
+نشر + عنوان + Thumbnail + سؤال تفاعلي
 ```
 
 ### One Event → Many Pieces
 
 ```
-Real Event: Player transfers to new club
+حدث: صفقة كبيرة في سوق الانتقالات
 
-├── SHORT (30-60s) — "The player enters the transfer meeting"
-├── SKETCH (2-5min) — "Boardroom after the deal"
-├── MOCKUMENTARY (5-10min) — "History of the most expensive transfer"
-├── WHAT-IF (3-5min) — "What if the player refused?"
-├── CHAOS (30-60s) — "The club announces the president's transfer instead"
-├── MEME (image + text) — Reaction image
-└── EPISODE (10-20min) — Full story of the transfer
+├── رد فعل رجب (30 ثانية) — TRENDVERSE
+├── أبو صلاح يتوقع الصفقة غلط (20 ثانية) — TRENDVERSE
+├── اجتماع إدارة نادي النيل (3–5 دقائق) — PRIME
+├── "هل يبيع النادي حمزة؟" — Poll / منشور
+├── كارت انتقال خيالي — صورة/Carousel
+└── تعليق مثبت — سؤال انحياز آمن
 ```
 
 ### Format Catalog
 
 | Format | Duration | Universe | Purpose |
-|--------|----------|----------|---------|
-| **Short** | 30-60s | Any | Quick comedy |
-| **Sketch** | 2-5min | CHAOS, WHAT IF | Comedy scenario |
-| **Episode** | 10-20min | PRIME, LEGENDS | Story-driven |
-| **Season** | 8-12 eps | PRIME | Long narrative |
-| **Mockumentary** | 5-15min | MOCK | Fake documentary |
-| **Trend Reaction** | 30-90s | TREND | Current events |
-| **Meme** | Static | Any | Shareable humor |
-| **Special** | 20-40min | Any | Event content |
+|---|---|---|---|
+| **PRIME Episode** | 3–6 min | PRIME | Story-driven, character arcs |
+| **TRENDVERSE Short** | 20–45s | TRENDVERSE | Quick comedy, trend reaction |
+| **Interactive** | N/A | Any | Polls, votes, comments |
+| **Behind the Scenes** | 1–3 min | N/A | Production, canon review |
 
 ---
 
@@ -259,118 +218,142 @@ Real Event: Player transfers to new club
 ### Canon Levels
 
 | Level | Arabic | Definition |
-|-------|--------|------------|
-| **Canon** | صريح | True across all universes unless overridden |
+|---|---|---|
+| **Canon** | صريح | True across all universes |
 | **Semi-Canon** | شبه صريح | True in one universe, referenced in others |
-| **Non-Canon** | غير صريح | Explicitly fictional, universe-specific |
+| **Non-Canon** | غير صريح | Universe-specific |
 
 ### Canon Facts (Always True)
 
 1. The world exists. Football is the most important thing in it.
-2. Kory is a sentient football — the mascot and narrator.
-3. Clubs have histories, rivalries, and identities.
-4. The Egyptian dialect is the default language of the world.
-5. Real-world players exist as echoes — inspired by, not copies of.
+2. Clubs have histories, rivalries, and identities.
+3. The Egyptian dialect is the default language of the world.
+4. Real-world players exist as mentions in news context — not as brand foundation.
+
+### Canon Tracker
+
+Every episode is logged in `CANON/CANON_TRACKER.md` with:
+- Episode number
+- In-world date
+- Event
+- Characters involved
+- Canon status
+- Impact on future episodes
 
 ---
 
-## 9. Timeline
-
-### Key Eras
-
-| Era | Period | Description |
-|-----|--------|-------------|
-| **The Founding** | 1920s-1950s | Clubs are founded, football arrives |
-| **The Golden Age** | 1960s-1980s | Egypt dominates Arab football |
-| **The Modern Era** | 1990s-2010s | Commercialization, stars emerge |
-| **The Kory Era** | 2020s-present | Kory appears, the world changes |
-
----
-
-## 10. Geography
-
-### The World Map
-
-```
-EGYPT (center of the world)
-├── Cairo — Nile FC, Fortress FC
-├── Giza — Pyramids FC
-├── Alexandria — Alexandria SC
-└── Upper Egypt — Upper Egypt FC
-
-ARAB WORLD
-├── Saudi Arabia — Sky Hilal, Royal Nassr, Golden Ittihad
-├── Qatar — Shield Qatar
-├── Morocco — Atlas Dar, Green Rajaa, Lions
-└── [Other countries]
-
-EUROPE
-├── Spain — Madrid Royal, Barca Catalan
-├── England — Liverpool Red
-├── Germany — Bavaria Munich
-└── Italy — Turin Juve
-
-SOUTH AMERICA
-├── Brazil — Flamengo Samba
-└── Argentina — Boca Barrio
-```
-
----
-
-## 11. Red Lines
+## 9. Red Lines
 
 ### Absolute Rules
 
 1. **No real-world politics** — no presidents, no wars, no elections
 2. **No personal attacks** — comedy targets roles, not people
-3. **No religious humor** — Islam, Christianity, etc. are off-limits
+3. **No religious humor** — off-limits
 4. **No explicit content** — family-friendly
-5. **No football misinformation** — rules of the game are respected
-6. **No real brand names** — all brands are fictional
+5. **No football misinformation** — rules of the game respected
+6. **No real brand names** — all brands fictional
 7. **No hate speech** — comedy, not cruelty
+
+### Comedy Policy
+
+**نسخر من:**
+- القرار الإداري الغبي
+- التناقض بين الكلام والواقع
+- المبالغة الإعلامية
+- الحظ السيئ
+- البيروقراطية
+- غرور الشخصيات الأصلية
+
+**لا نسخر من:**
+- الجمهور كفئة
+- شكل أو دين أو لهجة أو أصل الأشخاص
+- الإصابات أو المآسي الشخصية
+- اتهامات حقيقية أو شائعات واقعية
+- لاعب حقيقي في موقف مختلق
+
+### Naming Policy
+
+| الشيء | السياسة |
+|---|---|
+| أندية عالم الكورة | أسماء وشعارات وشخصيات خيالية أصلية بالكامل |
+| النجوم الحقيقيون | يمكن ذكرهم عند الحديث عن خبر موثوق فقط |
+| الصور والشعارات الحقيقية | لا تجعلها أصولًا ثابتة للبراند |
+| شخصيات "تسريبات" | إشاعاتها مستحيلة وعبثية بوضوح |
+
+### Dialect Policy
+
+| الشخصية | اللغة |
+|---|---|
+| الشخصيات المصرية | مصرية واضحة وغير مغلقة |
+| الشخصيات الخليجية | خليجية طبيعية، لا كاريكاتير |
+| الراوي والمعلومات | فصحى مبسطة |
+| النصوص على الشاشة | عربية معيارية قصيرة |
 
 ---
 
-## 12. File Structure
+## 10. Revenue Model
+
+### Phased Approach
+
+| المرحلة | مصدر الدخل | ما لا يجب الاعتماد عليه |
+|---|---|---|
+| 0–3 أشهر | لا شيء تقريبًا | AdSense أو الرعايات الكبيرة |
+| 3–6 أشهر | رعاية صغيرة إن ظهر تفاعل | أرباح Shorts |
+| 6–12 شهرًا | رعاية مندمجة + منتجات رقمية + AdSense | الاعتماد على مصدر واحد |
+| السنة الثانية | تراخيص + شراكات + منتجات أندية خيالية | الاستمرار كقناة فقط |
+
+### Sponsorship Integration
+
+- "استوديو عالم الكورة مقدم من…" في افتتاح المحتوى
+- راعي خيالي على لوحات ملعب داخل العالم (بإفصاح)
+- رمز خصم أو CTA في النهاية
+- لا يسمح للراعي بتغيير نتائج матчات أو إفساد الـCanon
+
+---
+
+## 11. File Structure
 
 ```
 ALAM_EL_KORA/
-│
 ├── WORLD_BIBLE.md          ← This file (constitution)
-│
+├── BRAND_KIT.md            ← Visual identity guide
 ├── CANON/
-│   ├── timeline.md         ← History of the world
-│   ├── geography.md        ← Maps, cities, regions
-│   ├── rules.md            ← Physics, logic, constraints
-│   └── history.md          ← Major events
-│
+│   └── CANON_TRACKER.md    ← Episode-by-episode canon log
+├── CHARACTERS/             ← Character YAMLs
+│   ├── hamza.yaml
+│   ├── ragheb_tayeb.yaml
+│   ├── hossam.yaml
+│   └── abu_salah.yaml
+├── CLUBS/                  ← Club YAMLs
+│   ├── nile_fc.yaml
+│   ├── fortress_fc.yaml
+│   ├── sky_hilal_fc.yaml
+│   └── madrid_royal_fc.yaml
+├── CONTENT/
+│   ├── COMEDY_POLICY.md
+│   ├── NAMING_POLICY.md
+│   └── DIALECT_POLICY.md
+├── STORIES/
+│   └── SEASON_1_WAD_AWRUBA.md
 ├── UNIVERSES/
-│   ├── prime/              ← Foundation reality
-│   ├── what_if/            ← Speculative scenarios
-│   ├── chaos/              ← Pure comedy
-│   ├── legends/            ← Mythic versions
-│   ├── mockumentary/       ← Fake documentaries
-│   └── trendverse/         ← Real-time reactions
-│
-├── CLUBS/                  ← Club definitions (YAML)
-├── CHARACTERS/             ← Character definitions (YAML)
-├── COACHES/                ← Coach definitions (YAML)
-├── MEDIA/                  ← Media personalities (YAML)
-├── STADIUMS/               ← Stadium definitions (YAML)
-├── TOURNAMENTS/            ← Tournament definitions (YAML)
-├── EVENTS/                 ← Story events (YAML)
-├── STORIES/                ← Narrative outlines (Markdown)
-├── IDEAS/                  ← Content ideas (Markdown)
-└── CONTENT/                ← Published content metadata (YAML)
+│   ├── prime/
+│   └── trendverse/
+├── EVENTS/
+├── TOURNAMENTS/
+├── STADIUMS/
+├── COACHES/
+├── MEDIA/
+└── IDEAS/
 ```
 
 ---
 
-## 13. Version History
+## 12. Version History
 
 | Version | Date | Changes |
-|---------|------|---------|
-| 1.0 | 2026-09-16 | Initial world bible — identity, multiverse, character system, club system, content engine |
+|---|---|---|
+| 1.0 | 2026-09-16 | Initial world bible |
+| 2.0 | 2026-09-18 | Full rebrand: عالم الكورة, 4 launch characters, 4 launch clubs, PRIME+TRENDVERSE only, comedy/naming/dialect policies, revenue model |
 
 ---
 
