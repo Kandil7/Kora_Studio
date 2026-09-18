@@ -54,6 +54,14 @@ class CharacterProfile(BaseModel):
     reference_images: list[str] = Field(default_factory=list)  # Paths to reference images
     voice_id: str | None = None  # TTS voice mapping
     tags: list[str] = Field(default_factory=list)
+    # ComfyUI generation fields
+    prompt_prefix: str = ""  # Stable prompt prefix for character consistency
+    negative_prompt: str = "real person, celebrity, real football logo, watermark, distorted face, extra fingers, blurry, photorealistic"
+    approved_seeds: list[int] = Field(default_factory=list)  # seeds that produced good results
+    expression_library: dict[str, str] = Field(
+        default_factory=dict
+    )  # {"angry": "furrowed brows...", ...}
+    style_lock: str = "premium stylized 2D Arabic football motion-comic"  # locked art style
 
     @property
     def default_outfit(self) -> CharacterOutfit | None:
@@ -158,35 +166,67 @@ class CharacterRegistry:
         character_id: str,
         scene_description: str = "",
         outfit: str = "default",
+        expression: str = "",
     ) -> str:
         """Generate a consistent prompt for a character.
 
-        Combines character appearance with scene description.
+        When prompt_prefix is set, uses it as the stable identity base.
+        Otherwise builds from appearance fields.
         """
         profile = self._characters.get(character_id)
         if profile is None:
             return scene_description
 
-        # Build appearance description
-        appearance = profile.appearance
-        parts = [
-            f"{appearance.gender} character",
-            f"{appearance.age_range} years old",
-            f"{appearance.skin_tone} skin",
-            f"{appearance.hair_color} hair, {appearance.hair_style}",
-            f"{appearance.eye_color} eyes",
-        ]
+        # Use prompt_prefix if defined (preferred for consistency)
+        if profile.prompt_prefix:
+            parts = [profile.prompt_prefix]
+        else:
+            # Build from appearance
+            appearance = profile.appearance
+            parts = [
+                f"{appearance.gender} character",
+                f"{appearance.age_range} years old",
+                f"{appearance.skin_tone} skin",
+                f"{appearance.hair_color} hair, {appearance.hair_style}",
+                f"{appearance.eye_color} eyes",
+            ]
 
         # Add outfit
         outfit_obj = profile.get_outfit(outfit)
         if outfit_obj and outfit_obj.description:
             parts.append(f"wearing {outfit_obj.description}")
 
+        # Add expression from expression library
+        if expression and profile.expression_library:
+            expr = profile.expression_library.get(expression, "")
+            if expr:
+                parts.append(expr)
+        elif expression:
+            parts.append(f"{expression} expression")
+
         # Add scene
         if scene_description:
             parts.append(scene_description)
 
+        # Add style lock
+        if profile.style_lock:
+            parts.append(profile.style_lock)
+
         return ", ".join(parts)
+
+    def get_negative_prompt(self, character_id: str) -> str:
+        """Get the negative prompt for a character."""
+        profile = self._characters.get(character_id)
+        if profile is None:
+            return "blurry, low quality, distorted"
+        return profile.negative_prompt
+
+    def get_master_reference(self, character_id: str) -> str | None:
+        """Get the first reference image for a character (master reference)."""
+        profile = self._characters.get(character_id)
+        if profile is None or not profile.reference_images:
+            return None
+        return profile.reference_images[0]
 
     def get_consistency_report(self) -> dict[str, dict]:
         """Generate consistency report for all characters."""
