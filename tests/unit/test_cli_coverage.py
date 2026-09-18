@@ -318,7 +318,7 @@ class TestDashboardCommand:
     @patch("kora.core.hardware.detect_system_info")
     @patch("kora.core.providers.check_comfyui")
     @patch("kora.core.providers.check_ollama")
-    def test_dashboard(self, mock_sysinfo, mock_comfyui, mock_ollama, runner) -> None:
+    def test_dashboard(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
         gpu = MagicMock()
         gpu.name = "RTX 5000"
         gpu.vram_total_gb = 16.0
@@ -340,7 +340,7 @@ class TestDashboardCommand:
     @patch("kora.core.hardware.detect_system_info")
     @patch("kora.core.providers.check_comfyui")
     @patch("kora.core.providers.check_ollama")
-    def test_dashboard_all_down(self, mock_sysinfo, mock_comfyui, mock_ollama, runner) -> None:
+    def test_dashboard_all_down(self, mock_ollama, mock_comfyui, mock_sysinfo, runner) -> None:
         gpu = MagicMock()
         gpu.name = "No GPU"
         gpu.vram_total_gb = 0
