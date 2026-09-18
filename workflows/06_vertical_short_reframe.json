@@ -1,0 +1,11 @@
+{
+  "description": "Reframe 16:9 episode content to 9:16 for YouTube Shorts / TikTok / Instagram Reels.",
+  "purpose": "Extract vertical shorts from horizontal episode content.",
+  "settings": {
+    "source_resolution": "1920x1080",
+    "target_resolution": "1080x1920",
+    "crop_strategy": "center_with_subtitle_space"
+  },
+  "notes": "This is typically done in FFmpeg, not ComfyUI. Template here for reference.",
+  "ffmpeg_command": "ffmpeg -i {input} -vf \"crop=ih*9/16:ih:(iw-ih*9/16)/2:0,scale=1080:1920\" -c:v libx264 -crf 23 {output}"
+}
