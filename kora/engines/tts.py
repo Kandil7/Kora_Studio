@@ -519,3 +519,132 @@ class PlaceholderSTTEngine(BaseSTTEngine):
             segments=[{"start": 0.0, "end": 1.0, "text": "[placeholder]"}],
             language=language,
         )
+
+
+class QwenCleoSTTEngine(BaseSTTEngine):
+    """QwenCleo ASR engine for Egyptian Arabic speech-to-text.
+
+    Uses mohammedaly22/QwenCleo-ASR (1.7B params, Apache-2.0).
+    Best open-source ASR for Egyptian Arabic and Arabic/English code-switching.
+    WER: 19.85% overall, 20.75% code-switching.
+
+    Requires: pip install qwencleo-asr
+    Requires CUDA GPU (RTX 5000 16GB sufficient).
+    """
+
+    def __init__(
+        self,
+        model_id: str = "mohammedaly22/QwenCleo-ASR",
+        device: str = "cuda:0",
+        dtype: str = "bfloat16",
+        max_new_tokens: int = 256,
+    ) -> None:
+        self._model_id = model_id
+        self._device = device
+        self._dtype = dtype
+        self._max_new_tokens = max_new_tokens
+        self._asr = None  # Lazy-loaded QwenCleoASR instance
+
+    def _ensure_model(self):
+        """Lazily load the QwenCleoASR model on first use."""
+        if self._asr is not None:
+            return self._asr
+
+        try:
+            from qwencleo_asr import QwenCleoASR
+        except ImportError:
+            raise ImportError(
+                "qwencleo-asr is required for QwenCleoSTTEngine. "
+                "Install with: pip install qwencleo-asr"
+            )
+
+        logger.info(
+            "Loading QwenCleo-ASR model %s on %s (%s)",
+            self._model_id,
+            self._device,
+            self._dtype,
+        )
+        self._asr = QwenCleoASR(
+            model_id=self._model_id,
+            device=self._device,
+            dtype=self._dtype,
+            max_new_tokens=self._max_new_tokens,
+            quiet=True,
+        )
+        return self._asr
+
+    def transcribe(self, audio_path: Path, language: str = "ar") -> STTResult:
+        """Transcribe audio file to text using QwenCleo-ASR.
+
+        Args:
+            audio_path: Path to audio file (WAV, MP3, etc.)
+            language: Language hint ("ar" for Arabic, None for auto-detect)
+
+        Returns:
+            STTResult with transcribed text.
+        """
+        asr = self._ensure_model()
+
+        # Map language codes to Qwen3-ASR language names
+        lang_map = {"ar": "Arabic", "en": "English", "msa": "Arabic"}
+        lang_hint = lang_map.get(language, language)
+
+        result = asr.transcribe(
+            audio=str(audio_path),
+            language=lang_hint,
+            normalize=True,
+        )
+
+        return STTResult(
+            text=result.text,
+            language=result.language or language,
+            duration=0.0,  # QwenCleo doesn't return duration
+            confidence=0.0,  # QwenCleo doesn't return confidence scores
+        )
+
+    def transcribe_with_timestamps(self, audio_path: Path, language: str = "ar") -> STTResult:
+        """Transcribe audio with word-level timestamps via forced alignment.
+
+        Uses the underlying Qwen3ASRModel with return_time_stamps=True.
+        Falls back to basic transcription if timestamp extraction fails.
+        """
+        asr = self._ensure_model()
+
+        lang_map = {"ar": "Arabic", "en": "English", "msa": "Arabic"}
+        lang_hint = lang_map.get(language, language)
+
+        try:
+            # Access the underlying Qwen3ASRModel for timestamp support
+            model = asr._ensure_model()
+            results = model.transcribe(
+                audio=str(audio_path),
+                language=lang_hint,
+                return_time_stamps=True,
+            )
+            r = results[0]
+
+            segments = []
+            if r.time_stamps is not None:
+                # ForcedAlignResult has words with start/end times
+                ts = r.time_stamps
+                if hasattr(ts, "words") and ts.words:
+                    for w in ts.words:
+                        segments.append(
+                            {
+                                "start": getattr(w, "start", 0.0),
+                                "end": getattr(w, "end", 0.0),
+                                "text": getattr(w, "word", ""),
+                            }
+                        )
+
+            return STTResult(
+                text=r.text,
+                language=r.language or language,
+                segments=segments,
+                duration=segments[-1]["end"] if segments else 0.0,
+                confidence=0.0,
+            )
+
+        except Exception as e:
+            logger.warning("Timestamp extraction failed, falling back to basic: %s", e)
+            return self.transcribe(audio_path, language)

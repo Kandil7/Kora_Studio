@@ -40,6 +40,10 @@ namaa = [
     "huggingface-hub>=0.24.0",
 ]
 
+stt = [
+    "qwencleo-asr>=0.2.0",
+]
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
