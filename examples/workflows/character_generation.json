@@ -1,6 +1,6 @@
 {
-  "last_node_id": 6,
-  "last_link_id": 5,
+  "last_node_id": 11,
+  "last_link_id": 10,
   "nodes": [
     {
       "id": 1,
@@ -20,11 +20,11 @@
     },
     {
       "id": 3,
-      "type": "CLIPTextEncode",
+      "type": "FluxGuidance",
       "pos": [500, 350],
-      "size": [400, 200],
+      "size": [240, 80],
       "properties": {},
-      "widgets_values": ["blurry, low quality, distorted, ugly"]
+      "widgets_values": [3.5]
     },
     {
       "id": 4,
@@ -36,14 +36,46 @@
     },
     {
       "id": 5,
-      "type": "KSampler",
-      "pos": [1000, 100],
-      "size": [315, 262],
+      "type": "BasicGuider",
+      "pos": [800, 100],
+      "size": [263, 46],
       "properties": {},
-      "widgets_values": [42, "randomize", 20, 7, "euler", "normal", 1]
+      "widgets_values": []
     },
     {
       "id": 6,
+      "type": "KSamplerSelect",
+      "pos": [800, 200],
+      "size": [268, 58],
+      "properties": {},
+      "widgets_values": ["euler"]
+    },
+    {
+      "id": 7,
+      "type": "BasicScheduler",
+      "pos": [800, 300],
+      "size": [268, 106],
+      "properties": {},
+      "widgets_values": ["normal", 20, 1]
+    },
+    {
+      "id": 8,
+      "type": "SamplerCustomAdvanced",
+      "pos": [1100, 100],
+      "size": [275, 178],
+      "properties": {},
+      "widgets_values": []
+    },
+    {
+      "id": 9,
+      "type": "RandomNoise",
+      "pos": [1100, 350],
+      "size": [268, 82],
+      "properties": {},
+      "widgets_values": [42]
+    },
+    {
+      "id": 10,
       "type": "VAEDecode",
       "pos": [1400, 100],
       "size": [210, 46],
@@ -51,7 +83,7 @@
       "widgets_values": []
     },
     {
-      "id": 7,
+      "id": 11,
       "type": "SaveImage",
       "pos": [1400, 200],
       "size": [315, 270],
@@ -61,11 +93,17 @@
   ],
   "links": [
     [1, 1, 0, 5, 0, "MODEL"],
-    [2, 2, 0, 5, 1, "CONDITIONING"],
-    [3, 3, 0, 5, 2, "CONDITIONING"],
-    [4, 4, 0, 5, 3, "LATENT"],
-    [5, 5, 0, 6, 0, "LATENT"],
-    [6, 1, 1, 6, 1, "VAE"],
-    [7, 6, 0, 7, 0, "IMAGE"]
+    [2, 1, 1, 2, 0, "CLIP"],
+    [3, 2, 0, 3, 0, "CONDITIONING"],
+    [4, 3, 0, 5, 1, "CONDITIONING"],
+    [5, 1, 0, 7, 0, "MODEL"],
+    [6, 5, 0, 8, 1, "GUIDER"],
+    [7, 6, 0, 8, 2, "SAMPLER"],
+    [8, 7, 0, 8, 3, "SIGMAS"],
+    [9, 4, 0, 8, 4, "LATENT"],
+    [10, 9, 0, 8, 0, "NOISE"],
+    [11, 8, 0, 10, 0, "LATENT"],
+    [12, 1, 2, 10, 1, "VAE"],
+    [13, 10, 0, 11, 0, "IMAGE"]
   ]
 }

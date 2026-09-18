@@ -69,25 +69,30 @@ class TestComfyUIVisualEngine:
         req = VisualRequest(id="test1", prompt="a cartoon", seed=42)
         workflow = engine._build_image_workflow(req)
         assert "1" in workflow
-        assert workflow["5"]["inputs"]["seed"] == 42
+        assert workflow["9"]["inputs"]["noise_seed"] == 42
 
     def test_build_image_workflow_random_seed(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = VisualRequest(id="test1", prompt="a cartoon")
         workflow = engine._build_image_workflow(req)
-        assert "seed" in workflow["5"]["inputs"]
+        assert "noise_seed" in workflow["9"]["inputs"]
 
-    def test_build_image_workflow_negative_prompt_default(self) -> None:
+    def test_build_image_workflow_flux_guidance(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
-        req = VisualRequest(id="test1", prompt="a cartoon", negative_prompt="")
+        req = VisualRequest(id="test1", prompt="a cartoon", cfg_scale=3.5)
         workflow = engine._build_image_workflow(req)
-        assert workflow["3"]["inputs"]["text"] == "blurry, low quality"
+        assert workflow["3"]["class_type"] == "FluxGuidance"
+        assert workflow["3"]["inputs"]["guidance"] == 3.5
 
-    def test_build_image_workflow_custom_negative(self) -> None:
+    def test_build_image_workflow_flux_nodes(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
-        req = VisualRequest(id="test1", prompt="a cartoon", negative_prompt="ugly")
+        req = VisualRequest(id="test1", prompt="a cartoon")
         workflow = engine._build_image_workflow(req)
-        assert workflow["3"]["inputs"]["text"] == "ugly"
+        assert workflow["5"]["class_type"] == "BasicGuider"
+        assert workflow["6"]["class_type"] == "KSamplerSelect"
+        assert workflow["7"]["class_type"] == "BasicScheduler"
+        assert workflow["8"]["class_type"] == "SamplerCustomAdvanced"
+        assert workflow["9"]["class_type"] == "RandomNoise"
 
     def test_download_image(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
