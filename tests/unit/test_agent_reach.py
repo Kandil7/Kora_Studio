@@ -223,3 +223,53 @@ class TestAgentReachProvider:
         p = AgentReachProvider()
         output = p.doctor()
         assert "All channels OK" in output
+
+    @patch("subprocess.run")
+    def test_get_tiktok_videos(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(
+            returncode=0,
+            stdout=json.dumps([{"title": "TikTok Video 1", "snippet": "Funny football"}]),
+            stderr="",
+        )
+        p = AgentReachProvider()
+        results = p.get_tiktok_videos("Egyptian football", limit=5)
+        assert len(results) == 1
+        assert results[0].platform == "tiktok"
+
+    @patch("subprocess.run")
+    def test_get_pinterest_pins(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(
+            returncode=0,
+            stdout=json.dumps([{"title": "Pinterest Pin 1", "snippet": "Comedy character"}]),
+            stderr="",
+        )
+        p = AgentReachProvider()
+        results = p.get_pinterest_pins("Egyptian comedy", limit=5)
+        assert len(results) == 1
+        assert results[0].platform == "pinterest"
+
+    @patch("subprocess.run")
+    def test_get_quora_answers(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(
+            returncode=0,
+            stdout=json.dumps([{"title": "Quora Question", "snippet": "Answer about football"}]),
+            stderr="",
+        )
+        p = AgentReachProvider()
+        results = p.get_quora_answers("Egyptian football culture", limit=5)
+        assert len(results) == 1
+        assert results[0].platform == "quora"
+
+    @patch("subprocess.run")
+    def test_search_includes_new_platforms(self, mock_run: MagicMock) -> None:
+        mock_run.return_value = MagicMock(
+            returncode=0,
+            stdout=json.dumps([{"title": "Result", "snippet": "Content"}]),
+            stderr="",
+        )
+        p = AgentReachProvider()
+        result = p.search("test query")
+        # Default platforms now include tiktok, pinterest, quora
+        assert "tiktok" in result.platforms
+        assert "pinterest" in result.platforms
+        assert "quora" in result.platforms

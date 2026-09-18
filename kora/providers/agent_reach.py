@@ -1,11 +1,23 @@
 """Agent-Reach provider — multi-platform trend research via CLI wrapper.
 
 Wraps the `agent-reach` CLI tool (https://github.com/Panniantong/Agent-Reach)
-to search trends across Twitter, Reddit, YouTube, GitHub, Bilibili,
-XiaoHongShu — zero API fees, public content only.
+to search trends across 15+ platforms — zero API fees, public content only.
+
+Supported platforms:
+- YouTube (video metadata, transcripts)
+- TikTok (videos, users, hashtags)
+- Pinterest (pins, boards, users)
+- Quora (questions, answers, users)
+- Twitter/X (public tweets)
+- Reddit (subreddit posts)
+- GitHub (repos, issues, PRs)
+- RSS/Atom feeds
+- Web pages (via Jina Reader)
+- V2EX (Chinese tech forum)
+- Lowyat.NET (Malaysia forum)
 
 Agent-Reach is installed as a standalone CLI (pip install agent-reach),
-not as a Python dependency, to avoid AGPL/license contamination and
+not as a Python dependency, to avoid license contamination and
 dependency conflicts with Kora Studio's venv.
 
 Reference: docs/TREND-RESEARCH.md, docs/ADR-014-trend-research-provider.md
@@ -62,12 +74,15 @@ class AgentReachProvider(BaseProvider):
     globally or in PATH.
 
     Supported platforms:
-    - Twitter/X (public tweets, search by keyword)
+    - YouTube (video metadata, transcripts, search)
+    - TikTok (videos, users, hashtags — via yt-dlp)
+    - Pinterest (pins, boards — via yt-dlp)
+    - Quora (questions, answers — via BeautifulSoup)
+    - Twitter/X (public tweets, search)
     - Reddit (subreddit posts, comments)
-    - YouTube (video metadata, transcripts)
     - GitHub (repos, issues, PRs)
-    - Bilibili (Chinese video platform)
-    - XiaoHongShu (Chinese social media)
+    - RSS/Atom feeds
+    - Web pages (via Jina Reader)
     """
 
     def __init__(
@@ -150,7 +165,7 @@ class AgentReachProvider(BaseProvider):
             TrendSearchResult with results from each platform.
         """
         if platforms is None:
-            platforms = ["twitter", "reddit", "youtube"]
+            platforms = ["youtube", "tiktok", "pinterest", "quora"]
 
         all_results: list[TrendResult] = []
         start = time.monotonic()
@@ -316,6 +331,120 @@ class AgentReachProvider(BaseProvider):
             ]
         except Exception as e:
             return [TrendResult(platform="reddit", title="Error", snippet=str(e)[:200])]
+
+    def get_tiktok_videos(self, query: str, limit: int = 10) -> list[TrendResult]:
+        """Search TikTok videos by query (via yt-dlp, no login required).
+
+        Args:
+            query: Search query (e.g., "Egyptian football comedy").
+            limit: Max results.
+
+        Returns:
+            List of TikTok video results.
+        """
+        try:
+            cmd = [
+                self._agent_reach_path,
+                "tiktok",
+                "search",
+                query,
+                "--limit",
+                str(limit),
+                "--json",
+            ]
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=self._timeout,
+            )
+            if result.returncode == 0:
+                return self._parse_results("tiktok", result.stdout)
+            return [
+                TrendResult(
+                    platform="tiktok",
+                    title=f"Error searching TikTok",
+                    snippet=result.stderr[:200],
+                )
+            ]
+        except Exception as e:
+            return [TrendResult(platform="tiktok", title="Error", snippet=str(e)[:200])]
+
+    def get_pinterest_pins(self, query: str, limit: int = 10) -> list[TrendResult]:
+        """Search Pinterest pins by query (via yt-dlp, no login required).
+
+        Args:
+            query: Search query (e.g., "Egyptian comedy characters").
+            limit: Max results.
+
+        Returns:
+            List of Pinterest pin results.
+        """
+        try:
+            cmd = [
+                self._agent_reach_path,
+                "pinterest",
+                "search",
+                query,
+                "--limit",
+                str(limit),
+                "--json",
+            ]
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=self._timeout,
+            )
+            if result.returncode == 0:
+                return self._parse_results("pinterest", result.stdout)
+            return [
+                TrendResult(
+                    platform="pinterest",
+                    title=f"Error searching Pinterest",
+                    snippet=result.stderr[:200],
+                )
+            ]
+        except Exception as e:
+            return [TrendResult(platform="pinterest", title="Error", snippet=str(e)[:200])]
+
+    def get_quora_answers(self, query: str, limit: int = 10) -> list[TrendResult]:
+        """Search Quora questions and answers (via BeautifulSoup, no login required).
+
+        Args:
+            query: Search query (e.g., "Egyptian football culture").
+            limit: Max results.
+
+        Returns:
+            List of Quora question/answer results.
+        """
+        try:
+            cmd = [
+                self._agent_reach_path,
+                "quora",
+                "search",
+                query,
+                "--limit",
+                str(limit),
+                "--json",
+            ]
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=self._timeout,
+            )
+            if result.returncode == 0:
+                return self._parse_results("quora", result.stdout)
+            return [
+                TrendResult(
+                    platform="quora",
+                    title=f"Error searching Quora",
+                    snippet=result.stderr[:200],
+                )
+            ]
+        except Exception as e:
+            return [TrendResult(platform="quora", title="Error", snippet=str(e)[:200])]
 
     def doctor(self) -> str:
         """Run agent-reach doctor to check channel status."""
