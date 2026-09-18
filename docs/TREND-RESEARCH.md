@@ -1,36 +1,60 @@
 # Trend Research — Kora Studio v1.1.0+
 
 **Last updated:** 2026-09-18
-**Status:** Complete — Agent-Reach integration, 40 unit tests
+**Status:** Complete — Agent-Reach v1.5.0 integration, 25+ unit tests, 15+ platforms
 
 ---
 
 ## Overview
 
-Kora Studio integrates [Agent-Reach](https://github.com/Panniantong/Agent-Reach) for automated trend research across 6 platforms: Twitter/X, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu.
+Kora Studio integrates [Agent-Reach v1.5.0](https://github.com/kafkarahman/agent-reach-my) for automated trend research across **15+ platforms** — zero API fees, public content only.
 
 Trend research is the **first stage** of the content pipeline — it informs script generation with real, current data.
+
+## Supported Platforms
+
+| Platform | Method | Login Required | Backend | Status |
+|----------|--------|----------------|---------|--------|
+| **YouTube** | `search`, `transcript` | No | yt-dlp | ✅ Working |
+| **TikTok** | `get_tiktok_videos()` | No | yt-dlp | ✅ Working |
+| **Pinterest** | `get_pinterest_pins()` | No | yt-dlp | ✅ Working |
+| **Quora** | `get_quora_answers()` | No | BeautifulSoup | ✅ Working |
+| Twitter/X | `search` | No | Scraper | ✅ Working |
+| Reddit | `search`, `get_reddit_posts()` | No | Scraper | ✅ Working |
+| GitHub | `search` | No | gh CLI | ✅ Working |
+| RSS/Atom | `read` | No | feedparser | ✅ Working |
+| Web Pages | `read` | No | Jina Reader | ✅ Working |
+| V2EX | `search` | No | Public API | ✅ Working |
+| Bilibili | `search` | No | B站 API | ✅ Working |
+| Lowyat.NET | `search` | No | BeautifulSoup | ✅ Working |
+| XHS (小红书) | `search` | No | Scraper | 🔒 Login required |
+| Instagram | `search` | No | yt-dlp | 🔒 Login required |
+| Facebook | `search` | No | Scraper | 🔒 Login required |
 
 ## Architecture
 
 ```
 Query → Agent-Reach CLI → TrendSearchResult → TrendsEngine → EpisodeBrief → Script Generation
                                 ↓
-                        6 platforms:
+                        15+ platforms:
+                        - YouTube (video metadata + transcripts)
+                        - TikTok (videos, users, hashtags — yt-dlp)
+                        - Pinterest (pins, boards — yt-dlp)
+                        - Quora (questions, answers — BeautifulSoup)
                         - Twitter/X (public tweets)
                         - Reddit (posts + comments)
-                        - YouTube (video metadata + transcripts)
                         - GitHub (repos + issues)
-                        - Bilibili (Chinese video)
-                        - XiaoHongShu (Chinese social)
+                        - RSS/Atom feeds
+                        - Web pages (Jina Reader)
+                        + 6 more (V2EX, Bilibili, Lowyat, etc.)
 ```
 
 ### Provider: `kora/providers/agent_reach.py`
 
 - Wraps `agent-reach` CLI via `subprocess`
-- No Python dependency installed in Kora venv
+- No Python dependency installed in Kora venv (isolated)
 - MIT license (no AGPL contamination)
-- Supports: search, YouTube transcripts, Reddit posts, doctor
+- Supports: search, YouTube transcripts, Reddit posts, TikTok videos, Pinterest pins, Quora answers, doctor
 
 ### Engine: `kora/engines/trends.py`
 
@@ -45,13 +69,13 @@ Query → Agent-Reach CLI → TrendSearchResult → TrendsEngine → EpisodeBrie
 ```bash
 # Search trends across platforms
 kora trends search "كرة القدم"
-kora trends search "VAR controversy" -p twitter -p youtube
+kora trends search "VAR controversy" -p youtube -p tiktok
 
 # Analyze trends + generate episode briefs
 kora trends analyze "كرة القدم" -o projects/.kora/trends
 
 # Generate a brief from a specific topic
-kora trends brief " محمد صلاح يخسر كأس العالم" -a "The fans went crazy"
+kora trends brief "محمد صلاح يخسر كأس العالم" -a "The fans went crazy"
 
 # Check Agent-Reach status
 kora trends doctor
@@ -59,27 +83,42 @@ kora trends doctor
 
 ## Installation
 
-### 1. Install Agent-Reach
+### 1. Install Agent-Reach v1.5.0
 
 ```bash
-# Option A: pipx (recommended)
-pipx install https://github.com/Panniantong/agent-reach/archive/main.zip
+# Install the fork with 15+ platforms (TikTok, Pinterest, Quora, etc.)
+pip install git+https://github.com/kafkarahman/agent-reach-my.git
+```
 
-# Option B: venv
-python -m venv ~/.agent-reach-venv
-source ~/.agent-reach-venv/bin/activate
-pip install https://github.com/Panniantong/agent-reach/archive/main.zip
+### 2. Install Additional Channels
+
+```bash
+# Install YouTube and RSS channels (included by default)
 agent-reach install --env=auto
+
+# Or install specific channels
+agent-reach install youtube
+agent-reach install rss
 ```
 
-### 2. Verify Installation
+### 3. Verify Installation
 
 ```bash
-agent-reach --version
-agent-reach doctor
+agent-reach --version    # v1.5.0
+agent-reach doctor       # Check all channels
 ```
 
-### 3. Kora Integration
+Expected output:
+```
+✅ TikTok — yt-dlp installed
+✅ Pinterest — yt-dlp installed
+✅ Quora — BeautifulSoup4 installed
+✅ YouTube — yt-dlp installed
+✅ RSS/Atom — available
+✅ Web Pages — Jina Reader available
+```
+
+### 4. Kora Integration
 
 No additional steps — Kora's `AgentReachProvider` auto-detects `agent-reach` in PATH.
 
@@ -91,9 +130,33 @@ No additional steps — Kora's `AgentReachProvider` auto-detects `agent-reach` i
 from kora.providers.agent_reach import AgentReachProvider
 
 provider = AgentReachProvider()
-result = provider.search("كرة القدم", platforms=["twitter", "youtube"])
+
+# Search all default platforms (YouTube, TikTok, Pinterest, Quora)
+result = provider.search("كرة القدم")
 for r in result.results:
     print(f"[{r.platform}] {r.title}")
+
+# Search specific platforms
+result = provider.search("Egyptian comedy", platforms=["tiktok", "youtube"])
+```
+
+### Platform-Specific Searches
+
+```python
+# TikTok
+tiktok_results = provider.get_tiktok_videos("Egyptian football comedy", limit=5)
+
+# Pinterest
+pinterest_results = provider.get_pinterest_pins("Egyptian comedy character", limit=5)
+
+# Quora
+quora_results = provider.get_quora_answers("Egyptian football culture", limit=5)
+
+# YouTube transcript
+transcript = provider.get_youtube_transcript("https://youtube.com/watch?v=123")
+
+# Reddit
+reddit_results = provider.get_reddit_posts("soccer", "VAR controversy", limit=5)
 ```
 
 ### Analyze Trends
@@ -198,8 +261,9 @@ python -m pytest tests/unit/ -q
 | Public content only | Can't access private/locked accounts | Use public trends |
 | Twitter anti-scraping | ~80% accuracy on Twitter | Use multiple platforms |
 | Reddit rate limits | 10s delay on some queries | Add retry logic |
-| No Instagram/TikTok native search | Can't search directly | Use YouTube/Twitter as proxy |
+| XHS/Instagram/Facebook | Require login | Use YouTube/TikTok as proxy |
 | Arabic content varies | Some platforms have less Arabic | Use multiple platforms |
+| Scraping-based | May break if platforms change | Monitor with `kora trends doctor` |
 
 ## Files
 
@@ -208,7 +272,7 @@ python -m pytest tests/unit/ -q
 | `kora/providers/agent_reach.py` | Agent-Reach CLI wrapper (provider) |
 | `kora/engines/trends.py` | Trend analysis engine |
 | `kora/cli.py` (trends group) | CLI commands: search, analyze, brief, doctor |
-| `tests/unit/test_agent_reach.py` | 21 unit tests (mocked subprocess) |
+| `tests/unit/test_agent_reach.py` | 25 unit tests (mocked subprocess) |
 | `tests/unit/test_trends.py` | 19 unit tests (mocked provider) |
 | `docs/TREND-RESEARCH.md` | This file |
 | `docs/ADR-014-trend-research-provider.md` | Decision record |

@@ -7,7 +7,7 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.1.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-910%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Tests](https://img.shields.io/badge/Tests-1007%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Coverage](https://img.shields.io/badge/Coverage-90.21%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
@@ -51,6 +51,9 @@ Audio to MP4 via FFmpeg. NVENC GPU encoding support. Timeline compiler builds pr
 
 ### World Bible
 Full fictional universe for "Alam El Kora" — 6 universes, 20 clubs, 10 tournaments, 23 characters, coaches, media, stadiums.
+
+### Trend Research
+Automated trend discovery across 15+ platforms (YouTube, TikTok, Pinterest, Quora, Twitter, Reddit, GitHub, RSS). Generate episode briefs from trending topics. Zero API fees.
 
 ### Subtitles & Publishing
 ASS/SRT subtitles with Arabic RTL support. Export for YouTube, TikTok, Instagram, Twitter, Facebook.

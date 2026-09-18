@@ -1,26 +1,27 @@
 # CURRENT-STATE.md — Kora Studio v1.1.0
 
 **Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated, Trend Research Integrated
+**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated, Trend Research Integrated, 1007 Tests Passing
 
 ---
 
 ## Summary
 
-Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content production system for Egyptian football comedy. All engines, CLI commands, API endpoints, and contracts are implemented and tested. NAMAA-Egyptian-TTS voice cloning is integrated and wired to the Voice Bible.
+Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content production system for Egyptian football comedy. All engines, CLI commands, API endpoints, and contracts are implemented and tested. NAMAA-Egyptian-TTS voice cloning is integrated and wired to the Voice Bible. Trend research supports 15+ platforms via Agent-Reach v1.5.0.
 
 | Metric | Value |
 |--------|-------|
 | Version | 1.1.0 |
-| Total Tests | 963 |
+| Total Tests | 1007 |
 | Test Coverage | 90.21% |
 | CLI Commands | 31+ |
 | REST Endpoints | 15+ |
 | WebSocket | Real-time dashboard updates |
 | Engines | 14 (all real implementations) |
 | Core Modules | 20+ |
-| Documentation | 47 files |
+| Documentation | 55+ files |
 | Contracts/Schemas | 6 JSON schemas |
+| Trend Platforms | 15+ (YouTube, TikTok, Pinterest, Quora, etc.) |
 
 ---
 
@@ -54,7 +55,9 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | WebSocket | DONE | Real-time dashboard updates |
 | World Bible | DONE | 6 universes, 20+ clubs, 10+ tournaments |
 | Brand System | DONE | Tokens, guidelines, governance |
-| Trend Research | DONE | Agent-Reach integration (6 platforms, MIT, 40 tests) |
+| Trend Research | DONE | Agent-Reach v1.5.0 (15+ platforms, MIT, 25+ tests) |
+| NAMAA Voice Cloning | DONE | Chatterbox TTS installed, lazy model loading |
+| TikTok/Pinterest/Quora | DONE | Agent-Reach v1.5.0 fork support |
 
 ### Test Coverage by Module
 
@@ -88,9 +91,8 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 
 ### 1. NAMAA Live Integration Test
 
-Unit tests cover the NAMAA engine wrapper (mocked Chatterbox). Live integration requires:
+Chatterbox TTS is installed. Next steps:
 
-- [ ] Install `chatterbox-tts` (`pip install chatterbox-tts`)
 - [ ] Place voice reference WAVs in `projects/.kora/voices/`
 - [ ] Run golden episode with NAMAA voice cloning
 - [ ] Verify cloned voice quality
@@ -101,6 +103,7 @@ The `ComfyUIVisualEngine` code is complete but requires ComfyUI to be installed.
 
 - [ ] Install ComfyUI
 - [ ] Install FLUX.1 FP8 model
+- [ ] Install Wan 2.2 Ti2V 5B model
 - [ ] Run visual generation test
 
 **Documentation:** `docs/COMFYUI-INTEGRATION.md`
@@ -131,7 +134,7 @@ All engines use abstract base classes:
 - `BaseTTSEngine` → `EdgeTTSEngine` (real), `NamaaTTSEngine` (real), `PlaceholderTTSEngine` (test)
 - `BaseVisualEngine` → `ComfyUIVisualEngine` (real), `PlaceholderVisualEngine` (test)
 - `BaseSTTEngine` → `PlaceholderSTTEngine` (test only)
-- `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`, `NamaaTTSProvider`
+- `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`, `NamaaTTSProvider`, `AgentReachProvider`, `UnoRouterProvider`
 
 ### Configuration
 
@@ -168,4 +171,5 @@ pytest tests/integration/test_golden_episode_live.py -v --run-live
 python -m pytest tests/unit/test_assembler.py -v
 python -m pytest tests/unit/test_namaa_tts.py -v
 python -m pytest tests/unit/test_voice_bible.py -v
+python -m pytest tests/unit/test_agent_reach.py -v
 ```

@@ -8,6 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **TikTok, Pinterest, Quora support** — Agent-Reach v1.5.0 fork adds 15+ platforms including TikTok (yt-dlp), Pinterest (yt-dplex), and Quora (BeautifulSoup). Zero login required for public content.
 - **NAMAA-Egyptian-TTS voice cloning** — Chatterbox Multilingual TTS (MIT, 535M params, ~3 GB VRAM) wired as optional TTS engine. Scenes whose first character has a voice reference WAV are synthesized via NAMAA with `audio_prompt_path`; others fall back to edge-tts.
 - **Voice Bible** — `VoiceBible` class maps `character_id → voice reference WAV` from `projects/.kora/voices/`. `CharacterData.voice_reference` field added to world bible characters.
 - **Per-scene TTS routing** — `EpisodeAssembler._generate_tts()` splits segments into cloned (NAMAA) vs fallback (edge-tts) based on character voice references.
@@ -25,17 +26,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Backup/DR** — SQLite backup with verification, export, restore.
 - **Structured error handling** — `ErrorCode` enum (18 codes), `KoraError`, retry classification.
 - **Progress tracking** — Step-based tracker with ETA and callbacks.
-- **8 new test files** for NAMAA provider, NAMAA engine, voice bible, and assembler voice routing.
+- **Agent-Reach trend research** — 15+ platforms (YouTube, TikTok, Pinterest, Quora, Twitter, Reddit, GitHub, RSS, Web, V2EX, Bilibili, Lowyat). Zero API fees, MIT license.
+- **UnoRouter provider** — 190+ free AI models via OpenAI-compatible API. LLM, image generation, STT, embedding support.
+- **Provider Selector** — Multi-dimension weighted scoring (7 dimensions) for automatic provider selection.
+- **Wan 2.2 Video Engine** — ComfyUI workflow integration for text-to-video and image-to-video generation.
+- **12 new test files** for Agent-Reach, UnoRouter, Provider Selector, Trends Engine, and Wan Video.
 
 ### Changed
 
-- **Test suite**: 862 → 910 tests, coverage 90.21%.
+- **Test suite**: 910 → 1007 tests, coverage 90.21%.
 - **TTS engine** now supports dual providers (edge-tts + NAMAA) with per-scene routing.
 - **EpisodeAssembler** accepts `voice_dir`, `use_namaa_when_available`, `tts_model_cache_dir` config.
 - **pyproject.toml** — Added `chatterbox-tts`, `safetensors`, `huggingface-hub` to dependencies. New `[project.optional-dependencies] namaa` group.
+- **Agent-Reach** upgraded from v0.1.0 (6 platforms) to v1.5.0 fork (15+ platforms).
+- **Default search platforms** changed from `["twitter", "reddit", "youtube"]` to `["youtube", "tiktok", "pinterest", "quora"]`.
 
 ### Fixed
 
+- Dashboard test mock targets: patched `kora.core.hardware/providers` (not `kora.cli`).
+- Dashboard test mock parameter order (decorators stack bottom-up).
 - Golden episode live test: `min_comedy_score=0.0` bypass for test mode.
 - Golden episode live test: `qc_status` case sensitivity (`PASS` vs `pass`).
 - Golden episode live test: timeline.json path discovery via `rglob`.

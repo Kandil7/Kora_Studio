@@ -3,7 +3,7 @@
 ## v1.1.0 — Full System Status
 
 **Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated, NAMAA Voice Cloning Integrated, Trend Research Integrated
+**Status:** Code-Complete, Golden Episode Validated, NAMAA Voice Cloning Integrated, Trend Research Integrated, 1007 Tests Passing
 
 | Component | Status | Tests | Coverage | Notes |
 |-----------|--------|-------|----------|-------|
@@ -31,17 +31,17 @@
 | **WebSocket** | ✅ Complete | 22+ | 96% | Real-time updates |
 | **E2E Pipeline** | ✅ Complete | 12+ | 100% | Full pipeline smoke test |
 | **Validator** | ✅ Complete | 20+ | 100% | Provider validation |
-| **Providers** | ✅ Complete | 35+ | 97% | Ollama + ComfyUI + NAMAA |
+| **Providers** | ✅ Complete | 35+ | 97% | Ollama + ComfyUI + NAMAA + Agent-Reach + UnoRouter |
 | **World Bible** | ✅ Complete | 42+ | 97% | 6 universes, 20+ clubs |
 | **STT (QwenCleo)** | ✅ Complete | 15+ | 90% | Egyptian Arabic ASR |
-| **Trend Research** | ✅ Complete | 40+ | 95% | Agent-Reach (6 platforms, MIT) |
+| **Trend Research** | ✅ Complete | 44+ | 95% | Agent-Reach v1.5.0 (15+ platforms, MIT) |
 | **Visual Generation** | ⚠️ Ready | 21+ | 99% | ComfyUI not installed |
 
 ## Test Coverage Summary
 
 | Metric | Value |
 |--------|-------|
-| Total Tests | 963 |
+| Total Tests | 1007 |
 | Test Coverage | 90.21% |
 | Modules at 100% | 7 |
 | Modules at 95%+ | 12 |
@@ -81,7 +81,7 @@ kora qc check projects/.kora/outputs/golden-001/timeline.json
 
 **Goal:** Enable per-scene voice cloning for character-specific voices
 
-**Status:** ✅ Code complete, unit tests pass
+**Status:** ✅ Code complete, Chatterbox TTS installed, unit tests pass
 
 **Steps:**
 1. Install NAMAA extras: `pip install "kora-studio[namaa]"`
@@ -117,8 +117,9 @@ python -m pytest tests/unit/test_voice_bible.py -v
 **Steps:**
 1. Install ComfyUI
 2. Download FLUX.1 dev FP8 (~13GB)
-3. Configure for RTX 5000 (Turing sm_75)
-4. Test visual generation
+3. Download Wan 2.2 Ti2V 5B (~10GB)
+4. Configure for RTX 5000 (Turing sm_75)
+5. Test visual generation
 
 **Commands:**
 ```bash
@@ -128,7 +129,10 @@ cd ComfyUI
 pip install -r requirements.txt
 
 # Download FLUX.1 dev FP8
-# Place in ComfyUI/models/checkpoints/
+hf download Comfy-Org/flux1-dev flux1-dev-fp8.safetensors --local-dir D:\AI\ComfyUI\models\checkpoints
+
+# Download Wan 2.2 Ti2V 5B
+huggingface-cli download Wan-AI/Wan2.2-TI2V-5B --local-dir D:\AI\Models\HuggingFace\Wan2.2-TI2V-5B
 
 # Start ComfyUI
 python main.py --listen 0.0.0.0 --port 8188 --force-fp16
@@ -166,12 +170,13 @@ kora system test-providers
 | **Video** | MP4 output | ✅ Working | **COMPLETE** |
 | **Visuals** | Character images | ⚠️ Needs ComfyUI | Code Ready |
 | **QC** | 16 rules | ✅ Working | **COMPLETE** |
-| **Tests** | 910+ | ✅ Passing | **COMPLETE** |
+| **Tests** | 1000+ | ✅ 1007 passing | **COMPLETE** |
 | **Coverage** | 90%+ | ✅ 90.21% | **COMPLETE** |
 | **CLI** | 31 commands | ✅ Working | **COMPLETE** |
 | **API** | REST + WebSocket | ✅ Working | **COMPLETE** |
 | **Dashboard** | Browser UI | ✅ Working | **COMPLETE** |
 | **Golden Episode** | 3 consecutive | ✅ Validated | **COMPLETE** |
+| **Trend Research** | 15+ platforms | ✅ Working | **COMPLETE** |
 
 ## What's Complete (v1.1.0)
 
@@ -204,14 +209,17 @@ All production-ready components:
 - World Bible (6 universes, 20+ clubs, 10+ tournaments, 23 characters)
 - Brand system (tokens, guidelines, governance)
 - QwenCleo ASR (Egyptian Arabic speech-to-text)
+- **Trend research** (Agent-Reach v1.5.0, 15+ platforms, TikTok/Pinterest/Quora)
+- **UnoRouter** (190+ free AI models, OpenAI-compatible API)
 
 ## What's Left
 
 | Item | Priority | Time | Status |
 |------|----------|------|--------|
-| NAMAA live integration test | Medium | 1-2h | Code ready, needs chatterbox install |
 | Voice reference WAVs (manual) | Medium | 1-2h | Record/place WAVs for characters |
 | ComfyUI install | Medium | 2-4h | Code ready, deferred |
+| FLUX.1 dev FP8 download | Medium | 30min | ~13 GB, needs HF token |
+| Wan 2.2 Ti2V 5B download | Medium | 30min | ~10 GB, needs HF token |
 | Visual generation test | Medium | 1-2h | After ComfyUI |
 | Publishing OAuth | Low | TBD | v2.0 roadmap |
 | Real STT (Whisper) | Low | TBD | Optional |
@@ -239,4 +247,8 @@ python -m pytest tests/unit/ -q
 
 # Run with coverage
 python -m pytest --cov=kora tests/unit/ --cov-report=term-missing
+
+# Search trends
+kora trends search "كرة القدم"
+kora trends analyze "كرة القدم" -o projects/.kora/trends
 ```
