@@ -1,4 +1,4 @@
-"""Tests for brand API routes."""
+"""Tests for brand API routes — عالم الكورة (ALAM EL KORA)."""
 
 from __future__ import annotations
 
@@ -18,9 +18,24 @@ class TestBrandSummary:
         r = client.get("/api/brand/summary")
         assert r.status_code == 200
         data = r.json()
-        assert data["name"] == "Kora Comedy"
-        assert data["mascot"] == "Kory"
+        assert data["name"] == "ALAM EL KORA"
+        assert data["name_ar"] == "عالم الكورة"
+        assert data["tagline"] == "كل كورة ليها حكاية"
+        assert data["type"] == "Storyworld IP"
         assert "colors" in data
+        assert "fonts" in data
+
+    def test_summary_has_description(self, client) -> None:
+        r = client.get("/api/brand/summary")
+        data = r.json()
+        assert "description" in data
+        assert len(data["description"]) > 10
+
+    def test_summary_has_logo_concept(self, client) -> None:
+        r = client.get("/api/brand/summary")
+        data = r.json()
+        assert "logo_concept" in data
+        assert "بوابة المدرج" in data["logo_concept"]
 
 
 class TestBrandColors:
@@ -28,17 +43,67 @@ class TestBrandColors:
         r = client.get("/api/brand/colors")
         assert r.status_code == 200
         data = r.json()
-        assert data["primary"] == "#0A0A0A"
-        assert data["secondary"] == "#00FF87"
+        palette = data["palette"]
+        assert palette["primary"] == "#0B1F3A"
+        assert palette["accent"] == "#C99A2E"
+        assert palette["neutral"] == "#F4F1EA"
+        assert palette["secondary"] == "#1F6B4F"
+        assert palette["urgent"] == "#E56B2F"
+
+    def test_colors_have_names(self, client) -> None:
+        r = client.get("/api/brand/colors")
+        data = r.json()
+        assert "names" in data
+        assert "primary" in data["names"]
+        assert "كحلي ليلي" in data["names"]["primary"]
+
+    def test_colors_have_ratio(self, client) -> None:
+        r = client.get("/api/brand/colors")
+        data = r.json()
+        assert "ratio" in data
+        assert "%" in data["ratio"]
+
+
+class TestBrandFonts:
+    def test_fonts(self, client) -> None:
+        r = client.get("/api/brand/fonts")
+        assert r.status_code == 200
+        data = r.json()
+        assert data["display"] == "Cairo Black"
+        assert data["body"] == "Tajawal"
+        assert data["data"] == "IBM Plex Sans Arabic"
 
 
 class TestBrandRedLines:
-    def test_red_lines(self, client) -> None:
+    def test_red_lines_structure(self, client) -> None:
         r = client.get("/api/brand/red-lines")
         assert r.status_code == 200
-        lines = r.json()
-        assert isinstance(lines, list)
-        assert len(lines) >= 5
+        data = r.json()
+        assert "absolute" in data
+        assert "comedy_policy" in data
+        assert "naming_policy" in data
+
+    def test_red_lines_absolute(self, client) -> None:
+        r = client.get("/api/brand/red-lines")
+        data = r.json()
+        assert isinstance(data["absolute"], list)
+        assert len(data["absolute"]) >= 7
+
+    def test_red_lines_comedy_policy(self, client) -> None:
+        r = client.get("/api/brand/red-lines")
+        data = r.json()
+        comedy = data["comedy_policy"]
+        assert "mock" in comedy
+        assert "never_mock" in comedy
+        assert len(comedy["mock"]) >= 5
+        assert len(comedy["never_mock"]) >= 5
+
+    def test_red_lines_naming_policy(self, client) -> None:
+        r = client.get("/api/brand/red-lines")
+        data = r.json()
+        naming = data["naming_policy"]
+        assert "original" in naming
+        assert "real_names" in naming
 
 
 class TestBrandPlatforms:
@@ -48,6 +113,19 @@ class TestBrandPlatforms:
         data = r.json()
         assert "youtube" in data
         assert "tiktok" in data
+        assert data["youtube"]["universe"] == "PRIME"
+        assert data["tiktok"]["universe"] == "TRENDVERSE"
+
+
+class TestBrandTaglines:
+    def test_taglines(self, client) -> None:
+        r = client.get("/api/brand/taglines")
+        assert r.status_code == 200
+        data = r.json()
+        assert isinstance(data, list)
+        assert len(data) >= 3
+        assert data[0]["primary"] is True
+        assert data[0]["text"] == "كل كورة ليها حكاية"
 
 
 class TestBrandReview:
