@@ -7,8 +7,8 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-red?style=for-the-badge)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.1.0-green?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-648%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
-[![Coverage](https://img.shields.io/badge/Coverage-80.98%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Tests](https://img.shields.io/badge/Tests-910%20passed-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Coverage](https://img.shields.io/badge/Coverage-90.21%25-brightgreen?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-000000?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
 ---
@@ -30,8 +30,12 @@
 ### Script Generation
 AI-powered Arabic comedy scripts using Ollama LLMs. Generate hook, punchline, and scenes with cultural relevance.
 
-### Text-to-Speech
-Arabic TTS via edge-tts with Egyptian Arabic voices (ShakirNeural, SalmaNeural). SHA256-based caching for fast re-runs.
+### Text-to-Speech (Dual Engine)
+- **edge-tts** — Free Arabic neural voices (ShakirNeural, SalmaNeural). SHA256 caching for fast re-runs.
+- **NAMAA** — Voice cloning via Chatterbox Multilingual TTS (MIT). Character-specific voices from reference WAVs. Per-scene routing.
+
+### Voice Bible
+Map character IDs to voice reference audio files. Assembler auto-routes NAMAA for characters with references, edge-tts for others.
 
 ### Timeline Engine
 JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurate editing. `timeline.json` is the source of truth for rendering.
@@ -40,13 +44,16 @@ JSON-based render timeline with video, audio, and subtitle tracks. Frame-accurat
 <td width="50%">
 
 ### Quality Control
-14 automated QC rules checking file integrity, video/audio specs, subtitles, and brand guidelines.
+16 automated QC rules checking file integrity, video/audio specs, subtitles, and brand guidelines.
 
 ### Video Assembly
 Audio to MP4 via FFmpeg. NVENC GPU encoding support. Timeline compiler builds proper filter graphs (overlay, amix, transitions).
 
 ### World Bible
 Full fictional universe for "Alam El Kora" — 6 universes, 20 clubs, 10 tournaments, 23 characters, coaches, media, stadiums.
+
+### Subtitles & Publishing
+ASS/SRT subtitles with Arabic RTL support. Export for YouTube, TikTok, Instagram, Twitter, Facebook.
 
 </td>
 </tr>
@@ -58,6 +65,12 @@ Full fictional universe for "Alam El Kora" — 6 universes, 20 clubs, 10 tournam
 
 ```bash
 pip install kora-studio
+```
+
+With NAMAA voice cloning (optional):
+
+```bash
+pip install "kora-studio[namaa]"
 ```
 
 ### 2. Check Prerequisites
@@ -133,6 +146,8 @@ kora episode render ep001 --gpu
 |-----------|---------|----------|
 | **Ollama** | Script generation | Yes (for AI scripts) |
 | **FFmpeg** | Video rendering | Yes (for video output) |
+| **edge-tts** | Text-to-speech | Yes (for audio) |
+| **chatterbox-tts** | NAMAA voice cloning | No (for character voices) |
 | **ComfyUI** | Visual generation | No (for images/video) |
 
 ## Architecture
@@ -140,11 +155,11 @@ kora episode render ep001 --gpu
 ```
 kora-studio/
 ├── kora/
-│   ├── core/                    # Core modules
+│   ├── core/                    # Core modules (21 files)
 │   │   ├── analytics.py         # Episode metrics
 │   │   ├── assets.py            # Asset registry
 │   │   ├── backup.py            # Backup/DR
-│   │   ├── config.py            # KoraSettings (deprecated)
+│   │   ├── config.py            # KoraSettings
 │   │   ├── contracts.py         # API schemas
 │   │   ├── database.py          # SQLite persistence
 │   │   ├── episode.py           # Episode aggregate
@@ -155,28 +170,34 @@ kora-studio/
 │   │   ├── retry.py             # Error recovery
 │   │   ├── state_machine.py     # Episode states
 │   │   ├── validator.py         # Provider health
-│   │   ├── world_bible.py       # Alam El Kora world engine
+│   │   ├── world_bible.py       # Alam El Kora world engine + Voice Bible
 │   │   └── workflow_registry.py # Workflow tracking
-│   ├── engines/                 # Processing engines
+│   ├── engines/                 # Processing engines (13 files)
+│   │   ├── analytics.py         # Performance feedback loop
+│   │   ├── batch.py             # Multi-episode queue
+│   │   ├── character.py         # Character consistency
 │   │   ├── compiler.py          # Timeline → FFmpeg filter graph
-│   │   ├── qc.py                # Quality control (14 rules)
+│   │   ├── publishing.py        # Platform export
+│   │   ├── qc.py                # Quality control (16 rules)
 │   │   ├── script.py            # Script generation
+│   │   ├── subtitle.py          # ASS/SRT subtitles
 │   │   ├── timeline.py          # Timeline engine
-│   │   ├── tts.py               # Text-to-speech + STT
+│   │   ├── tts.py               # TTS (edge-tts + NAMAA) + STT (QwenCleo)
 │   │   ├── video.py             # Video assembly (NVENC support)
-│   │   └── visual.py            # Image generation
+│   │   └── visual.py            # Image generation (ComfyUI)
 │   ├── pipeline/                # Assembly pipeline
-│   │   └── assembler.py         # Episode assembler (with progress callbacks)
+│   │   └── assembler.py         # Episode assembler (with voice routing)
 │   ├── apps/api/                # FastAPI + WebSocket + dashboard
 │   └── providers/               # Backend providers
 │       ├── base.py              # Provider ABC
 │       ├── comfyui.py           # ComfyUI provider
+│       ├── namaa.py             # NAMAA-Egyptian-TTS provider (Chatterbox)
 │       └── ollama.py            # Ollama provider
 ├── ALAM_EL_KORA/                # World Bible (24 dirs, 96 files)
 ├── brand/                       # Brand tokens, guidelines, governance
 ├── characters/                  # Character bibles (23 characters)
 ├── examples/                    # Example files
-├── tests/                       # Test suite (648 tests)
+├── tests/                       # Test suite (910 tests, 53 files)
 ├── docs/                        # Documentation + tutorials
 ├── pyproject.toml               # Project configuration
 └── README.md                    # This file
@@ -186,8 +207,8 @@ kora-studio/
 
 ```
 ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Brief     │────▶│   Script    │────▶│    TTS      │
-│  (Input)    │     │  (Ollama)   │     │ (edge-tts)  │
+│   Brief     │────▶│   Script    │────▶│  Review     │
+│  (Input)    │     │  (Ollama)   │     │ (Comedy)    │
 └─────────────┘     └─────────────┘     └─────────────┘
                                                 │
                                                 ▼
@@ -195,13 +216,21 @@ kora-studio/
 │   Video     │◀────│  Compiler   │◀────│  Timeline   │
 │  (FFmpeg)   │     │ (filter g.) │     │   (JSON)    │
 └─────────────┘     └─────────────┘     └─────────────┘
-                          │
-                          ▼
-                    ┌─────────────┐
-                    │     QC      │
-                    │ (14 rules)  │
-                    └─────────────┘
+                          │                     ▲
+                          ▼                     │
+                    ┌─────────────┐     ┌─────────────┐
+                    │     QC      │     │    TTS      │
+                    │ (16 rules)  │     │ ┌─────────┐ │
+                    └─────────────┘     │ │edge-tts │ │
+                                        │ │(default)│ │
+                                        │ ├─────────┤ │
+                                        │ │  NAMAA  │ │
+                                        │ │(cloned) │ │
+                                        │ └─────────┘ │
+                                        └─────────────┘
 ```
+
+**TTS routing:** Per-scene based on character voice references. Scenes with `voice_reference` WAVs use NAMAA (voice cloning); others use edge-tts (default).
 
 **Rendering modes:**
 - `timeline.json` exists → `TimelineCompiler` (proper filter graphs, overlay, amix)
@@ -355,6 +384,25 @@ edge-tts --list-voices | grep ar-EG
 
 **TTS caching:** Audio is cached by SHA256 hash of voice+text in `projects/.kora/tts-cache/`. Re-runs skip synthesis for cached segments.
 
+### NAMAA-Egyptian-TTS (Optional)
+
+Voice cloning for character-specific voices via Chatterbox Multilingual TTS.
+
+```bash
+# Install NAMAA support
+pip install "kora-studio[namaa]"
+
+# Place voice reference WAVs (10-30s of clean Egyptian Arabic)
+mkdir -p projects/.kora/voices
+cp my-recordings/kory.wav projects/.kora/voices/kory.wav
+```
+
+**How it works:** The assembler routes TTS per-scene. Scenes whose first character has a voice reference WAV in `projects/.kora/voices/` are synthesized via NAMAA (voice cloning). Others use edge-tts (default).
+
+**VRAM:** ~3 GB on GPU. Fits RTX 5000 16GB with Ollama sequentially (~8.5 GB total).
+
+**Documentation:** [NAMAA Integration Guide](docs/NAMAA-INTEGRATION.md) · [Voice Bible Guide](docs/VOICE-BIBLE.md)
+
 ### ComfyUI (Optional)
 
 Visual generation with FLUX.1 FP8.
@@ -410,7 +458,7 @@ pytest --cov=kora
 pytest -v
 ```
 
-**Test speed:** All 648 tests complete in ~2 minutes. Assembler tests run in 0.3s (mocked Ollama).
+**Test speed:** All 910 tests complete in ~3 minutes. Assembler tests run in 0.3s (mocked Ollama).
 
 ### Code Style
 
@@ -463,13 +511,13 @@ chore: maintenance tasks
 |--------|-------|
 | **Version** | 1.1.0 |
 | **CLI Commands** | 31+ |
-| **Core Modules** | 18 |
-| **Engine Modules** | 8 |
-| **Test Files** | 33 |
-| **Total Tests** | 648 |
-| **Coverage** | 80.98% |
-| **Test Runtime** | ~2 min |
-| **Lines of Code** | ~17,300 |
+| **Core Modules** | 21 |
+| **Engine Modules** | 13 |
+| **Test Files** | 53 |
+| **Total Tests** | 910 |
+| **Coverage** | 90.21% |
+| **Test Runtime** | ~3 min |
+| **Documentation** | 47 files |
 
 ## Roadmap
 
@@ -481,8 +529,12 @@ chore: maintenance tasks
 - [x] Dry-run mode
 - [x] World Bible (Alam El Kora)
 - [x] Brand system (tokens, guidelines, governance)
-- [x] 648 tests, 80%+ coverage
-- [x] Golden Episode acceptance test
+- [x] NAMAA voice cloning (Chatterbox Multilingual)
+- [x] Voice Bible (character → voice reference mapping)
+- [x] Per-scene TTS routing (NAMAA / edge-tts)
+- [x] QwenCleo ASR (Egyptian Arabic speech-to-text)
+- [x] 910 tests, 90%+ coverage
+- [x] Golden Episode acceptance test (3/3 consecutive runs)
 
 ### v2.0 (Next)
 - [ ] YouTube/TikTok OAuth upload

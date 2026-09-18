@@ -1,25 +1,25 @@
 # CURRENT-STATE.md — Kora Studio v1.1.0
 
 **Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed)
+**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated
 
 ---
 
 ## Summary
 
-Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content production system for Egyptian football comedy. All engines, CLI commands, API endpoints, and contracts are implemented and tested.
+Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content production system for Egyptian football comedy. All engines, CLI commands, API endpoints, and contracts are implemented and tested. NAMAA-Egyptian-TTS voice cloning is integrated and wired to the Voice Bible.
 
 | Metric | Value |
 |--------|-------|
 | Version | 1.1.0 |
 | Total Tests | 910 |
-| Test Coverage | 90.83% |
+| Test Coverage | 90.21% |
 | CLI Commands | 31+ |
 | REST Endpoints | 15+ |
 | WebSocket | Real-time dashboard updates |
 | Engines | 14 (all real implementations) |
-| Core Modules | 18+ |
-| Documentation | 46 files |
+| Core Modules | 20+ |
+| Documentation | 47 files |
 | Contracts/Schemas | 6 JSON schemas |
 
 ---
@@ -32,7 +32,10 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 |-----------|--------|----------|
 | Script Generation | DONE | `OllamaScriptEngine` → Ollama qwen3.5:9b |
 | Comedy Review | DONE | LLM-based scoring with gate (≥7.0) |
-| TTS (Arabic) | DONE | `EdgeTTSEngine` with SHA256 caching, retry with exponential backoff, Egyptian voices |
+| TTS (Arabic) — edge-tts | DONE | `EdgeTTSEngine` with SHA256 caching, retry with exponential backoff, Egyptian voices |
+| TTS (Arabic) — NAMAA | DONE | `NamaaTTSEngine` with voice cloning via Chatterbox Multilingual (MIT, 535M params) |
+| Voice Bible | DONE | `VoiceBible` maps character_id → voice reference WAV |
+| Per-Scene TTS Routing | DONE | Assembler routes NAMAA (cloned) vs edge-tts (default) per scene |
 | Timeline Engine | DONE | JSON-based, frame-accurate, multi-track |
 | Timeline Compiler | DONE | FFmpeg filter graph builder with NVENC GPU support |
 | QC (16 rules) | DONE | `QCEngine` with blocker/error/warning levels |
@@ -58,7 +61,6 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 |--------|----------|--------|
 | `engines/batch.py` | 100% | Complete |
 | `engines/compiler.py` | 100% | Complete |
-| `engines/tts.py` | 100% | Complete |
 | `core/validator.py` | 100% | Complete |
 | `core/logging.py` | 100% | Complete |
 | `engines/timeline.py` | 100% | Complete |
@@ -66,14 +68,16 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | `pipeline/assembler.py` | 99% | Near-complete |
 | `engines/visual.py` | 99% | Near-complete |
 | `providers/ollama.py` | 98% | Near-complete |
-| `core/world_bible.py` | 98% | Near-complete |
+| `core/world_bible.py` | 97% | Near-complete |
 | `providers/comfyui.py` | 97% | Near-complete |
 | `core/providers.py` | 97% | Near-complete |
+| `engines/tts.py` | 90% | Good (NAMAA paths require live chatterbox) |
 | `core/backup.py` | 94% | Near-complete |
 | `core/installer.py` | 94% | Near-complete |
 | `engines/analytics.py` | 93% | Good |
 | `engines/qc.py` | 93% | Good |
 | `core/assets.py` | 92% | Good |
+| `providers/namaa.py` | 64% | Provider init/health covered; live inference requires chatterbox |
 | `apps/api/main.py` | 76% | Needs API integration tests |
 | `cli.py` | 70% | Needs CLI integration tests |
 
@@ -81,27 +85,18 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 
 ## What Remains
 
-### 1. Golden Episode Validation (Complete)
+### 1. NAMAA Live Integration Test
 
-The pipeline code is complete. The formal "Golden Episode" has been validated:
+Unit tests cover the NAMAA engine wrapper (mocked Chatterbox). Live integration requires:
 
-- [x] Run 3 consecutive successful runs with real services
-- [x] Verify script quality (Arabic dialogue, comedy score ≥ 7.0)
-- [x] Verify TTS produces valid audio files
-- [x] Verify timeline JSON is correct
-- [x] Verify FFmpeg compiles to valid MP4
-- [x] Verify QC passes all 16 rules
+- [ ] Install `chatterbox-tts` (`pip install chatterbox-tts`)
+- [ ] Place voice reference WAVs in `projects/.kora/voices/`
+- [ ] Run golden episode with NAMAA voice cloning
+- [ ] Verify cloned voice quality
 
-**Services required:**
-- Ollama running with `qwen3.5:9b` model
-- edge-tts installed (`pip install edge-tts`)
-- FFmpeg installed and in PATH
+### 2. ComfyUI Integration (Optional, Deferred)
 
-**Runner script:** `tests/integration/test_golden_episode_live.py`
-
-### 2. ComfyUI Integration (Optional)
-
-The `ComfyUIVisualEngine` code is complete but requires ComfyUI to be installed:
+The `ComfyUIVisualEngine` code is complete but requires ComfyUI to be installed. Deferred to a separate session per user decision.
 
 - [ ] Install ComfyUI
 - [ ] Install FLUX.1 FP8 model
@@ -117,19 +112,13 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 - [ ] TikTok OAuth integration
 - [ ] Automated upload workflow
 
-### 4. Real STT (Complete)
+### 4. Real STT (Optional)
 
-`QwenCleoSTTEngine` integrated — best open-source ASR for Egyptian Arabic:
+`PlaceholderSTTEngine` exists but no real Whisper integration:
 
-- [x] QwenCleo-ASR model integration (1.7B params, Apache-2.0)
-- [x] WER: 19.85% overall, 20.75% code-switching
-- [x] Lazy model loading (GPU memory only on first use)
-- [x] Word-level timestamps via forced alignment
-- [x] Egyptian-aware normalization enabled by default
-- [x] Language mapping: ar→Arabic, en→English, msa→Arabic
-- [x] 11 comprehensive unit tests
-
-**Documentation:** `docs/STT-INTEGRATION.md`
+- [ ] Whisper model integration
+- [ ] Post-render audio verification
+- [ ] Auto-subtitle generation from audio
 
 ---
 
@@ -138,10 +127,10 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 ### Provider Abstraction
 
 All engines use abstract base classes:
-- `BaseTTSEngine` → `EdgeTTSEngine` (real), `PlaceholderTTSEngine` (test)
-- `BaseSTTEngine` → `QwenCleoSTTEngine` (real), `PlaceholderSTTEngine` (test)
+- `BaseTTSEngine` → `EdgeTTSEngine` (real), `NamaaTTSEngine` (real), `PlaceholderTTSEngine` (test)
 - `BaseVisualEngine` → `ComfyUIVisualEngine` (real), `PlaceholderVisualEngine` (test)
-- `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`
+- `BaseSTTEngine` → `PlaceholderSTTEngine` (test only)
+- `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`, `NamaaTTSProvider`
 
 ### Configuration
 
@@ -155,6 +144,9 @@ Episodes follow: `DRAFT → SCRIPTING → SCRIPT_APPROVED → AUDIO_READY → VI
 
 ```
 Brief → Script Engine → Comedy Review → TTS Engine → Timeline Engine → Compiler → Video → QC → Publish
+                                    ↓                    ↓
+                              Voice Bible          Per-scene routing:
+                            (character → WAV)      NAMAA (cloned) / edge-tts (default)
 ```
 
 ---
@@ -163,7 +155,7 @@ Brief → Script Engine → Comedy Review → TTS Engine → Timeline Engine →
 
 ```bash
 # Run all tests
-python -m pytest tests/unit/ -v
+python -m pytest tests/unit/ -q
 
 # Run with coverage
 python -m pytest --cov=kora tests/unit/ --cov-report=term-missing
@@ -173,5 +165,6 @@ pytest tests/integration/test_golden_episode_live.py -v --run-live
 
 # Run specific module tests
 python -m pytest tests/unit/test_assembler.py -v
-python -m pytest tests/unit/test_compiler.py -v
+python -m pytest tests/unit/test_namaa_tts.py -v
+python -m pytest tests/unit/test_voice_bible.py -v
 ```

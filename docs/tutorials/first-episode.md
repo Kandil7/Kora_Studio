@@ -4,11 +4,12 @@ This tutorial walks you through creating a complete comedy episode from scratch 
 
 ## Prerequisites
 
-- Python 3.11+
+- Python 3.12+
 - Kora Studio installed (`pip install -e .`)
 - FFmpeg installed and in PATH
 - (Optional) Ollama running locally for AI script generation
 - (Optional) NVIDIA GPU for accelerated rendering
+- (Optional) `chatterbox-tts` for NAMAA voice cloning (`pip install "kora-studio[namaa]"`)
 
 ## Step 0: Check System Health
 
@@ -29,11 +30,11 @@ A brief is a short text describing the episode idea. Create a file called `brief
 
 نادي النيل خسر 5-0 من القلعة. الرئيس عايز اجتماع طوارئ.
 المدرب بيقول إنه مش هو المشكلة. الحارس بيقول إنه نسي يلبس القفازات.
-النهاية: الرئيس بي宣布 إنه هيلعب هو himself.
+النهاية: الرئيس بيعلن إنه هيلعب هو himself.
 
 ## Characters
 - كريم: مهاجم نادي النيل، عصبي وطموح
-- حسام: مدرب نادي النيل، م高压 وبيقول "أنا مش المشكلة"
+- حسام: مدرب نادي النيل، متمرس وبيقول "أنا مش المشكلة"
 - أبو صلاح: مذيع رياضي، بيعلق على الموقف بسخرية
 ```
 
@@ -67,6 +68,45 @@ This will:
 2. Run comedy review on the script
 3. Synthesize Arabic TTS audio for each scene
 4. Build a timeline JSON with audio tracks
+
+### TTS Routing
+
+By default, all scenes use **edge-tts** (Microsoft Neural, free). If you have voice references set up (see Step 3a), scenes with character voice references will use **NAMAA** (voice cloning).
+
+## Step 3a: Voice Cloning with NAMAA (Optional)
+
+To use NAMAA voice cloning for specific characters:
+
+1. **Install NAMAA support:**
+
+```bash
+pip install "kora-studio[namaa]"
+```
+
+2. **Place voice reference WAVs:**
+
+```bash
+# Record 10-30 seconds of clean Egyptian Arabic speech per character
+# Save as projects/.kora/voices/<character_id>.wav
+
+mkdir -p projects/.kora/voices
+cp my-recordings/kory.wav projects/.kora/voices/kory.wav
+cp my-recordings/kareem.wav projects/.kora/voices/kareem.wav
+```
+
+3. **Run the pipeline** — it auto-routes NAMAA for characters with references:
+
+```bash
+kora episode assemble brief.md --episode-id ep001
+```
+
+Check logs for NAMAA routing:
+```
+NamaaTTSEngine: synthesizing scene_001 with voice_ref kory.wav
+EdgeTTSEngine: synthesizing scene_003 (no voice ref)
+```
+
+See [NAMAA Integration Guide](../NAMAA-INTEGRATION.md) and [Voice Bible Guide](../VOICE-BIBLE.md) for details.
 
 ## Step 4: Check Status
 
@@ -183,9 +223,18 @@ ollama pull qwen3.5:9b
 ### "NVENC not available"
 GPU encoding requires NVIDIA drivers. The system falls back to CPU encoding automatically.
 
+### "chatterbox-tts not installed"
+NAMAA voice cloning requires the chatterbox package:
+```bash
+pip install "kora-studio[namaa]"
+```
+Scenes without voice references will still use edge-tts.
+
 ## Next Steps
 
 - Read the [Brand Guidelines](../brand/BRAND-GUIDELINES.md)
 - Explore the [World Bible](../../ALAM_EL_KORA/WORLD_BIBLE.md)
 - Check the [Content Engine Pipeline](../../ALAM_EL_KORA/CONTENT/pipeline.md)
 - Review the [Completion Roadmap](../COMPLETION-ROADMAP.md)
+- Learn about [NAMAA Voice Cloning](../NAMAA-INTEGRATION.md)
+- Set up the [Voice Bible](../VOICE-BIBLE.md)
