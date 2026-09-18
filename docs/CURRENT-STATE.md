@@ -1,7 +1,7 @@
 # CURRENT-STATE.md — Kora Studio v1.1.0
 
 **Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated
+**Status:** Code-Complete, Golden Episode Validated (3/3 runs passed), NAMAA Voice Cloning Integrated, Trend Research Integrated
 
 ---
 
@@ -12,7 +12,7 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | Metric | Value |
 |--------|-------|
 | Version | 1.1.0 |
-| Total Tests | 910 |
+| Total Tests | 963 |
 | Test Coverage | 90.21% |
 | CLI Commands | 31+ |
 | REST Endpoints | 15+ |
@@ -51,9 +51,10 @@ Kora Studio v1.1.0 is a **code-complete** local-first AI-assisted content produc
 | Arabic UTF-8 | DONE | Golden string tests passing |
 | Structured Logging | DONE | Console + file handlers, timing context manager |
 | Web UI (FastAPI) | DONE | REST API + dashboard |
-| WebSocket | DONE | Real-time updates |
+| WebSocket | DONE | Real-time dashboard updates |
 | World Bible | DONE | 6 universes, 20+ clubs, 10+ tournaments |
 | Brand System | DONE | Tokens, guidelines, governance |
+| Trend Research | DONE | Agent-Reach integration (6 platforms, MIT, 40 tests) |
 
 ### Test Coverage by Module
 

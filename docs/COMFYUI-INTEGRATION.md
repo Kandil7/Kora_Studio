@@ -219,8 +219,32 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 | Model | Size | Path | Source |
 |-------|------|------|--------|
 | FLUX.1 dev FP8 | ~13GB | checkpoints/ | HuggingFace |
+| Wan 2.2 Ti2V 5B | ~10GB | wan2.2/ | HuggingFace |
 | AniPortrait | ~6-8GB | aniportrait/ | GitHub |
 | ControlNet | ~1.4GB | controlnet/ | HuggingFace |
+
+### Wan 2.2 Download
+
+```bash
+# Download Wan 2.2 Ti2V 5B (text-to-video + image-to-video)
+huggingface-cli download Wan-AI/Wan2.2-TI2V-5B \
+  --local-dir D:/AI/Models/HuggingFace/Wan2.2-TI2V-5B
+
+# Or via ComfyUI Manager (recommended)
+# Open ComfyUI → Manager → Install Models → Search "Wan 2.2"
+```
+
+### FLUX.1 dev FP8 Download
+
+```bash
+# Download FLUX.1 dev FP8 (image generation)
+huggingface-cli download black-forest-labs/FLUX.1-dev \
+  --local-dir D:/AI/Models/HuggingFace/FLUX.1-dev
+
+# Place in ComfyUI/models/checkpoints/
+cp D:/AI/Models/HuggingFace/FLUX.1-dev/flux1-dev-fp8.safetensors \
+   ComfyUI/models/checkpoints/
+```
 
 ## Performance Tips
 
@@ -228,6 +252,8 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 2. **Batch processing**: Use `kora visual batch` for multiple images
 3. **Cache results**: Reuse generated images when possible
 4. **Monitor VRAM**: Use `nvidia-smi` to check usage
+5. **RTX 5000 (16GB)**: Use `--force-fp16` for Turing compatibility
+6. **Wan 2.2**: Enable `low_vram_mode` for CPU offloading on 16GB GPUs
 
 ## Support
 
