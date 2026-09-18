@@ -1,0 +1,47 @@
+project: ALAM_EL_KORA
+version: "1.0"
+created: "2026-09-18"
+production_policy:
+  default_visual_method: "approved keyframe + still-camera motion"
+  wan_usage: "2-5 second hero, transition, or controlled motion clips only"
+  dialogue_usage: "one speaker per audio-driven clip; edit clips externally"
+  output_resolution: "Generate at 832x480 where possible; upscale after approval"
+  fps: 24
+  batch_size: 1
+  rtx5000_preset: "RTX5000_SAFE"
+workflows:
+  - id: "character_keyframe"
+    file: "01_character_keyframe.json"
+    purpose: "Master portrait / keyframe generation for character consistency"
+    stage: "1-character-lock"
+    priority: "essential"
+
+  - id: "expression_sheet"
+    file: "02_expression_sheet.json"
+    purpose: "Build expression library per character"
+    stage: "1-character-lock"
+    priority: "essential"
+
+  - id: "scene_still"
+    file: "03_scene_still.json"
+    purpose: "Scene stills for 80% of episode shots"
+    stage: "2-shot-production"
+    priority: "essential"
+
+  - id: "wan_i2v_micro_motion"
+    file: "04_wan_i2v_micro_motion.json"
+    purpose: "Animate keyframes with subtle motion (I2V)"
+    stage: "3-motion"
+    priority: "essential"
+
+  - id: "wan_lipsync_single_speaker"
+    file: "05_wan_lipsync_single_speaker.json"
+    purpose: "Audio-driven lip-sync for dialogue"
+    stage: "3-motion"
+    priority: "secondary"
+
+  - id: "vertical_short_reframe"
+    file: "06_vertical_short_reframe.json"
+    purpose: "Reframe horizontal to vertical for Shorts"
+    stage: "4-post"
+    priority: "secondary"
