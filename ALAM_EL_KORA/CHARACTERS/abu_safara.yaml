@@ -1,0 +1,81 @@
+character:
+  id: abu_safara
+  name_ar: "أبوصفارة"
+  name_en: "Abu Safara"
+  short_name: "أبوصفارة"
+  type: original
+  role: commentator
+  universe: [prime, trendverse, chaos]
+  age: 45
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "معلق رياضي مصري شهير بأسلوبه الحماسي والصاخب"
+  appearance:
+    height: 170
+    build: "متوسط"
+    hair: "أبيض"
+    eyes: "بني"
+    style: "نظارات، بز رياضي"
+  personality:
+    traits: [passionate, loud, dramatic, entertaining]
+    flaws: ["يُبالغ في ردود فعله", "يصعب عليه الهدوء"]
+    strengths: ["التعليق الحماسي", " إضحاك الجمهور", "ال The dramatic moments"]
+  role_detail:
+    position: "معلق رياضي"
+    specialty: "الcommentary during goals"
+  club:
+    role: "معلق في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - abu_salah
+      - kory
+      - sami_khaliji
+    rivals:
+      - "المعلقون الآخرون"
+  arc:
+    goal: "أن become أفضل معلق عربي"
+    conflict: "صراع مع معلقين منافسين"
+    growth: "يتعلم التوازن بين الحماس والتحليل"
+    resolution: "يصبح معلقاً أسطورياً"
+  quotes:
+    - "GOOOOOAL ya walad!"
+    - "أنا أبوصفارة، والتعليق حياتي"
+    - "في الملعب، أنا بعيش"
+  comedy_scenes:
+    - "يصرخ 'GOAL' حتى ينقطع صوته"
+    - "يحتفل بهدف وهمي"
+    - "ينسى اسم الفريق الذي يعلق عليه"
+    - "يرتدي قميص فريق يعلق عليه"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: passionate
+    pitch: "high"
+    speed: "fast"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      goal: {pitch: "+20%", speed: "+30%", energy: "maximum"}
+      excited: {pitch: "+15%", speed: "+25%", energy: "very_high"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "medium"}
+      funny: {pitch: "+10%", speed: "+15%", energy: "high"}
+  visual_direction:
+    art_style: "TV commentator, exaggerated, funny"
+    color_palette: ["#FF5722", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "white, balding"
+      eyes: "brown, behind glasses"
+      build: "average, loud presence"
+      outfit: "commentary headset, blazer"
+    expression_sheet:
+      goal: "mouth wide open, veins popping"
+      excited: "animated, pointing"
+      calm: "adjusting glasses"
+      funny: "exaggerated wink"
+    animation_rules:
+      idle: "adjusting headset, smiling"
+      goal: "jumping, screaming"
+      commentate: "hand gestures, leaning forward"
+      celebrate: "jump, arms raised"
+  status: active

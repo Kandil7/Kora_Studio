@@ -1,0 +1,20 @@
+media_personality:
+  id: jalal_host
+  name_ar: "جلال الصاخب"
+  name_en: "Jalal Al-Sakheb"
+  short_name: "جلال"
+  type: presenter
+  universe: [prime, trendverse]
+  channel: "عالم الكورة"
+  show: "جلال على الخط"
+  specialty: "المقابلات الصاخبة"
+  personality:
+    traits: [loud, energetic, dramatic, entertaining]
+    flaws: ["يصعب عليه الهدوء", "يُبالغ في ردود فعله"]
+    strengths: ["المقابلات", "ال The energy", "الإضحاك"]
+  catchphrases:
+    - "أنا جلال، والصخب حياتي!"
+    - "في الملعب، أنا بعيش!"
+    - "الكورة مش بس أرقام، ده drama"
+  comedy_style: "صخب، مبالغة، تفاعل مع الضيوف"
+  status: active

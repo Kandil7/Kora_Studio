@@ -1,0 +1,80 @@
+character:
+  id: hossam
+  name_ar: "حسام البدري"
+  name_en: "Coach Hossam"
+  short_name: "حسام"
+  type: original
+  role: coach
+  universe: [prime, trendverse]
+  age: 55
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "مدرب سابق للنيل، أُقيل 47 مرة، عُيّد 48 مرة"
+  appearance:
+    height: 170
+    build: "متوسط"
+    hair: "أبيض"
+    eyes: "بني غامق"
+    style: "بدلة رياضية، عرق دائماً"
+  personality:
+    traits: [strategic, passionate, stubborn, unlucky]
+    flaws: ["يغير الخطة كل 5 دقائق", "يغضب بسرعة"]
+    strengths: ["ذكاء تكتيكي", "خبرة"]
+  club:
+    current: nile_fc
+    previous:
+      - "10 أندية مختلفة"
+    tenure: "5 مرات في النيل وحده"
+  relationships:
+    boss: ragheb_tayeb
+    star_player: hamza
+    rival_coach: "مدرب القلعة"
+  want: "صنع فريق بطل"
+  flaw: "عنيد ولا يغير خطته بسهولة"
+  conflict: "الإدارة والنتائج واللاعبون"
+  comedy_mechanism: "يشرح خططًا معقدة جدًا لموقف بسيط"
+  arc:
+    goal: "الفوز بدوري الأبطال"
+    conflict: "صراع مع الإدارة واللاعبين"
+    growth: "يتعلم الثقة بالفريق والمرونة"
+  quotes:
+    - "أنا مش معلم، أنا فنان"
+    - "الخطة B هي الخطة A بس أحسن"
+    - "أنا مش مفصول، أنا في إجازة"
+    - "النيل بيجري، والخطة بتمشي"
+  comedy_scenes:
+    - "يغير الخطة 5 مرات في الشوط الواحد"
+    - "يُقال ويظهر في النادي第二天"
+    - "يلبس بدلة رسمية في التدريب"
+    - "يهاجم الحكم وينسى يوجه اللاعبين"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-SalimNeural
+    tone: gruff
+    pitch: "low"
+    speed: "normal"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      shouting: {pitch: "+15%", speed: "+20%", energy: "maximum"}
+      tired: {pitch: "-10%", speed: "-25%", energy: "very_low"}
+      strategic: {pitch: "+0%", speed: "-5%", energy: "medium"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+  visual_direction:
+    art_style: "Caricature, exaggerated features, comedic"
+    color_palette: ["#212121", "#FFFFFF", "#FFD700"]
+    character_model:
+      hair: "graying, receding hairline"
+      eyes: "tired, bags under eyes"
+      build: "average, slightly overweight"
+      outfit: "tracksuit, always sweating"
+    expression_sheet:
+      shouting: "mouth wide, veins visible, red face"
+      tired: "droopy eyes, yawning, slumped"
+      thinking: "hand on chin, squinting"
+      angry: "pointing finger, stomping"
+    animation_rules:
+      idle: "fidgeting, checking watch"
+      shout: "jumping, arms waving"
+      collapse: "dramatic fall, lie on ground"
+      celebrate: "awkward dance, trip over self"

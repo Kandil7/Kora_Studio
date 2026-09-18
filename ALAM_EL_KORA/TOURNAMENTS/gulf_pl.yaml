@@ -1,0 +1,46 @@
+tournament:
+  id: gulf_pl
+  name_ar: "الدوري الخليجي الممتاز"
+  name_en: "Gulf Premier League"
+  short_name: "الخليجي"
+  type: national
+  level: league
+  organizer: "الاتحاد الخليجي الموحد"
+  founded: 2015
+  edition: 12
+  format: "دورة كاملة - مرحلتين"
+  teams: 12
+  groups: 0
+  knockout_rounds: 0
+  season: "سبتمبر - مايو"
+  prize:
+    winner: "درع الخليج + 20 مليون دولار"
+    runner_up: "كأس فضي + 8 مليون دولار"
+    third: "كأس برونز + 4 مليون دولار"
+  qualification:
+    description: "أندية خليجية معنية من 6 دول"
+    spots:
+      saudi: 3
+      uae: 2
+      qatar: 2
+      bahrain: 1
+      kuwait: 1
+      oman: 1
+      host_wildcard: 1
+      defending: 1
+  history: |
+    الدوري الخليجي الممتاز هو أهم دوري للأندية في الخليج.
+    بدأت سنة 2015 وتجمع أفضل 12 نادي من 6 دول خليجية.
+    الهلال السماوي هو الأكثر فوزاً بالبطولة.
+  champions:
+    most_titles:
+      club: sky_hilal_fc
+      count: 5
+    current: sky_hilal_fc
+  comedy_elements:
+    - "الفائز يطلب ضريبة 50% من الخاسر"
+    - "النادي الفائز ي Changed المدرب فوراً"
+    - "الجماهير تتراقص بال Stephanos"
+    - "الرئيس يعلن عن صفقة جديدة خلال المباراة"
+  universe: prime
+  status: active

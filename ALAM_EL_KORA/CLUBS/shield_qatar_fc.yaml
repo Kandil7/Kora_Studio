@@ -1,0 +1,24 @@
+club:
+  id: shield_qatar_fc
+  name_ar: "السد العنيد"
+  name_en: "Shield Qatar FC"
+  short_name: "السد"
+  city: "الدوحة"
+  country: "قطر"
+  region: gulf
+  founded: 1969
+  identity: "نادي العناد"
+  motto: "السد لا ينكسر"
+  colors:
+    primary: "#800080"
+    secondary: "#FFFFFF"
+  stadium:
+    name: "ستاد لوسيل"
+    capacity: 80000
+  rival: sky_hilal_fc
+  comedy_traits:
+    - "يتحدثون عن كأس العالم في كل مباراة"
+    - "المدرب يرتدي عمة"
+    - "اللاعبون يلعبون في المكيف"
+  universe: prime
+  status: active

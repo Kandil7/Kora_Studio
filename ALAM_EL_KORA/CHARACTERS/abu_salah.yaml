@@ -1,0 +1,77 @@
+character:
+  id: abu_salah
+  name_ar: "أبو صلاح"
+  name_en: "Abu Salah"
+  short_name: "أبو صلاح"
+  type: original
+  role: commentator
+  universe: [prime, trendverse, chaos]
+  age: 40
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "معلق رياضي، يشتهر بنكاته السريعة"
+  appearance:
+    height: 175
+    build: "متوسط"
+    hair: "أسود"
+    eyes: "بني"
+    style: "نظارات رياضية، بلوفر"
+  personality:
+    traits: [funny, quick-witted, passionate, loud]
+    flaws: ["ينسى أحياناً اسم اللاعب"]
+    strengths: ["نكات سريعة", "تعليق ممتع"]
+  club:
+    role: "معلق رياضي"
+    channel: "عالم الكورة"
+  relationships:
+    colleague: jalal
+    rival: "المعلق المنافس"
+  want: "أن يكون أول من يفسر كل شيء"
+  flaw: "واثق أكثر من اللازم"
+  conflict: "الأحداث دائمًا تكشف أن تحليله خطأ"
+  comedy_mechanism: "يقول توقعات قطعية ثم يحدث العكس فورًا"
+  arc:
+    goal: "أن يكون أشهر معلق في العالم"
+    conflict: "تحليله دائمًا خطأ"
+    growth: "يتعلم أن الكرة لا تتوقع"
+  quotes:
+    - "أنا أبو صلاح، والنكتة جاهزة"
+    - "النيل فاز! بس استنوا..."
+    - "الحكم غلط! بس عادي، احنا متعودين"
+    - "يا سلام يا سلام... والله يا سلام"
+  comedy_scenes:
+    - "يعلق على مباراة غلط تماماً"
+    - "ينسى اسم اللاعب ويقول 'اللي هناك'"
+    - "يعلق على مباراة تانية وهو بيتفرج على الأولى"
+    - "يقول نكتة في التوقيت الغلط"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: comedic
+    pitch: "medium-high"
+    speed: "fast"
+    volume: "loud"
+    accent: "cairo"
+    emotion_presets:
+      excited: {pitch: "+20%", speed: "+30%", energy: "maximum"}
+      confused: {pitch: "+5%", speed: "-10%", energy: "medium"}
+      sarcastic: {pitch: "+0%", speed: "+5%", energy: "medium"}
+      shouting: {pitch: "+15%", speed: "+25%", energy: "very_high"}
+  visual_direction:
+    art_style: "Caricature, oversized head, expressive"
+    color_palette: ["#FF6B35", "#FFFFFF", "#000000"]
+    character_model:
+      hair: "black, messy"
+      eyes: "wide, always surprised"
+      build: "average"
+      outfit: "headset, polo shirt, notes"
+    expression_sheet:
+      excited: "mouth wide open, arms raised"
+      confused: "head tilt, scratching head"
+      sarcastic: "half-lidded eyes, smirk"
+      shouting: "veins popping, red face"
+    animation_rules:
+      idle: "fidgeting with headset"
+      shout: "jumping up, arms flailing"
+      laugh: "doubling over, slapping knee"
+      point: "dramatic finger, leaning forward"

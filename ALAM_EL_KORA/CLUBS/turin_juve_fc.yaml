@@ -1,0 +1,24 @@
+club:
+  id: turin_juve_fc
+  name_ar: "يوفنتوس الأسود"
+  name_en: "Turin Juve FC"
+  short_name: "يوفنتوس"
+  city: "تورينو"
+  country: "إيطاليا"
+  region: europe
+  founded: 1897
+  identity: "نادي السيدة العجوز"
+  motto: "Vincere non è importante, è l'unica cosa che conta"
+  colors:
+    primary: "#000000"
+    secondary: "#FFFFFF"
+  stadium:
+    name: "يوفنتوس أرينا"
+    capacity: 41000
+  rival: "إنتر"
+  comedy_traits:
+    - "يتحدثون عن التاريخ في كل مباراة"
+    - "المدرب يرتدي بدلة رسمية"
+    - "اللاعبون يلعبون بالدفاع"
+  universe: prime
+  status: active

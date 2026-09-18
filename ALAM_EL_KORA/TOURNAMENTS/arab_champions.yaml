@@ -1,0 +1,46 @@
+tournament:
+  id: arab_champions
+  name_ar: "دوري أبطال العرب"
+  name_en: "Arab Champions League"
+  short_name: "أبطال العرب"
+  type: continental
+  level: club
+  organizer: "الاتحاد العربي لكرة القدم"
+  founded: 1985
+  edition: 42
+  format: "مجموعات ثم خروج المغلوب"
+  teams: 32
+  groups: 8
+  knockout_rounds: 4
+  season: "سبتمبر - مايو"
+  prize:
+    winner: "كأس ذهبي + 10 مليون دولار"
+    runner_up: "كأس فضي + 5 مليون دولار"
+  qualification:
+    description: "أبطال الدوريات العربية"
+    spots:
+      egypt: 4
+      saudi: 4
+      morocco: 3
+      uae: 2
+      qatar: 2
+      tunisia: 2
+      algeria: 2
+      iraq: 2
+      others: 11
+  history: |
+    دوري أبطال العرب بدأ سنة 1985.
+    يعتبر ثاني أهم بطولة عربية بعد كأس العرب.
+    فاز به 15 نادي مختلف.
+  champions:
+    most_titles:
+      club: nile_fc
+      count: 12
+    current: sky_hilal_fc
+  comedy_elements:
+    - "الحكم يغير قراره 5 مرات"
+    - "المعلق ينسى اسم اللاعب"
+    - "النادي يخسر بعد الفوز 5-0"
+    - "الرئيس يجري مباراة ودية بعد الخسارة"
+  universe: prime
+  status: active

@@ -1,0 +1,79 @@
+character:
+  id: fatima_alzahra
+  name_ar: "فاطمة الزهراء"
+  name_en: "Fatima Al-Zahra"
+  short_name: "فاطمة"
+  type: original
+  role: supporting
+  universe: [prime]
+  age: 35
+  nationality: "مغربية"
+  city: "الدار البيضاء"
+  background: "مديرة أكاديمية كرة قدم للنساء، سابقاً لاعبة في الرجاء الأخضر"
+  appearance:
+    height: 168
+    build: "نحيفة"
+    hair: "أسود طويل"
+    eyes: "بني"
+    style: "أنيقة، مهنية"
+  personality:
+    traits: [determined, progressive, diplomatic, inspiring]
+    flaws: ["تتشبث بالتفاصيل", "تessa الصبر مع الجُهل"]
+    strengths: ["إدارة", "قيادة", "تطوير الشباب"]
+  role_detail:
+    position: "مديرة أكاديمية النيل للشباب"
+    responsibility: "تطوير المواهب الشابة"
+  club:
+    current: nile_fc
+    role: "مديرة أكاديمية"
+  relationships:
+    friends:
+      - leila
+      - ragheb_tayeb
+    protégés:
+      - hamza
+      - karim_mahmoud
+  arc:
+    goal: "تحقيق المساواة في كرة القدم"
+    conflict: "صراع مع الإدارة التقليدية"
+    growth: "تتعلم أن التغيير يتطلب صبراً"
+    resolution: "تفتح أكاديمية ناجحة"
+  quotes:
+    - "الكورة مش بس للرجالة"
+    - "المواهب ما بتبصش للجنس"
+    - "أنا فاطمة، وسأغير التاريخ"
+  comedy_scenes:
+    - "تُدرب لاعبين وهم أكبر منها في العمر"
+    - "ترفض التوقيع على عقد لأن فيه خطأ إملائي"
+    - "تُقيم امتحان رياضي لل директор"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ZeinaNeural
+    tone: determined
+    pitch: "medium"
+    speed: "normal"
+    volume: "medium"
+    accent: "maghreb"
+    emotion_presets:
+      angry: {pitch: "+10%", speed: "+15%", energy: "high"}
+      inspiring: {pitch: "+5%", speed: "+5%", energy: "medium"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "low"}
+  visual_direction:
+    art_style: "Professional, modern, Moroccan-inspired"
+    color_palette: ["#2E7D32", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "long black, tied back"
+      eyes: "brown, warm"
+      build: "slim, professional"
+      outfit: "blazer, smart casual"
+    expression_sheet:
+      determined: "firm gaze, slight nod"
+      angry: "sharp glare, pointing"
+      inspiring: "warm smile, open arms"
+      calm: "neutral, hands folded"
+    animation_rules:
+      idle: "arms crossed, confident stance"
+      argue: "measured gestures, finger points"
+      inspire: "open arms, leaning forward"
+      celebrate: "clap, proud smile"
+  status: active

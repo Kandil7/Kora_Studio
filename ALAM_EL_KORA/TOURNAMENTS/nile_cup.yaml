@@ -1,0 +1,39 @@
+tournament:
+  id: nile_cup
+  name_ar: "كأس النيل"
+  name_en: "Nile Cup"
+  short_name: "كأس النيل"
+  type: national
+  level: cup
+  organizer: "الاتحاد المصري لكرة القدم"
+  founded: 1921
+  edition: 93
+  format: "خروج المغلوب مباشرة"
+  teams: 32
+  groups: 0
+  knockout_rounds: 5
+  season: "أغسطس - مايو"
+  prize:
+    winner: "كأس النيل + 5 مليون دولار"
+    runner_up: "كأس فضي + 2 مليون دولار"
+  qualification:
+    description: "أندية مصرية من دوري المحترفين ودوري الدرجة الأولى"
+    spots:
+      premier_league: 18
+      first_division: 14
+  history: |
+    كأس النيل هو أقدم بطولة كأس في مصر.
+    بدأت سنة 1921 وشهدت مواجهات بين أكبر الأندية.
+    نادي النيل هو الأكثر فوزاً بالبطولة.
+  champions:
+    most_titles:
+      club: nile_fc
+      count: 30
+    current: nile_fc
+  comedy_elements:
+    - "الفائز يخسر في المباراة التالية بالدوري"
+    - "المدرب ي Changed بعد الخسارة في الكأس"
+    - "الرئيس يدخل الملعب ويلعب"
+    - "الجماهير تنام في منتصف المباراة"
+  universe: prime
+  status: active

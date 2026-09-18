@@ -1,0 +1,73 @@
+character:
+  id: hakim
+  name_ar: "حكيم الساخر"
+  name_en: "Hakim Al-Sakher"
+  short_name: "حكيم"
+  type: original
+  role: media
+  universe: [prime, trendverse]
+  age: 50
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "محلل رياضي، يشتهر ب satire"
+  appearance:
+    height: 175
+    build: "نحيف"
+    hair: "رمادي"
+    eyes: "بني غامق"
+    style: "نظارات، بلوفر، يبتسم دائماً"
+  personality:
+    traits: [sarcastic, witty, intelligent, calm]
+    flaws: ["ساخر جداً", "يُجرح الناس بالكلام"]
+    strengths: ["ذكاء", "تحليل"]
+  club:
+    role: "محلل رياضي"
+    channel: "عالم الكورة"
+  relationships:
+    colleague: jalal
+    rival: "المحلل المنافس"
+  arc:
+    goal: "أن يكون المحلل الأذكى في العالم"
+    conflict: "صراع مع المحللين المنافسين"
+    growth: "يتعلم أن السخرية ليست الحل دائماً"
+  quotes:
+    - "أنا حكيم، بس مش من النوع الطيب"
+    - "الفريق ده؟ أنا بكتبه في ورقة وأرميها"
+    - "النيل؟ أحسن حاجة فيه المية"
+    - "الخطة؟ إيه الخطة؟"
+  comedy_scenes:
+    - "يحلل المباراة وهو نايم"
+    - "يكتب تحليله على ورقة ويرميها"
+    - "ينسى يبتسم حتى بعد الفوز"
+    - "يُ석ئ النقاد في كل مباراة"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: dry
+    pitch: "medium"
+    speed: "slow"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      sarcastic: {pitch: "+0%", speed: "-5%", energy: "medium"}
+      angry: {pitch: "+10%", speed: "+15%", energy: "high"}
+      amused: {pitch: "+5%", speed: "+0%", energy: "medium"}
+      disappointed: {pitch: "-10%", speed: "-15%", energy: "low"}
+  visual_direction:
+    art_style: "Clean, sharp, intellectual"
+    color_palette: ["#37474F", "#FFFFFF", "#FF5722"]
+    character_model:
+      hair: "gray, neat"
+      eyes: "sharp, behind glasses"
+      build: "thin, intellectual"
+      outfit: "blazer, turtleneck, glasses"
+    expression_sheet:
+      sarcastic: "half-smile, raised eyebrow"
+      angry: "glaring, finger wagging"
+      amused: "chuckling, shaking head"
+      disappointed: "sighing, pinching nose"
+    animation_rules:
+      idle: "adjusting glasses, reading notes"
+      dismiss: "wave hand, turn away"
+      analyze: "chin stroke, pacing"
+      laugh: "quiet chuckle, head shake"

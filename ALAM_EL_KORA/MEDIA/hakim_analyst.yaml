@@ -1,0 +1,20 @@
+media_personality:
+  id: hakim_analyst
+  name_ar: "حكيم الساخر"
+  name_en: "Hakim Al-Sakheer"
+  short_name: "حكيم"
+  type: analyst
+  universe: [prime, trendverse]
+  channel: "عالم الكورة"
+  show: "تحليل مع حكيم"
+  specialty: "التحليل الساخر"
+  personality:
+    traits: [sarcastic, intelligent, witty, unpredictable]
+    flaws: ["يُ overthink", "يصعب عليه الجدية"]
+    strengths: ["التحليل", "السخرية", "الذكاء"]
+  catchphrases:
+    - "أنا حكيم، والتحليل فني"
+    - "في الملعب، كل حاجة ممكنة"
+    - "التحليل مش بس أرقام، ده فن"
+  comedy_style: "سخرية، تحليل ذكي، مفاجآت"
+  status: active

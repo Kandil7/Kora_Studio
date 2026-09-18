@@ -20,6 +20,74 @@ class ScriptStatus(StrEnum):
     REJECTED = "rejected"
 
 
+# ── Shot models (fundamental production unit) ──────────────────────────────
+
+
+class ShotType(StrEnum):
+    """Camera shot types for production."""
+
+    ESTABLISHING = "establishing"
+    WIDE = "wide"
+    MEDIUM = "medium"
+    MEDIUM_CLOSE_UP = "medium_close_up"
+    CLOSE_UP = "close_up"
+    EXTREME_CLOSE_UP = "extreme_close_up"
+    TWO_SHOT = "two_shot"
+    OVER_SHOULDER = "over_shoulder"
+    REACTION = "reaction"
+    CUTAWAY = "cutaway"
+    INSERT = "insert"
+
+
+class VisualMethod(StrEnum):
+    """How a shot is produced visually."""
+
+    STILL_PLUS_CAMERA = "still_motion"
+    WAN_I2V = "wan_i2v"
+    LIP_SYNC = "lip_sync"
+    OVERLAY = "overlay"
+    TRANSITION = "transition"
+
+
+class ShotStatus(StrEnum):
+    """Shot production lifecycle status."""
+
+    PLANNED = "planned"
+    KEYFRAME_READY = "keyframe_ready"
+    GENERATED = "generated"
+    APPROVED = "approved"
+    EDITED = "edited"
+    FINAL = "final"
+    REJECTED = "rejected"
+
+
+class Shot(BaseModel):
+    """A single shot within a scene — the fundamental production unit.
+
+    Each shot maps to one visual asset (still, video clip, or lip-sync clip)
+    and has all the metadata needed for ComfyUI generation and QC.
+    """
+
+    id: str
+    beat: str = ""  # narrative beat this shot serves
+    duration_seconds: float = 3.0
+    shot_type: ShotType = ShotType.MEDIUM
+    visual_method: VisualMethod = VisualMethod.STILL_PLUS_CAMERA
+    location: str = ""
+    characters: list[str] = Field(default_factory=list)
+    expression: dict[str, str] = Field(default_factory=dict)  # {"hamza": "angry"}
+    description: str = ""
+    camera: str = "static"  # "slow push in", "fast punch-in", "static", "zoom in"
+    dialogue: dict[str, str] | None = None  # {"speaker": "hamza", "text": "...", "line_id": "..."}
+    audio_file: str | None = None
+    asset_refs: list[str] = Field(default_factory=list)
+    workflow: str = "scene_still_v1"
+    subtitle_safe_area: str = "bottom_22_percent"
+    canon_note: str = ""
+    status: ShotStatus = ShotStatus.PLANNED
+    seed: int | None = None  # locked seed for reproducibility
+
+
 class SceneScript(BaseModel):
     """A single scene within an episode script."""
 
@@ -29,6 +97,7 @@ class SceneScript(BaseModel):
     visual_notes: str = ""
     duration_estimate: float = 0.0
     characters: list[str] = Field(default_factory=list)
+    shots: list[Shot] = Field(default_factory=list)  # production shot list
 
 
 class EpisodeScript(BaseModel):
@@ -97,7 +166,11 @@ class BaseScriptEngine(ABC):
 class OllamaScriptEngine(BaseScriptEngine):
     """Script engine backed by Ollama LLM."""
 
-    def __init__(self, model: str = "qwen3.5:9b") -> None:
+    def __init__(self, model: str | None = None) -> None:
+        if model is None:
+            from kora.core.installer import KoraConfig
+
+            model = KoraConfig.load().default_model
         self._model = model
         from kora.providers.ollama import OllamaProvider
 
@@ -126,7 +199,7 @@ class OllamaScriptEngine(BaseScriptEngine):
             for name, bible in character_bibles.items():
                 bibles_text += f"\n\n### {name}\n{bible}"
 
-        prompt = f"""You are a comedy script writer for Kora Studio.
+        prompt = f"""You are a comedy script writer for عالم الكورة (ALAM EL KORA).
 Generate an Arabic comedy script.
 
 ## Brief
@@ -181,7 +254,7 @@ Return ONLY valid JSON, no markdown."""
         if not self._provider.is_available():
             return ScriptReview(approved=False, reviewer_notes="Ollama not available")
 
-        prompt = f"""Review this Arabic comedy script for Kora Studio.
+        prompt = f"""Review this Arabic comedy script for عالم الكورة (ALAM EL KORA).
 
 ## Script
 {script.full_text}
@@ -244,8 +317,10 @@ Return ONLY the revised script as JSON (same format as original)."""
             )
             if success:
                 return self._parse_script(response_text, script.episode_id)
-        except Exception:
-            pass
+        except Exception as e:
+            import logging
+
+            logging.getLogger(__name__).warning("Script revision failed: %s", e)
 
         return script
 

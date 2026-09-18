@@ -1,4 +1,4 @@
-"""Kora Studio CLI — entry point for all kora commands.
+"""عالم الكورة (ALAM EL KORA) CLI — entry point for all commands.
 
 Reference: docs/05-system-definition.md
 """
@@ -11,6 +11,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
 from rich.table import Table
 
 from kora import __version__
@@ -32,7 +33,7 @@ console = Console()
 @click.group()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
-    """Kora Studio — local-first AI-assisted production OS for Kora Comedy."""
+    """عالم الكورة — AI-assisted motion-comic production."""
     # Force UTF-8 on Windows for Arabic text support
     if sys.platform == "win32":
         import io
@@ -50,7 +51,7 @@ def cli() -> None:
 def doctor(verbose: bool, as_json: bool, save: bool) -> None:
     """Check system health and component availability."""
     if not as_json:
-        console.print("[bold]Kora Studio Doctor[/bold]\n")
+        console.print("[bold]عالم الكورة — Doctor[/bold]\n")
 
     checks = _run_all_checks()
 
@@ -231,7 +232,7 @@ def _save_report(checks: list[dict[str, object]]) -> None:
 
 @cli.command()
 def version() -> None:
-    """Show Kora Studio version."""
+    """Show عالم الكورة version."""
     console.print(f"kora {__version__}")
 
 
@@ -566,46 +567,105 @@ def timeline() -> None:
 @click.argument("episode")
 def timeline_show(episode: str) -> None:
     """Show timeline info for an episode."""
-    from kora.engines.timeline import Timeline, TimelineTrack, TrackType
+    from pathlib import Path
 
-    # Placeholder: build a sample timeline
-    tl = Timeline(
-        episode_id=episode,
-        tracks=[
-            TimelineTrack(id="v1", type=TrackType.VIDEO, name="Main video"),
-            TimelineTrack(id="a1", type=TrackType.AUDIO, name="Dialogue"),
-        ],
-    )
+    from kora.engines.timeline import Timeline
+
+    # Look for timeline.json in the episode output directory
+    candidates = [
+        Path("projects/.kora/outputs") / episode / "timeline.json",
+        Path("projects/.kora/outputs") / episode / "render" / "timeline.json",
+        Path(episode) / "timeline.json",
+    ]
+
+    timeline_path = None
+    for p in candidates:
+        if p.exists():
+            timeline_path = p
+            break
+
+    if not timeline_path:
+        console.print(f"[yellow]No timeline.json found for '{episode}'[/yellow]")
+        console.print("Searched:")
+        for c in candidates:
+            console.print(f"  {c}")
+        return
+
+    try:
+        tl = Timeline.model_validate_json(timeline_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        console.print(f"[red]Failed to parse timeline: {e}[/red]")
+        return
 
     console.print(f"[bold]Timeline: {episode}[/bold]")
+    console.print(f"  Path: {timeline_path}")
     console.print(f"  FPS: {tl.fps}")
     console.print(f"  Resolution: {tl.resolution[0]}x{tl.resolution[1]}")
     console.print(f"  Tracks: {len(tl.tracks)}")
     console.print(f"  Duration: {tl.duration_frames} frames ({tl.duration_seconds:.1f}s)")
+    console.print(f"  Subtitles: {len(tl.subtitles)}")
+
+    for track in tl.tracks:
+        clip_count = len(track.clips)
+        console.print(
+            f"    [{track.type.value}] {track.name or track.id}: "
+            f"{clip_count} clip{'s' if clip_count != 1 else ''}"
+        )
 
 
 @timeline.command("validate")
 @click.argument("episode")
 def timeline_validate(episode: str) -> None:
     """Validate timeline structure."""
+    from pathlib import Path
+
     from kora.engines.qc import QCEngine
+    from kora.engines.timeline import Timeline
+
+    # Look for timeline.json in the episode output directory
+    candidates = [
+        Path("projects/.kora/outputs") / episode / "timeline.json",
+        Path("projects/.kora/outputs") / episode / "render" / "timeline.json",
+        Path(episode) / "timeline.json",
+    ]
+
+    timeline_path = None
+    for p in candidates:
+        if p.exists():
+            timeline_path = p
+            break
+
+    if not timeline_path:
+        console.print(f"[yellow]No timeline.json found for '{episode}'[/yellow]")
+        console.print("Searched:")
+        for c in candidates:
+            console.print(f"  {c}")
+        return
+
+    try:
+        tl = Timeline.model_validate_json(timeline_path.read_text(encoding="utf-8"))
+    except Exception as e:
+        console.print(f"[red]Failed to parse timeline: {e}[/red]")
+        return
+
+    # Convert timeline to dict for QC engine
+    timeline_dict = {
+        "tracks": [{"id": t.id, "type": t.type.value, "clips": len(t.clips)} for t in tl.tracks],
+        "fps": tl.fps,
+        "resolution": list(tl.resolution),
+        "duration_frames": tl.duration_frames,
+        "subtitle_count": len(tl.subtitles),
+    }
 
     engine = QCEngine()
-    # Placeholder validation
-    report = engine.check_timeline(
-        {
-            "tracks": [{"id": "v1"}, {"id": "a1"}],
-            "fps": 30,
-            "resolution": [1920, 1080],
-        }
-    )
+    report = engine.check_timeline(timeline_dict)
 
     if report.status.value == "PASS":
         console.print(f"[green]Timeline {episode}: PASS[/green]")
     else:
         console.print(f"[red]Timeline {episode}: FAIL[/red]")
         for f in report.findings:
-            console.print(f"  [{f.severity.value}] {f.message}")
+            console.print(f"  [{f.severity.value}] {f.rule_id}: {f.message}")
 
 
 # ── QC commands ───────────────────────────────────────────────────────────────
@@ -678,9 +738,22 @@ def episode() -> None:
 @click.option("--episode-id", "-e", default="ep001", help="Episode ID")
 @click.option("--speaker", "-s", default="ar-EG-ShakirNeural", help="TTS speaker")
 @click.option("--output", "-o", default="projects/.kora/outputs", help="Output directory")
-def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> None:
-    """Assemble an episode from a brief (script → TTS → timeline)."""
+@click.option("--video", is_flag=True, help="Enable AI video generation (Wan 2.2)")
+@click.option("--dry-run", is_flag=True, help="Show what would be assembled without executing")
+def episode_assemble(
+    brief: str, episode_id: str, speaker: str, output: str, video: bool, dry_run: bool
+) -> None:
+    """Assemble an episode from a brief (script → TTS → video → timeline)."""
     from kora.pipeline.assembler import AssemblyConfig, EpisodeAssembler
+
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would assemble episode {episode_id}")
+        console.print(f"  Brief:      {brief}")
+        console.print(f"  Speaker:    {speaker}")
+        console.print(f"  Output dir: {output}")
+        console.print(f"  Video gen:  {'enabled' if video else 'disabled'}")
+        console.print("  Steps:      script → review → tts → video → timeline")
+        return
 
     console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
 
@@ -688,9 +761,42 @@ def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> 
         episode_id=episode_id,
         output_dir=output,
         tts_speaker=speaker,
+        enable_video_generation=video,
     )
     assembler = EpisodeAssembler(config)
-    result = assembler.assemble_from_brief(brief)
+
+    steps = ["Script generation", "Comedy review", "TTS synthesis"]
+    if video:
+        steps.append("Video generation (Wan 2.2)")
+    steps.append("Timeline build")
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Assembling...", total=len(steps))
+
+        # Wire TTS progress callback
+        def _tts_progress(completed: int, total: int) -> None:
+            pct = completed / total if total > 0 else 0
+            progress.update(
+                task, completed=2 + pct, description=f"[green]✓[/green] TTS ({completed}/{total})"
+            )
+
+        # Wire video generation progress callback
+        def _video_progress(pct: float) -> None:
+            progress.update(
+                task, completed=3 + pct, description=f"[green]✓[/green] Video ({int(pct * 100)}%)"
+            )
+
+        assembler.on_tts_progress = _tts_progress
+        assembler.on_video_progress = _video_progress
+        result = assembler.assemble_from_brief(brief)
+
+        # Advance bar to reflect completed steps
+        progress.update(task, completed=len(result.steps_completed))
 
     # Report results
     console.print("[bold]Pipeline Steps:[/bold]")
@@ -712,6 +818,13 @@ def episode_assemble(brief: str, episode_id: str, speaker: str, output: str) -> 
         console.print("\n[bold]TTS:[/bold]")
         console.print(f"  Segments: {len(result.tts_result.segments)}")
         console.print(f"  Duration: {result.tts_result.total_duration:.1f}s")
+
+    if result.video_results:
+        console.print("\n[bold]Video Generation:[/bold]")
+        success = sum(1 for r in result.video_results if r.success)
+        console.print(f"  Generated: {success}/{len(result.video_results)} clips")
+        total_duration = sum(r.duration_seconds for r in result.video_results if r.success)
+        console.print(f"  Total duration: {total_duration:.1f}s")
 
     if result.timeline:
         console.print("\n[bold]Timeline:[/bold]")
@@ -759,17 +872,29 @@ def episode_status(episode_id: str) -> None:
 @click.argument("episode_id")
 @click.option("--output", "-o", default=None, help="Output video path")
 @click.option("--fps", default=30, help="Video FPS")
-def episode_render(episode_id: str, output: str | None, fps: int) -> None:
+@click.option("--gpu", is_flag=True, help="Use NVENC GPU encoding (RTX 5000)")
+@click.option("--dry-run", is_flag=True, help="Show FFmpeg command without executing")
+def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry_run: bool) -> None:
     """Render episode audio to MP4 video."""
     from pathlib import Path
 
-    from kora.engines.video import VideoAssembler, VideoConfig
+    from kora.engines.video import VideoAssembler, VideoConfig, detect_nvenc
 
     output_dir = Path("projects/.kora/outputs") / episode_id
+    timeline_file = output_dir / "timeline.json"
     audio_dir = output_dir / "audio"
 
+    if output is None:
+        output = str(output_dir / f"{episode_id}.mp4")
+
+    # Route to TimelineCompiler when timeline.json exists (proper filter graphs)
+    if timeline_file.exists():
+        _render_with_compiler(episode_id, timeline_file, output, fps, gpu, dry_run)
+        return
+
+    # Fallback: simple audio concat via VideoAssembler
     if not audio_dir.exists():
-        console.print(f"[red]No audio found for {episode_id}[/red]")
+        console.print(f"[red]No audio or timeline found for {episode_id}[/red]")
         sys.exit(1)
 
     audio_files = sorted(audio_dir.glob("*.mp3"))
@@ -777,24 +902,50 @@ def episode_render(episode_id: str, output: str | None, fps: int) -> None:
         console.print(f"[red]No audio files found in {audio_dir}[/red]")
         sys.exit(1)
 
-    if output is None:
-        output = str(output_dir / f"{episode_id}.mp4")
+    use_gpu = gpu and detect_nvenc()
+    codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
 
-    console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]\n")
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would render episode {episode_id}")
+        console.print(f"  Audio files: {len(audio_files)}")
+        for f in audio_files:
+            console.print(f"    - {f.name}")
+        console.print(f"  Output:      {output}")
+        console.print(f"  Codec:       {codec_label}")
+        console.print(f"  FPS:         {fps}")
+        return
 
-    config = VideoConfig(fps=fps)
+    console.print(f"[bold]Rendering {len(audio_files)} audio files to video...[/bold]")
+    console.print(f"  Codec: {codec_label}")
+
+    config = VideoConfig(fps=fps, use_gpu=use_gpu)
     assembler = VideoAssembler(config)
 
-    if len(audio_files) == 1:
-        result = assembler.assemble_from_audio(
-            audio_path=str(audio_files[0]),
-            output_path=output,
-        )
-    else:
-        result = assembler.assemble_timeline(
-            audio_files=[str(f) for f in audio_files],
-            output_path=output,
-        )
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Rendering...", total=100)
+
+        def _render_progress(pct: float) -> None:
+            progress.update(task, completed=int(pct * 100))
+
+        if len(audio_files) == 1:
+            result = assembler.assemble_from_audio(
+                audio_path=str(audio_files[0]),
+                output_path=output,
+                progress_callback=_render_progress,
+            )
+        else:
+            result = assembler.assemble_timeline(
+                audio_files=[str(f) for f in audio_files],
+                output_path=output,
+                progress_callback=_render_progress,
+            )
+        progress.update(task, completed=100, description="[green]✓[/green] Render complete")
 
     if result.success:
         console.print("[bold green]Video rendered![/bold green]")
@@ -803,6 +954,71 @@ def episode_render(episode_id: str, output: str | None, fps: int) -> None:
         console.print(f"  Size: {result.file_size_bytes / 1024:.1f} KB")
     else:
         console.print(f"[red]Render failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+def _render_with_compiler(
+    episode_id: str,
+    timeline_file: Path,
+    output: str,
+    fps: int,
+    gpu: bool,
+    dry_run: bool,
+) -> None:
+    """Render using TimelineCompiler with proper filter graphs."""
+    import json
+
+    from kora.engines.compiler import CompilerConfig, TimelineCompiler
+    from kora.engines.timeline import Timeline
+    from kora.engines.video import detect_nvenc
+
+    timeline_data = json.loads(timeline_file.read_text(encoding="utf-8"))
+    timeline = Timeline(**timeline_data)
+
+    use_gpu = gpu and detect_nvenc()
+    codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
+
+    config = CompilerConfig(fps=fps, use_gpu=use_gpu)
+    compiler = TimelineCompiler(config)
+
+    if dry_run:
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — TimelineCompiler for {episode_id}")
+        console.print(f"  Tracks:     {len(timeline.tracks)}")
+        console.print(f"  Resolution: {timeline.resolution}")
+        console.print(f"  Duration:   {timeline.duration_seconds:.1f}s")
+        console.print(f"  Output:     {output}")
+        console.print(f"  Codec:      {codec_label}")
+        cmd_str = compiler.preview_command(timeline, output)
+        console.print(f"\n[bold]FFmpeg command:[/bold]\n{cmd_str}")
+        return
+
+    console.print("[bold]Compiling timeline with filter graphs...[/bold]")
+    console.print(f"  Tracks: {len(timeline.tracks)} | Codec: {codec_label}")
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Compiling...", total=100)
+
+        def _compile_progress(pct: float) -> None:
+            progress.update(task, completed=int(pct * 100))
+
+        result = compiler.compile(timeline, output)
+        progress.update(task, completed=100, description="[green]✓[/green] Compile complete")
+
+    if result.success:
+        console.print("[bold green]Timeline compiled![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Duration: {result.duration_seconds:.1f}s")
+        console.print(f"  Size: {result.file_size_bytes / 1024:.1f} KB")
+    else:
+        console.print(f"[red]Compile failed: {result.error}[/red]")
+        if result.ffmpeg_stderr:
+            console.print(f"[dim]{result.ffmpeg_stderr[:500]}[/dim]")
         sys.exit(1)
 
 
@@ -1063,15 +1279,260 @@ def analytics() -> None:
     console.print(f"  Avg Engagement: {stats.get('avg_engagement_rate', 0):.1f}%")
 
 
+@cli.group()
+def video() -> None:
+    """Video generation with Wan 2.2 AI model."""
+    pass
+
+
+@video.command("generate")
+@click.argument("prompt")
+@click.option("--output", "-o", default=None, help="Output video path")
+@click.option("--width", "-W", default=832, help="Video width")
+@click.option("--height", "-H", default=480, help="Video height")
+@click.option("--frames", "-f", default=49, help="Number of frames (~2s at 24fps)")
+@click.option("--steps", "-s", default=20, help="Inference steps")
+@click.option("--seed", default=42, help="Random seed (-1 for random)")
+@click.option(
+    "--image", "-i", default=None, help="Input image for image-to-video mode (recommended)"
+)
+@click.option("--fps", default=24, help="Output FPS")
+def video_generate(
+    prompt: str,
+    output: str,
+    width: int,
+    height: int,
+    frames: int,
+    steps: int,
+    seed: int,
+    image: str | None,
+    fps: int,
+) -> None:
+    """Generate a video clip from a text prompt (or image + prompt for I2V).
+
+    I2V mode (recommended): provide an approved character keyframe with --image.
+    The motion prompt describes MOVEMENT only, not character identity.
+
+    Example (I2V):
+      kora video generate "subtle blink, slight head turn" -i hamza_keyframe.png
+
+    Example (T2V):
+      kora video generate "stadium exterior, rain, lights" --frames 49
+    """
+    from kora.engines.wan_video import VideoGenConfig, VideoGenMode, VideoGenRequest, WanVideoEngine
+
+    mode_label = "Image-to-Video" if image else "Text-to-Video"
+    console.print(f"[bold]Generating video with Wan 2.2 ({mode_label})...[/bold]\n")
+    console.print(f"  Prompt: {prompt[:80]}...")
+    console.print(f"  Size: {width}x{height}")
+    console.print(f"  Frames: {frames} (~{frames / fps:.1f}s at {fps}fps)")
+    console.print(f"  Steps: {steps}")
+    if image:
+        console.print(f"  Input image: {image}")
+
+    config = VideoGenConfig(default_fps=fps)
+    engine = WanVideoEngine(config=config)
+
+    if not engine.check_health():
+        console.print("[red]Wan 2.2 engine not available.[/red]")
+        console.print("  1. Start ComfyUI: cd D:\\AI\\ComfyUI && python main.py --listen")
+        console.print("  2. Verify: kora video health")
+        sys.exit(1)
+
+    mode = VideoGenMode.IMAGE_TO_VIDEO if image else VideoGenMode.TEXT_TO_VIDEO
+    request = VideoGenRequest(
+        id="cli_generate",
+        prompt=prompt,
+        mode=mode,
+        input_image=image,
+        width=width,
+        height=height,
+        num_frames=frames,
+        num_inference_steps=steps,
+        cfg_scale=5.0,
+        seed=seed if seed >= 0 else 42,
+        fps=fps,
+        output_path=output,
+    )
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Generating...", total=None)
+        result = engine.generate_video(request)
+        progress.update(task, completed=1, description="[green]✓[/green] Complete")
+
+    if result.success:
+        console.print(f"\n[bold green]Video generated![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Duration: {result.duration_seconds:.1f}s")
+        console.print(f"  Generation time: {result.generation_time:.1f}s")
+    else:
+        console.print(f"\n[red]Generation failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+@video.command("batch")
+@click.argument("prompts_file", type=click.File("r"))
+@click.option("--output-dir", "-o", default="projects/.kora/outputs/video", help="Output directory")
+@click.option("--width", "-W", default=832, help="Video width")
+@click.option("--height", "-H", default=480, help="Video height")
+def video_batch(prompts_file, output_dir: str, width: int, height: int) -> None:
+    """Batch generate videos from a file (one prompt per line)."""
+    import json
+
+    from kora.engines.wan_video import VideoGenConfig, VideoGenRequest, WanVideoEngine
+
+    prompts = [line.strip() for line in prompts_file if line.strip()]
+    if not prompts:
+        console.print("[red]No prompts found in file[/red]")
+        sys.exit(1)
+
+    console.print(f"[bold]Batch generating {len(prompts)} videos...[/bold]\n")
+
+    config = VideoGenConfig(default_width=width, default_height=height)
+    engine = WanVideoEngine(config=config)
+
+    if not engine.check_health():
+        console.print("[red]Wan 2.2 engine not available. Start ComfyUI first.[/red]")
+        sys.exit(1)
+
+    from pathlib import Path
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    requests = [
+        VideoGenRequest(
+            id=f"batch_{i:03d}",
+            prompt=prompt,
+            width=width,
+            height=height,
+            output_path=str(out_dir / f"batch_{i:03d}.mp4"),
+        )
+        for i, prompt in enumerate(prompts)
+    ]
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Generating...", total=len(requests))
+
+        def _progress(pct: float) -> None:
+            progress.update(task, completed=int(pct * len(requests)))
+
+        results = engine.generate_scene_videos(requests, out_dir)
+        progress.update(task, completed=len(requests))
+
+    success = sum(1 for r in results if r.success)
+    console.print(f"\n[bold green]{success}/{len(results)} videos generated![/bold green]")
+
+
+@video.command("health")
+def video_health() -> None:
+    """Check Wan 2.2 video generation health with VRAM status."""
+    import subprocess
+
+    from kora.engines.wan_video import VideoGenConfig, WanVideoEngine
+
+    config = VideoGenConfig()
+    engine = WanVideoEngine(config=config)
+
+    console.print("[bold]Wan 2.2 Video Generation Health[/bold]\n")
+
+    if engine.check_health():
+        console.print("[green]✓[/green] Wan 2.2 engine available")
+        console.print(f"  Model: {config.model_path}")
+        console.print(f"  Device: {config.device}")
+        console.print(f"  Default resolution: {config.default_width}x{config.default_height}")
+    else:
+        console.print("[red]✗[/red] Wan 2.2 engine not available")
+        console.print("\n[bold]Setup instructions:[/bold]")
+        console.print("  1. Start ComfyUI:")
+        console.print("     cd D:\\AI\\ComfyUI && python main.py --listen")
+        console.print("  2. Verify models exist:")
+        console.print(
+            "     D:\\AI\\ComfyUI\\models\\diffusion_models\\wan2.2_ti2v_5B_fp16.safetensors"
+        )
+        console.print(
+            "     D:\\AI\\ComfyUI\\models\\text_encoders\\umt5_xxl_fp8_e4m3fn_scaled.safetensors"
+        )
+        console.print("     D:\\AI\\ComfyUI\\models\\vae\\wan2.2_vae.safetensors")
+
+    # VRAM status
+    console.print("\n[bold]GPU / VRAM Status:[/bold]")
+    try:
+        result = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=name,memory.used,memory.total,temperature.gpu,utilization.gpu",
+                "--format=csv,noheader,nounits",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5.0,
+        )
+        if result.returncode == 0:
+            parts = result.stdout.strip().split(", ")
+            if len(parts) >= 5:
+                name = parts[0]
+                vram_used = float(parts[1])
+                vram_total = float(parts[2])
+                temp = parts[3]
+                util = parts[4]
+                pct = (vram_used / vram_total * 100) if vram_total > 0 else 0
+                color = "green" if pct < 80 else "yellow" if pct < 95 else "red"
+                console.print(f"  GPU: {name}")
+                console.print(
+                    f"  VRAM: [{color}]{vram_used:.0f} / {vram_total:.0f} MB ({pct:.0f}%)[/{color}]"
+                )
+                console.print(f"  Temperature: {temp}°C")
+                console.print(f"  Utilization: {util}%")
+            else:
+                console.print("  [yellow]Could not parse nvidia-smi output[/yellow]")
+        else:
+            console.print("  [yellow]nvidia-smi not available[/yellow]")
+    except FileNotFoundError:
+        console.print("  [yellow]nvidia-smi not found — install NVIDIA drivers[/yellow]")
+    except Exception as e:
+        console.print(f"  [yellow]Error running nvidia-smi: {e}[/yellow]")
+
+
+@cli.command()
+def analytics() -> None:
+    """Show analytics summary across all episodes."""
+    from kora.engines.analytics import AnalyticsEngine
+
+    engine = AnalyticsEngine()
+    stats = engine.get_aggregate_stats()
+
+    if not stats:
+        console.print("[yellow]No analytics data found. Publish episodes first.[/yellow]")
+        return
+
+    console.print("[bold]Analytics Summary[/bold]\n")
+    console.print(f"  Episodes: {stats.get('total_episodes', 0)}")
+    console.print(f"  Total Views: {stats.get('total_views', 0):,}")
+    console.print(f"  Avg CTR: {stats.get('avg_ctr', 0):.1f}%")
+    console.print(f"  Avg Retention: {stats.get('avg_retention', 0):.1f}%")
+    console.print(f"  Avg Engagement: {stats.get('avg_engagement_rate', 0):.1f}%")
+
+
 @cli.command()
 @click.option("--host", default="127.0.0.1", help="Host to bind to")
 @click.option("--port", default=8000, help="Port to bind to")
 @click.option("--reload", is_flag=True, help="Enable auto-reload")
 def serve(host: str, port: int, reload: bool) -> None:
-    """Start the Kora Studio API server."""
+    """Start the عالم الكورة API server."""
     import uvicorn
 
-    console.print(f"[bold]Starting Kora Studio API on {host}:{port}...[/bold]\n")
+    console.print(f"[bold]Starting عالم الكورة API on {host}:{port}...[/bold]\n")
     console.print(f"  Docs: http://{host}:{port}/docs")
     console.print(f"  Health: http://{host}:{port}/health\n")
 
@@ -1089,7 +1550,7 @@ def dashboard() -> None:
     from kora.core.hardware import detect_system_info
     from kora.core.providers import check_comfyui, check_ollama
 
-    console.print("[bold]Kora Studio Dashboard[/bold]\n")
+    console.print("[bold]عالم الكورة Dashboard[/bold]\n")
 
     # System
     info = detect_system_info()
@@ -1114,9 +1575,9 @@ def dashboard() -> None:
 
     # Engines
     console.print("\n[bold]Engines:[/bold]")
-    console.print("  Script: OllamaScriptEngine (placeholder)")
+    console.print("  Script: OllamaScriptEngine")
     console.print("  TTS: EdgeTTSEngine (wired)")
-    console.print("  Visual: ComfyUIVisualEngine (stub)")
+    console.print("  Visual: ComfyUIVisualEngine")
     console.print("  QC: QCEngine (14 rules)")
 
     # Stats
@@ -1181,7 +1642,7 @@ def validate(as_json: bool) -> None:
 @cli.command()
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON")
 def install(as_json: bool) -> None:
-    """Check system prerequisites for Kora Studio."""
+    """Check system prerequisites for عالم الكورة."""
     from kora.core.installer import check_prerequisites
 
     result = check_prerequisites()
@@ -1195,7 +1656,7 @@ def install(as_json: bool) -> None:
         console.print(json.dumps(data, indent=2))
         return
 
-    console.print("[bold]Kora Studio Installation Check[/bold]\n")
+        console.print("[bold]عالم الكورة Installation Check[/bold]\n")
 
     for check in result.checks:
         status = check["status"]
@@ -1220,7 +1681,7 @@ def install(as_json: bool) -> None:
 @click.option("--set", "set_key", help="Set a config value (key=value)")
 @click.option("--get", "get_key", help="Get a config value")
 def config(set_key: str | None, get_key: str | None) -> None:
-    """View or modify Kora Studio configuration."""
+    """View or modify عالم الكورة configuration."""
     from kora.core.installer import KoraConfig
 
     cfg = KoraConfig.load()
@@ -1245,7 +1706,7 @@ def config(set_key: str | None, get_key: str | None) -> None:
             console.print(f"[red]Unknown config key: {get_key}[/red]")
             sys.exit(1)
     else:
-        console.print("[bold]Kora Studio Configuration[/bold]\n")
+        console.print("[bold]عالم الكورة Configuration[/bold]\n")
         for key, value in cfg.model_dump().items():
             console.print(f"  {key}: {value}")
 
@@ -1327,6 +1788,481 @@ def visual_workflow(workflow_id: str, output: str) -> None:
     else:
         console.print(f"[red]Workflow failed: {result.error}[/red]")
         sys.exit(1)
+
+
+# ── World Bible Commands ──────────────────────────────────────────────────────
+
+
+@cli.group()
+def world() -> None:
+    """World Bible — query عالم الكورة universe data."""
+    pass
+
+
+@world.command("summary")
+def world_summary() -> None:
+    """Show world bible summary."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    s = bible.summary()
+    console.print("[bold]عالم الكورة — World Bible Summary[/bold]\n")
+    console.print(f"  Clubs:        {s['clubs']}")
+    console.print(f"  Characters:   {s['characters']}")
+    console.print(f"  Coaches:      {s['coaches']}")
+    console.print(f"  Media:        {s['media']}")
+    console.print(f"  Stadiums:     {s['stadiums']}")
+    console.print(f"  Tournaments:  {s['tournaments']}")
+    console.print(f"  Universes:    {s['universes']}")
+    console.print(f"  Regions:      {', '.join(s['regions'])}")
+    console.print(f"  Countries:    {', '.join(s['countries'])}")
+
+
+@world.command("clubs")
+@click.option("--region", "-r", help="Filter by region")
+@click.option("--country", "-c", help="Filter by country")
+def world_clubs(region: str | None, country: str | None) -> None:
+    """List clubs."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if region:
+        clubs = bible.get_clubs_by_region(region)
+    elif country:
+        clubs = bible.get_clubs_by_country(country)
+    else:
+        clubs = list(bible.clubs.values())
+
+    table = Table(title="عالم الكورة — Clubs")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("City", style="yellow")
+    table.add_column("Country")
+    table.add_column("Rival", style="red")
+    for c in clubs:
+        table.add_row(c.id, c.name_ar, c.name_en, c.city, c.country, c.rival)
+    console.print(table)
+
+
+@world.command("club")
+@click.argument("club_id")
+def world_club(club_id: str) -> None:
+    """Show club details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if club_id not in bible.clubs:
+        console.print(f"[red]Club '{club_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.clubs[club_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  City:      {c.city}")
+    console.print(f"  Country:   {c.country}")
+    console.print(f"  Founded:   {c.founded}")
+    console.print(f"  Identity:  {c.identity}")
+    console.print(f"  Motto:     {c.motto}")
+    console.print(f"  Stadium:   {c.stadium.get('name', 'N/A')}")
+    console.print(f"  Rival:     {c.rival}")
+    if c.comedy_traits:
+        console.print("\n  [yellow]Comedy Traits:[/yellow]")
+        for t in c.comedy_traits:
+            console.print(f"    - {t}")
+
+
+@world.command("characters")
+@click.option("--role", "-r", help="Filter by role")
+@click.option("--type", "-t", "char_type", help="Filter by type")
+def world_characters(role: str | None, char_type: str | None) -> None:
+    """List characters."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if role:
+        chars = bible.get_characters_by_role(role)
+    elif char_type:
+        chars = bible.get_characters_by_type(char_type)
+    else:
+        chars = list(bible.characters.values())
+
+    table = Table(title="عالم الكورة — Characters")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Role", style="yellow")
+    table.add_column("Type")
+    for c in chars:
+        table.add_row(c.id, c.name_ar, c.name_en, c.role, c.type)
+    console.print(table)
+
+
+@world.command("character")
+@click.argument("char_id")
+def world_character(char_id: str) -> None:
+    """Show character details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if char_id not in bible.characters:
+        console.print(f"[red]Character '{char_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.characters[char_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  Role:      {c.role}")
+    console.print(f"  Type:      {c.type}")
+    console.print(f"  Universe:  {', '.join(c.universe)}")
+    if c.quotes:
+        console.print("\n  [yellow]Quotes:[/yellow]")
+        for q in c.quotes[:3]:
+            console.print(f'    "{q}"')
+    if c.comedy_scenes:
+        console.print("\n  [yellow]Comedy Scenes:[/yellow]")
+        for s in c.comedy_scenes[:3]:
+            console.print(f"    - {s}")
+
+
+@world.command("tournaments")
+@click.option(
+    "--type", "-t", "t_type", help="Filter by type (world, continental, national, special)"
+)
+def world_tournaments(t_type: str | None) -> None:
+    """List tournaments."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if t_type:
+        tours = bible.get_tournaments_by_type(t_type)
+    else:
+        tours = list(bible.tournaments.values())
+
+    table = Table(title="عالم الكورة — Tournaments")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Type", style="yellow")
+    table.add_column("Teams")
+    for t in tours:
+        table.add_row(t.id, t.name_ar, t.name_en, t.type, str(t.teams))
+    console.print(table)
+
+
+@world.command("coaches")
+@click.option("--club", "-c", help="Filter by club ID")
+def world_coaches(club: str | None) -> None:
+    """List coaches."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if club:
+        coaches = bible.get_coaches_by_club(club)
+    else:
+        coaches = list(bible.coaches.values())
+
+    table = Table(title="عالم الكورة — Coaches")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Nationality", style="yellow")
+    table.add_column("Club")
+    for c in coaches:
+        table.add_row(c.id, c.name_ar, c.name_en, c.nationality, c.current_club)
+    console.print(table)
+
+
+@world.command("coach")
+@click.argument("coach_id")
+def world_coach(coach_id: str) -> None:
+    """Show coach details."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if coach_id not in bible.coaches:
+        console.print(f"[red]Coach '{coach_id}' not found[/red]")
+        sys.exit(1)
+    c = bible.coaches[coach_id]
+    console.print(f"[bold]{c.name_ar} ({c.name_en})[/bold]\n")
+    console.print(f"  Nationality:  {c.nationality}")
+    console.print(f"  Club:         {c.current_club}")
+    if c.tactics:
+        console.print(f"  Formation:    {c.tactics.get('formation', 'N/A')}")
+        console.print(f"  Style:        {c.tactics.get('style', 'N/A')}")
+    if c.quotes:
+        console.print("\n  [yellow]Quotes:[/yellow]")
+        for q in c.quotes[:3]:
+            console.print(f'    "{q}"')
+
+
+@world.command("media")
+@click.option(
+    "--type",
+    "-t",
+    "media_type",
+    help="Filter by type (commentator, presenter, analyst, influencer, journalist)",
+)
+def world_media(media_type: str | None) -> None:
+    """List media personalities."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if media_type:
+        media = bible.get_media_by_type(media_type)
+    else:
+        media = list(bible.media.values())
+
+    table = Table(title="عالم الكورة — Media")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("Type", style="yellow")
+    table.add_column("Show")
+    for m in media:
+        table.add_row(m.id, m.name_ar, m.name_en, m.type, m.show)
+    console.print(table)
+
+
+@world.command("stadiums")
+@click.option("--country", "-c", help="Filter by country")
+def world_stadiums(country: str | None) -> None:
+    """List stadiums."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    if country:
+        stadiums = bible.get_stadiums_by_country(country)
+    else:
+        stadiums = list(bible.stadiums.values())
+
+    table = Table(title="عالم الكورة — Stadiums")
+    table.add_column("ID", style="cyan")
+    table.add_column("Arabic", style="green")
+    table.add_column("English")
+    table.add_column("City", style="yellow")
+    table.add_column("Capacity")
+    for s in stadiums:
+        table.add_row(s.id, s.name_ar, s.name_en, s.city, str(s.capacity))
+    console.print(table)
+
+
+@world.command("map")
+def world_map() -> None:
+    """Show world map of clubs by country."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    world_map = bible.get_world_map()
+    console.print("[bold]عالم الكورة — World Map[/bold]\n")
+    for country, clubs in world_map.items():
+        console.print(f"  [yellow]{country}[/yellow]")
+        for c in clubs:
+            console.print(f"    - {c['name_ar']} ({c['name_en']}) — {c['city']}")
+        console.print()
+
+
+@world.command("pipeline")
+def world_pipeline() -> None:
+    """Show content engine pipeline."""
+    from kora.core.world_bible import load_world_bible
+
+    bible = load_world_bible()
+    pipeline = bible.get_content_pipeline()
+    console.print("[bold]Content Engine Pipeline[/bold]\n")
+    for step, desc in pipeline.items():
+        console.print(f"  {desc}")
+
+
+# ── Trend Research ────────────────────────────────────────────────────────────
+
+
+@cli.group()
+def trends() -> None:
+    """Trend research across platforms (Twitter, Reddit, YouTube, etc.)."""
+
+
+@trends.command("search")
+@click.argument("query")
+@click.option("--platforms", "-p", multiple=True, help="Platforms to search")
+@click.option("--max-results", "-n", default=10, help="Max results per platform")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def trends_search(query: str, platforms: tuple[str, ...], max_results: int, as_json: bool) -> None:
+    """Search trends across platforms.
+
+    Examples:
+        kora trends search "كرة القدم"
+        kora trends search "VAR controversy" -p twitter -p youtube
+    """
+    from kora.providers.agent_reach import AgentReachProvider
+
+    provider = AgentReachProvider()
+    health = provider.health_check()
+    if not health.available:
+        console.print(f"[red]Agent-Reach not available:[/red] {health.detail}")
+        console.print("[yellow]Install: pip install agent-reach[/yellow]")
+        return
+
+    platform_list = list(platforms) if platforms else None
+    result = provider.search(query=query, platforms=platform_list, max_results=max_results)
+
+    if as_json:
+        import json as json_mod
+
+        data = {
+            "query": result.query,
+            "platforms": result.platforms_searched,
+            "results": [
+                {
+                    "platform": r.platform,
+                    "title": r.title,
+                    "url": r.url,
+                    "snippet": r.snippet,
+                }
+                for r in result.results
+            ],
+            "total": result.total_results,
+        }
+        console.print(json_mod.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        table = Table(title=f"Trend Search: {query}")
+        table.add_column("Platform", style="cyan")
+        table.add_column("Title", style="green")
+        table.add_column("URL", style="blue")
+        table.add_column("Snippet")
+        for r in result.results:
+            table.add_row(r.platform, r.title[:60], r.url[:40], r.snippet[:80])
+        console.print(table)
+        console.print(
+            f"\n[dim]{result.total_results} results across {result.platforms_searched}[/dim]"
+        )
+
+
+@trends.command("analyze")
+@click.argument("query")
+@click.option("--platforms", "-p", multiple=True, help="Platforms to search")
+@click.option("--output", "-o", default="projects/.kora/trends", help="Output directory")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def trends_analyze(query: str, platforms: tuple[str, ...], output: str, as_json: bool) -> None:
+    """Search and analyze trends, generate episode briefs.
+
+    Examples:
+        kora trends analyze "كرة القدم"
+        kora trends analyze "VAR controversy" -o episodes/trends
+    """
+    from kora.engines.trends import TrendsEngine
+
+    engine = TrendsEngine()
+    result = engine.analyze_trends(query=query, platforms=list(platforms) if platforms else None)
+
+    # Save results
+    saved_path = engine.save_analysis(result, output)
+
+    if as_json:
+        import json as json_mod
+
+        data = {
+            "query": result.query,
+            "topics": [
+                {
+                    "topic": t.topic,
+                    "relevance": t.relevance_score,
+                    "platforms": t.platforms,
+                    "keywords": t.keywords,
+                }
+                for t in result.topics
+            ],
+            "briefs": [b.model_dump() for b in result.briefs],
+            "saved_to": str(saved_path),
+        }
+        console.print(json_mod.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        console.print(f"[bold green]Analysis complete for:[/bold green] {query}")
+        console.print(
+            f"[dim]Raw results: {result.raw_results} | Duration: {result.analysis_duration_ms:.0f}ms[/dim]\n"
+        )
+
+        if result.topics:
+            table = Table(title="Trending Topics")
+            table.add_column("#", style="dim")
+            table.add_column("Topic", style="green")
+            table.add_column("Relevance", style="yellow")
+            table.add_column("Platforms", style="cyan")
+            table.add_column("Keywords")
+            for i, t in enumerate(result.topics[:5], 1):
+                table.add_row(
+                    str(i),
+                    t.topic[:60],
+                    f"{t.relevance_score:.2f}",
+                    ", ".join(t.platforms),
+                    ", ".join(t.keywords[:3]),
+                )
+            console.print(table)
+
+        if result.briefs:
+            console.print(f"\n[bold]Generated {len(result.briefs)} episode brief(s):[/bold]")
+            for i, b in enumerate(result.briefs, 1):
+                console.print(f"  {i}. [green]{b.title}[/green]")
+                console.print(f"     Hook: {b.hook[:60]}")
+                console.print(f"     Punchline: {b.punchline[:60]}")
+                console.print()
+
+        console.print(f"[dim]Saved to: {saved_path}[/dim]")
+
+
+@trends.command("brief")
+@click.argument("topic")
+@click.option("--angle", "-a", default="", help="Comedy angle")
+@click.option("--characters", "-c", multiple=True, default=["Kory"], help="Characters")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def trends_brief(topic: str, angle: str, characters: tuple[str, ...], as_json: bool) -> None:
+    """Generate an episode brief from a topic.
+
+    Examples:
+        kora trends brief " محمد صلاح يخسر كأس العالم"
+        kora trends brief "AlAhly wins CAF" -c Kory -c "$(whoami)"
+    """
+    from kora.engines.trends import TrendsEngine
+
+    engine = TrendsEngine()
+    brief = engine.generate_brief_from_topic(
+        topic=topic,
+        comedy_angle=angle,
+        characters=list(characters),
+    )
+
+    if as_json:
+        import json as json_mod
+
+        console.print(json_mod.dumps(brief.model_dump(), ensure_ascii=False, indent=2))
+    else:
+        console.print(f"[bold green]Episode Brief:[/bold green] {brief.title}")
+        console.print(f"[green]Title (AR):[/green] {brief.title_arabic}")
+        console.print(f"[green]Hook:[/green] {brief.hook}")
+        console.print(f"[green]Hook (AR):[/green] {brief.hook_arabic}")
+        console.print(f"[green]Punchline:[/green] {brief.punchline}")
+        console.print(f"[green]Punchline (AR):[/green] {brief.punchline_arabic}")
+        console.print(f"[green]Characters:[/green] {', '.join(brief.characters)}")
+        console.print(f"[green]Duration:[/green] {brief.estimated_duration_seconds}s")
+        console.print(f"[green]Tags:[/green] {', '.join(brief.tags)}")
+
+
+@trends.command("doctor")
+def trends_doctor() -> None:
+    """Check Agent-Reach channel status and availability."""
+    from kora.providers.agent_reach import AgentReachProvider
+
+    provider = AgentReachProvider()
+    health = provider.health_check()
+
+    if health.available:
+        console.print(f"[green]Agent-Reach:[/green] {health.detail}")
+        console.print(f"[dim]Latency: {health.latency_ms:.0f}ms[/dim]")
+    else:
+        console.print(f"[red]Agent-Reach:[/red] {health.detail}")
+        console.print("[yellow]Install: pip install agent-reach[/yellow]")
+        return
+
+    # Run doctor
+    doctor_output = provider.doctor()
+    if doctor_output:
+        console.print(f"\n[bold]Channel Status:[/bold]\n{doctor_output}")
 
 
 if __name__ == "__main__":

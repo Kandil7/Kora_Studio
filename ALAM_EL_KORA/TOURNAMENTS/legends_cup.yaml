@@ -1,0 +1,44 @@
+tournament:
+  id: legends_cup
+  name_ar: "كأس الأسطورة"
+  name_en: "Legends Cup"
+  short_name: "كأس الأساطير"
+  type: special
+  level: club
+  organizer: "عالم الكورة - قسم الأساطير"
+  founded: 2020
+  edition: 7
+  format: "_SPIRAL knockout"
+  teams: 16
+  groups: 0
+  knockout_rounds: 4
+  season: "ديسمبر"
+  prize:
+    winner: "كأس الأسطورة الذهبي + 10 مليون دولار"
+    runner_up: "كأس فضي + 5 مليون دولار"
+  qualification:
+    description: "أندية مدعومة من جماهير الأساطير"
+    spots:
+      egypt: 3
+      gulf: 3
+      morocco: 2
+      europe: 4
+      south_america: 2
+      africa: 2
+  history: |
+    كأس الأساطير هي بطولة خاصة لأندية تُنسق بين
+    الأساطير الحقيقية والأندية المعاصرة.
+    بدأت سنة 2020 وتجمع أندية لها تاريخ طويل.
+    الفائز يحصل على لقب "نادي الأساطير" لموسم كامل.
+  champions:
+    most_titles:
+      club: madrid_royal_fc
+      count: 3
+    current: madrid_royal_fc
+  comedy_elements:
+    - "الأساطير تلعب مع اللاعبين الحاليين"
+    - "الحكم يكون أسطورة أيضاً"
+    - "الكأس ي Changed شكله كل سنة"
+    - "الفائز يخسر في البطولة التالية فوراً"
+  universe: legends
+  status: active

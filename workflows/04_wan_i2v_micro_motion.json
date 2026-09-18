@@ -1,0 +1,115 @@
+{
+  "description": "Wan 2.2 TI2V-5B Image-to-Video with micro motion. The core video workflow for ALAM EL KORA.",
+  "purpose": "Animate approved keyframes with subtle motion: blink, head turn, hand gesture, slow push-in.",
+  "settings": {
+    "resolution": "832x480",
+    "fps": 24,
+    "duration_seconds": 2,
+    "batch_size": 1,
+    "steps": 20,
+    "cfg": 5.0,
+    "sampler": "uni_pc",
+    "scheduler": "simple",
+    "motion_strength": "low",
+    "rtx5000_preset": "RTX5000_SAFE"
+  },
+  "notes": "Start with 2-second clips at 480p. Only increase after 10-15 successful generations.",
+  "nodes": {
+    "100": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "{{input_image_filename}}"
+      }
+    },
+    "37": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "38": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "wan",
+        "device": "default"
+      }
+    },
+    "39": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "wan2.2_vae.safetensors"
+      }
+    },
+    "48": {
+      "class_type": "ModelSamplingSD3",
+      "inputs": {
+        "model": ["37", 0],
+        "shift": 8.0
+      }
+    },
+    "6": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "{{motion_prompt}}",
+        "clip": ["38", 0]
+      }
+    },
+    "7": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "low quality, blurry, distorted, scene changes, new people, camera cuts, text, exaggerated movement",
+        "clip": ["38", 0]
+      }
+    },
+    "55": {
+      "class_type": "Wan22ImageToVideoLatent",
+      "inputs": {
+        "vae": ["39", 0],
+        "image": ["100", 0],
+        "width": 832,
+        "height": 480,
+        "length": 13,
+        "batch_size": 1
+      }
+    },
+    "3": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": ["48", 0],
+        "positive": ["6", 0],
+        "negative": ["7", 0],
+        "latent_image": ["55", 0],
+        "seed": "{{seed}}",
+        "steps": 20,
+        "cfg": 5.0,
+        "sampler_name": "uni_pc",
+        "scheduler": "simple",
+        "denoise": 1.0
+      }
+    },
+    "8": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": ["3", 0],
+        "vae": ["39", 0]
+      }
+    },
+    "29": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": ["8", 0],
+        "fps": 24.0
+      }
+    },
+    "30": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": ["29", 0],
+        "filename_prefix": "{{shot_id}}_i2v",
+        "format": "mp4"
+      }
+    }
+  }
+}

@@ -67,7 +67,7 @@ class EpisodeMetrics(BaseModel):
 
     @property
     def cost_per_view(self) -> float:
-        """Cost per view (placeholder — needs cost data)."""
+        """Cost per view (requires external cost data to compute)."""
         return 0.0
 
 
@@ -109,22 +109,81 @@ class ProductionMetrics(BaseModel):
 
 
 class AnalyticsStore:
-    """In-memory analytics store (v0.4 placeholder).
+    """Analytics store with optional SQLite persistence.
 
-    v0.5 will add SQLite persistence for analytics.
+    When db_path is provided, metrics are persisted to SQLite.
+    Otherwise, falls back to in-memory storage.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, db_path: str | None = None) -> None:
         self._episode_metrics: dict[str, EpisodeMetrics] = {}
         self._production_metrics: dict[str, ProductionMetrics] = {}
+        self._db_path = db_path
+        self._conn = None
+
+        if db_path:
+            self._init_db()
+
+    def _init_db(self) -> None:
+        """Initialize SQLite tables for analytics persistence."""
+        import sqlite3
+        from pathlib import Path
+
+        Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(self._db_path)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA journal_mode=WAL")
+
+        self._conn.executescript("""
+            CREATE TABLE IF NOT EXISTS episode_metrics (
+                episode_id TEXT PRIMARY KEY,
+                data TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS production_metrics (
+                episode_id TEXT PRIMARY KEY,
+                data TEXT NOT NULL
+            );
+        """)
+        self._conn.commit()
+
+        # Load existing data into memory
+        self._load_from_db()
+
+    def _load_from_db(self) -> None:
+        """Load metrics from SQLite into memory."""
+        if not self._conn:
+            return
+
+        try:
+            for row in self._conn.execute("SELECT episode_id, data FROM episode_metrics"):
+                metrics = EpisodeMetrics.model_validate_json(row["data"])
+                self._episode_metrics[metrics.episode_id] = metrics
+
+            for row in self._conn.execute("SELECT episode_id, data FROM production_metrics"):
+                metrics = ProductionMetrics.model_validate_json(row["data"])
+                self._production_metrics[metrics.episode_id] = metrics
+        except Exception:
+            pass  # Graceful fallback if DB is corrupted
 
     def record_episode(self, metrics: EpisodeMetrics) -> None:
         """Record episode performance metrics."""
         self._episode_metrics[metrics.episode_id] = metrics
+        if self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO episode_metrics (episode_id, data) VALUES (?, ?)",
+                (metrics.episode_id, metrics.model_dump_json()),
+            )
+            self._conn.commit()
 
     def record_production(self, metrics: ProductionMetrics) -> None:
         """Record production metrics."""
         self._production_metrics[metrics.episode_id] = metrics
+        if self._conn:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO production_metrics (episode_id, data) VALUES (?, ?)",
+                (metrics.episode_id, metrics.model_dump_json()),
+            )
+            self._conn.commit()
 
     def get_episode(self, episode_id: str) -> EpisodeMetrics | None:
         """Get episode metrics."""
@@ -141,6 +200,23 @@ class AnalyticsStore:
     def list_production(self) -> list[ProductionMetrics]:
         """List all production metrics."""
         return list(self._production_metrics.values())
+
+    def delete_episode(self, episode_id: str) -> bool:
+        """Delete metrics for an episode."""
+        removed = False
+        if episode_id in self._episode_metrics:
+            del self._episode_metrics[episode_id]
+            removed = True
+        if episode_id in self._production_metrics:
+            del self._production_metrics[episode_id]
+            removed = True
+
+        if self._conn:
+            self._conn.execute("DELETE FROM episode_metrics WHERE episode_id = ?", (episode_id,))
+            self._conn.execute("DELETE FROM production_metrics WHERE episode_id = ?", (episode_id,))
+            self._conn.commit()
+
+        return removed
 
     def summary(self) -> dict:
         """Get analytics summary."""
@@ -160,4 +236,11 @@ class AnalyticsStore:
             "avg_vram_peak": (
                 sum(p.peak_vram_gb for p in production) / len(production) if production else 0.0
             ),
+            "persistence": "sqlite" if self._conn else "memory",
         }
+
+    def close(self) -> None:
+        """Close database connection if open."""
+        if self._conn:
+            self._conn.close()
+            self._conn = None

@@ -1,0 +1,78 @@
+character:
+  id: sami_khaliji
+  name_ar: "سامي الخليجي"
+  name_en: "Sami Al-Khaliji"
+  short_name: "سامي"
+  type: original
+  role: presenter
+  universe: [prime, trendverse]
+  age: 32
+  nationality: "كويتي"
+  city: "الكويت"
+  background: "مذيع رياضي مشهور، يقدم برنامج 'الكورة مع سامي'"
+  appearance:
+    height: 180
+    build: "رياضي"
+    hair: "أسود"
+    eyes: "بني"
+    style: "أنيق، عصري"
+  personality:
+    traits: [charismatic, witty, professional, adaptable]
+    flaws: ["يُبالغ في ردود فعله", "يصعب عليه الجدية"]
+    strengths: ["الإضحاك", "التحليل", "ال The connection"]
+  role_detail:
+    position: "مذيع رياضي"
+    show: "الكورة مع سامي"
+  club:
+    role: "مذيع في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - leila
+      - abu_salah
+      - kory
+  arc:
+    goal: "أن become أفضل مذيع رياضي عربي"
+    conflict: "صراع مع مذيعين منافسين"
+    growth: "يتعلم أن الجدية أهم من التسلية"
+    resolution: "يفوز بجائزة أفضل مذيع"
+  quotes:
+    - "أنا سامي، والكورة حياتي"
+    - "في برنامجي، كل حاجة ممكنة"
+    - "الكورة مش بس أرقام، ده drama"
+  comedy_scenes:
+    - "يرتدي قميص نادي مختلف كل حلقة"
+    - "يُحاكي المدربين während البث"
+    - "يُعطي 'تحليل' لمباراة وهمية"
+    - "ينسى اسم الضيف على الهواء"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: charismatic
+    pitch: "medium-high"
+    speed: "fast"
+    volume: "loud"
+    accent: "gulf"
+    emotion_presets:
+      excited: {pitch: "+15%", speed: "+25%", energy: "very_high"}
+      serious: {pitch: "+0%", speed: "+0%", energy: "medium"}
+      funny: {pitch: "+10%", speed: "+15%", energy: "high"}
+  visual_direction:
+    art_style: "TV host, polished, modern"
+    color_palette: ["#FF5722", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "short black, styled"
+      eyes: "brown, expressive"
+      build: "tall, fit"
+      outfit: "smart casual, blazer"
+    expression_sheet:
+      excited: "wide grin, animated"
+      serious: "focused, professional"
+      funny: "exaggerated expression, pointing"
+      shocked: "hands on face, mouth open"
+    animation_rules:
+      idle: "adjusting mic, smiling"
+      present: "hand gestures, leaning forward"
+      react: "exaggerated movements"
+      celebrate: "jump, fist pump"
+  status: active

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
 from kora.engines.compiler import CompilerConfig, CompilerResult, TimelineCompiler
 from kora.engines.timeline import (
@@ -365,3 +366,340 @@ class TestTimelineCompiler:
         )
         cmd = compiler.build_command(timeline, "out.mp4")
         assert "anullsrc" in " ".join(cmd)
+
+
+class TestSubtitleBurnIn:
+    """Subtitle burn-in via FFmpeg subtitles filter."""
+
+    def test_generate_ass_from_timeline_subtitles(self, tmp_path: Path) -> None:
+        from kora.engines.timeline import SubtitleEntry
+
+        subtitles = [
+            SubtitleEntry(id="s1", text="مرحبا", start_frame=0, end_frame=60),
+            SubtitleEntry(id="s2", text="عالم الكورة", start_frame=60, end_frame=120),
+        ]
+        ass_path = tmp_path / "subs.ass"
+        result = TimelineCompiler.generate_ass(subtitles, fps=30, output_path=ass_path)
+
+        assert result == ass_path
+        assert ass_path.exists()
+        content = ass_path.read_text(encoding="utf-8-sig")
+        assert "[Script Info]" in content
+        assert "[Events]" in content
+        assert "مرحبا" in content
+        assert "عالم الكورة" in content
+
+    def test_build_command_with_subtitle_path(self, tmp_path: Path) -> None:
+        from kora.engines.timeline import SubtitleEntry
+
+        # Create a real ASS file
+        subtitles = [
+            SubtitleEntry(id="s1", text="Hello", start_frame=0, end_frame=30),
+        ]
+        ass_path = tmp_path / "test.ass"
+        TimelineCompiler.generate_ass(subtitles, fps=30, output_path=ass_path)
+
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4", subtitle_path=str(ass_path))
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "subtitles=" in filter_complex
+
+    def test_build_command_without_subtitle(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "subtitles=" not in filter_complex
+
+    def test_build_command_with_nonexistent_subtitle(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4", subtitle_path="/nonexistent/file.ass")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        # Should NOT have subtitles filter since file doesn't exist
+        assert "subtitles=" not in filter_complex
+
+    def test_resolve_codec_gpu_nvenc_available(self) -> None:
+        compiler = TimelineCompiler(CompilerConfig(use_gpu=True))
+        with patch("kora.engines.video.detect_nvenc", return_value=True):
+            codec = compiler._resolve_codec()
+            assert codec == "h264_nvenc"
+
+    def test_resolve_codec_gpu_nvenc_unavailable(self) -> None:
+        compiler = TimelineCompiler(CompilerConfig(use_gpu=True))
+        with patch("kora.engines.video.detect_nvenc", return_value=False):
+            codec = compiler._resolve_codec()
+            assert codec == "libx264"
+
+    def test_resolve_codec_no_gpu(self) -> None:
+        compiler = TimelineCompiler(CompilerConfig(use_gpu=False))
+        codec = compiler._resolve_codec()
+        assert codec == "libx264"
+
+    def test_compile_ffmpeg_nonzero_exit(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        mock_result = MagicMock()
+        mock_result.returncode = 1
+        mock_result.stderr = "Error: invalid codec"
+        with patch("kora.engines.compiler.subprocess.run", return_value=mock_result):
+            with TemporaryDirectory() as tmpdir:
+                result = compiler.compile(timeline, str(Path(tmpdir) / "out.mp4"))
+                assert result.success is False
+                assert "FFmpeg failed with code 1" in result.error
+
+    def test_compile_timeout(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        import subprocess as _subprocess
+
+        with patch(
+            "kora.engines.compiler.subprocess.run",
+            side_effect=_subprocess.TimeoutExpired(cmd="ffmpeg", timeout=600),
+        ):
+            with TemporaryDirectory() as tmpdir:
+                result = compiler.compile(timeline, str(Path(tmpdir) / "out.mp4"))
+                assert result.success is False
+                assert "timeout" in result.error.lower()
+
+    def test_compile_file_not_found(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        with patch(
+            "kora.engines.compiler.subprocess.run",
+            side_effect=FileNotFoundError("ffmpeg not found"),
+        ):
+            with TemporaryDirectory() as tmpdir:
+                result = compiler.compile(timeline, str(Path(tmpdir) / "out.mp4"))
+                assert result.success is False
+                assert "not found" in result.error.lower()
+
+    def test_compile_generic_exception(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        with patch(
+            "kora.engines.compiler.subprocess.run",
+            side_effect=RuntimeError("disk full"),
+        ):
+            with TemporaryDirectory() as tmpdir:
+                result = compiler.compile(timeline, str(Path(tmpdir) / "out.mp4"))
+                assert result.success is False
+                assert "disk full" in result.error
+
+    def test_multi_clip_video_track(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[
+                        TimelineClip(
+                            id="c1",
+                            type=ClipType.VIDEO,
+                            source_path="scene1.mp4",
+                            duration_frames=90,
+                        ),
+                        TimelineClip(
+                            id="c2",
+                            type=ClipType.VIDEO,
+                            source_path="scene2.mp4",
+                            duration_frames=90,
+                        ),
+                    ],
+                )
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        assert "scene1.mp4" in cmd
+        assert "scene2.mp4" in cmd
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "concat=" in filter_complex
+
+    def test_multiple_video_tracks_overlay(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[
+                        TimelineClip(
+                            id="c1",
+                            type=ClipType.IMAGE,
+                            source_path="bg.png",
+                            duration_frames=90,
+                        )
+                    ],
+                ),
+                TimelineTrack(
+                    id="v2",
+                    type=TrackType.VIDEO,
+                    clips=[
+                        TimelineClip(
+                            id="c2",
+                            type=ClipType.IMAGE,
+                            source_path="overlay.png",
+                            duration_frames=90,
+                        )
+                    ],
+                ),
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "overlay=" in filter_complex
+
+    def test_empty_video_track_skipped(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(id="v1", type=TrackType.VIDEO, clips=[]),
+                TimelineTrack(
+                    id="a1",
+                    type=TrackType.AUDIO,
+                    clips=[
+                        TimelineClip(
+                            id="ac1",
+                            type=ClipType.TTS,
+                            source_path="speech.mp3",
+                            duration_frames=90,
+                        )
+                    ],
+                ),
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        assert "speech.mp3" in cmd
+
+    def test_empty_audio_track_skipped(self) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[
+                        TimelineClip(
+                            id="c1",
+                            type=ClipType.IMAGE,
+                            source_path="bg.png",
+                            duration_frames=90,
+                        )
+                    ],
+                ),
+                TimelineTrack(id="a1", type=TrackType.AUDIO, clips=[]),
+            ],
+        )
+        cmd = compiler.build_command(timeline, "out.mp4")
+        filter_idx = cmd.index("-filter_complex")
+        filter_complex = cmd[filter_idx + 1]
+        assert "amix=" not in filter_complex
+
+    def test_compile_success(self, tmp_path: Path) -> None:
+        compiler = TimelineCompiler()
+        timeline = Timeline(
+            fps=30,
+            resolution=(1920, 1080),
+            tracks=[
+                TimelineTrack(
+                    id="v1",
+                    type=TrackType.VIDEO,
+                    clips=[TimelineClip(id="c1", type=ClipType.IMAGE, duration_frames=30)],
+                )
+            ],
+        )
+        mock_result = MagicMock()
+        mock_result.returncode = 0
+        mock_result.stderr = ""
+        output_file = tmp_path / "out.mp4"
+        output_file.write_bytes(b"\x00" * 100)
+        with patch("kora.engines.compiler.subprocess.run", return_value=mock_result):
+            result = compiler.compile(timeline, str(output_file))
+            assert result.success is True
+            assert result.output_path == str(output_file)
+            assert result.file_size_bytes == 100

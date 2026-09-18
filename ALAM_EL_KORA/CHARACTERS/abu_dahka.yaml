@@ -1,0 +1,73 @@
+character:
+  id: abu_dahka
+  name_ar: "أبو دهكة"
+  name_en: "Abu Dahka"
+  short_name: "أبو دهكة"
+  type: original
+  role: trickster
+  universe: [prime, chaos, what_if]
+  age: 35
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "وكيل لاعبين مصري، يتدخل في كل صفقة"
+  appearance:
+    height: 175
+    build: "نحيف"
+    hair: "أسود"
+    eyes: "بني فاتح"
+    style: "نظارات، بدلات رخيصة، يبتسم دائماً"
+  personality:
+    traits: [cunning, charismatic, manipulative, loyal to himself]
+    flaws: ["محتال", "لا يahihi الوفاء"]
+    strengths: ["مفاوضات", "علاقات"]
+  club:
+    role: "وكيل لاعبين مستقل"
+    clients: [hamza, karim_mahmoud]
+  relationships:
+    enemy: kory
+    clients: [hamza, karim_mahmoud]
+    friends: []
+  arc:
+    goal: "جمع أكبر قدر من المال"
+    conflict: "صراع مع kory والأندية"
+    growth: "يتعلم أن الوفاء أهم من المال"
+  quotes:
+    - "الفلوس مش كل حاجة... بس هي أغلب الحاجات"
+    - "أنا أبو دهكة، وكل لاعب ليه سعر"
+    - "الصفقة خلصت... بس لسه ما اتفقناش"
+  comedy_scenes:
+    - "يبيع اللاعب للناديين في نفس الوقت"
+    - "يغيّر هويته كل مباراة"
+    - "يبيع حمزة للقلعة والنيل في نفس الوقت"
+    - "يحتفل بالصفقة قبل ما اللاعب يعرف"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: slick
+    pitch: "medium"
+    speed: "fast"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      scheming: {pitch: "+5%", speed: "+10%", energy: "high"}
+      lying: {pitch: "+0%", speed: "+15%", energy: "medium"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "very_high"}
+      happy: {pitch: "+10%", speed: "+10%", energy: "high"}
+  visual_direction:
+    art_style: "Sleek, shady, exaggerated grin"
+    color_palette: ["#4A148C", "#FFD700", "#000000"]
+    character_model:
+      hair: "black, slicked back"
+      eyes: "narrow, calculating"
+      build: "thin, wiry"
+      outfit: "cheap suit, phone always in hand"
+    expression_sheet:
+      scheming: "sly grin, hands together"
+      lying: "exaggerated innocent face"
+      angry: "red face, pointing"
+      happy: "wide grin, rubbing hands"
+    animation_rules:
+      idle: "checking phone, looking around"
+      sneak: "tiptoeing, looking over shoulder"
+      lie: "dramatic gestures, hand on heart"
+      flee: "running with arms flailing"

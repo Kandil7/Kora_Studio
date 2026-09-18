@@ -1,0 +1,24 @@
+club:
+  id: boca_barrio_fc
+  name_ar: "بوكا الحي الجنوبي"
+  name_en: "Boca Barrio FC"
+  short_name: "بوكا"
+  city: "بوينس آيرس"
+  country: "الأرجنتين"
+  region: south_america
+  founded: 1905
+  identity: "نادي الحي"
+  motto: "La Boca es el club del pueblo"
+  colors:
+    primary: "#003DA5"
+    secondary: "#FFD700"
+  stadium:
+    name: "لا بومبونيرا"
+    capacity: 54000
+  rival: "ريفير بليت"
+  comedy_traits:
+    - "يتحدثون عن الحي في كل مباراة"
+    - "المدرب يرتدي ملابس شعبية"
+    - "اللاعبون يلعبون بالعاطفة"
+  universe: prime
+  status: active

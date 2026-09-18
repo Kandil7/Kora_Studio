@@ -1,0 +1,20 @@
+media_personality:
+  id: abu_salah
+  name_ar: "أبو صلاح"
+  name_en: "Abu Salah"
+  short_name: "أبو صلاح"
+  type: commentator
+  universe: [prime, trendverse, chaos]
+  channel: "عالم الكورة"
+  show: "التعليق مع أبو صلاح"
+  specialty: "التعليق الكوميدي"
+  personality:
+    traits: [funny, quick-witted, entertaining, dramatic]
+    flaws: ["يصعب عليه الجدية", "يُبالغ في ردود فعله"]
+    strengths: ["الإضحاك", "الجمل الشهيرة", "التسلية"]
+  catchphrases:
+    - "ياااااااا!"
+    - "ده مش كورة، ده فن!"
+    - "أنا أبو صلاح، والكورة حياتي"
+  comedy_style: "مبالغة، نكات سريعة، تلاعب بالكلمات"
+  status: active

@@ -1,0 +1,79 @@
+character:
+  id: ragheb_tayeb
+  name_ar: "رجب طيب"
+  name_en: "Ragheb Tayeb"
+  short_name: "رجب"
+  type: original
+  role: president
+  universe: [prime, trendverse]
+  age: 60
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "رجل أعمال مصري، اشترى النيل سنة 2015"
+  appearance:
+    height: 180
+    build: "بدين"
+    hair: "أسود مصطنع"
+    eyes: "بني"
+    style: "بدلة رسمية، ساعة غالية"
+  personality:
+    traits: [charismatic, volatile, dramatic, generous]
+    flaws: ["متقلب", "يحب التلفزيون", "يطرد المدربين"]
+    strengths: ["كاريزما", "فلوس"]
+  club:
+    current: nile_fc
+    role: "مالك ورئيس"
+    since: 2015
+  relationships:
+    coach: hossam
+    star_player: hamza
+    rival_president: "رئيس القلعة"
+  want: "أن يظهر كصاحب الفضل في كل نجاح"
+  flaw: "نرجسي ومتقلب"
+  conflict: "قراراته تهدد النادي"
+  comedy_mechanism: "يعلن قرارات ضخمة قبل أن يفهم التفاصيل"
+  arc:
+    goal: "جعل النيل أفضل نادي في العالم"
+    conflict: "صراع مع المدربين واللاعبين"
+    growth: "يتعلم أن الثقة بالفريق أهم من التدخل"
+  quotes:
+    - "أنا رجب طيب، وأنا بحب النيل"
+    - "المدرب مفصول!"
+    - "إحنا مش بنخسر، إحنا بنتعلم"
+    - "النيل نادي، مش شركة"
+  comedy_scenes:
+    - "يطرد المدرب بعد كل مباراة"
+    - "يدخل غرفة خلع الملابس ويهاجم اللاعبين"
+    - "يحضر مؤتمراً صحفياً وي宣布 صفقة جديدة"
+    - "يرقص في الملعب بعد الفوز"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-ShakirNeural
+    tone: authoritative
+    pitch: "medium-low"
+    speed: "normal"
+    volume: "loud"
+    accent: "cairo_upper"
+    emotion_presets:
+      commanding: {pitch: "+5%", speed: "+10%", energy: "high"}
+      happy: {pitch: "+10%", speed: "+15%", energy: "very_high"}
+      angry: {pitch: "+15%", speed: "+20%", energy: "maximum"}
+      negotiating: {pitch: "+0%", speed: "-5%", energy: "medium"}
+  visual_direction:
+    art_style: "Exaggerated, suit-focused, dramatic"
+    color_palette: ["#212121", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "black, combed over, slightly shiny"
+      eyes: "dark, calculating"
+      build: "heavy, imposing"
+      outfit: "expensive suit, gold watch, sunglasses"
+    expression_sheet:
+      commanding: "arms crossed, stern look"
+      happy: "wide grin, cigar in mouth"
+      angry: "red face, pointing, shouting"
+      scheming: "hands together, sly smile"
+    animation_rules:
+      idle: "adjusting tie, checking phone"
+      shout: "jumping up from desk"
+      celebrate: "dancing, spinning jacket"
+      fire: "dramatic pointing, security escort"

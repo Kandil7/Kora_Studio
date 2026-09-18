@@ -1,0 +1,31 @@
+tournament:
+  id: what_if_cup
+  name_ar: "كأس ماذا لو؟"
+  name_en: "What If Cup"
+  short_name: "ماذا لو"
+  type: special
+  level: club
+  organizer: "عالم الكورة"
+  founded: 2025
+  edition: 2
+  format: "خروج المغلوب"
+  teams: 8
+  knockout_rounds: 3
+  season: "يونيو"
+  prize:
+    winner: "كأس الأكوان الموازية"
+    runner_up: "شرف المشاركة"
+  description: |
+    بطولة تجمع فرقاً من أكوان مختلفة.
+    كل فريق يمثل "ماذا لو" مختلف.
+    القواعد غير تقليدية — ممكن يكون هناك قواعد جديدة كل مباراة.
+  history: |
+    بدأت البطولة سنة 2025 كتجربة.
+    فاز بها فريق من الكون المضاد.
+  comedy_elements:
+    - "القوانين تتغير كل مباراة"
+    - "الحكم من كون تاني"
+    - "اللاعبون يلعبون بقوانين مختلفة"
+    - "النتيجة لا تُحسب في أي سجل"
+  universe: what_if
+  status: active

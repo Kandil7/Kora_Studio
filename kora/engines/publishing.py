@@ -176,7 +176,7 @@ class PublishingEngine:
         tags: list[str] | None = None,
     ) -> EpisodeMetadata:
         """Generate metadata from episode data."""
-        title = script_title or f"Kora Studio Episode {episode_id}"
+        title = script_title or f"عالم الكورة — حلقة {episode_id}"
         description = script_summary or f"حلقة جديدة من كورا ستوديو - {episode_id}"
 
         default_tags = ["كوميدي", "عربي", "فلكة", "كوري", "kora", "comedy", "arabic"]

@@ -1,0 +1,79 @@
+club:
+  id: fortress_fc
+  name_ar: "نادي القلعة"
+  name_en: "Fortress FC"
+  short_name: "القلعة"
+  city: "القاهرة"
+  country: "مصر"
+  region: mena
+  founded: 1911
+  founder: "。www"
+  identity: "النادي الأبيض"
+  motto: "القلعة صامدة"
+  colors:
+    primary: "#FFFFFF"
+    secondary: "#000000"
+    tertiary: "#FFD700"
+  nickname: "النادي الأبيض"
+  stadium:
+    name: "ستاد fortress"
+    capacity: 40000
+    nickname: "قلعة fortress"
+    opened: 1955
+  fans:
+    name: "القلعة بيضاء"
+    chant: "قلعة يا قلعة"
+    size: "25 مليون"
+  philosophy: "الدفاع أولاً"
+  style: "Counter-attack"
+  formation: "5-3-2"
+  rival: nile_fc
+  rivalry_name: "كلاسيكو القاهرة"
+  owner:
+    name: "طارق الحربي"
+    type: "رجل أعمال"
+    since: 2018
+    personality: "هادئ، استراتيجي، يحب التفاصيل"
+  coach:
+    name: "عبدالله الغامدي"
+    nationality: "سعودي"
+    style: "دفاعي"
+    since: 2024
+    personality: "هادئ، يراقب، لا يتحدث كثيراً"
+  star_player:
+    name: "كريم محمود"
+    position: "جناح أيمن"
+    number: 7
+    age: 25
+    nationality: "مصري"
+  history: |
+    نادي القلعة تأسس سنة 1911 على ضفة النيل الغربية.
+    يُعرف بدفاعه الحديدي وأسلوب اللعب المضاد.
+    حقق 35 بطولة محلية و8 بطولات عربية.
+  scandals:
+    - year: 2025
+      description: "انتقال كريم محمود من النيل"
+    - year: 2020
+      description: "ㄍ纠纷 مع النادي关于合同"
+  trophies:
+    total: 35
+    local: 22
+    arab: 8
+    continental: 5
+  weaknesses:
+    - "هجوم ضعيف"
+    - "يعتمد على الدفاع"
+    - "لا يملك نجماً واحداً"
+  dramatic_flaw: "لا يثق في المواهب الجديدة"
+  comedy_traits:
+    - "المدرب لا يغير أبداً"
+    - "اللاعبون يتدربون على الدفاع فقط"
+    - "الجماهير تنام أثناء المباراة"
+    - "الفوز 1-0 يعتبر فوزاً كبيراً"
+  content_hooks:
+    - "دربي القاهرة"
+    - "أي مباراة ضد النيل"
+    - "الدفاع ضد الهجوم"
+    - "صراع الأسلوبين"
+  universe: prime
+  status: active

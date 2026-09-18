@@ -1,0 +1,87 @@
+character:
+  id: ahmed_elseid
+  name_ar: "أحمد السيد"
+  name_en: "Ahmed El-Seid"
+  short_name: "أحمد"
+  type: original
+  role: hero
+  universe: [prime, what_if]
+  age: 24
+  nationality: "مصري"
+  city: "الإسكندرية"
+  background: "防守线 من الإسكندرية، بدأ في نادي الإسكندرية ثم انتقل للنيل"
+  appearance:
+    height: 185
+    build: "قوي"
+    hair: "أسود قصير"
+    eyes: "رمادي"
+    style: "ملتح، جدي"
+  personality:
+    traits: [calm, disciplined, reliable, stoic]
+    flaws: ["يتحدث قليلاً", "يُعتبر مملأ أحياناً"]
+    strengths: ["دفاع ممتاز", "قراءة اللعب", " лидер صامت"]
+  skills:
+    pace: 70
+    dribbling: 55
+    shooting: 45
+    passing: 75
+    defending: 92
+    overall: 85
+  club:
+    current: nile_fc
+    previous:
+      - "نادي الإسكندرية"
+    number: 4
+    position: "مدافع مركزي"
+    contract_until: 2027
+  relationships:
+    friends:
+      - hamza
+      - karim_mahmoud
+    enemies:
+      - "مهاجمي القلعة"
+    mentor: "حسام البدري"
+  arc:
+    goal: "أن يكون أفضل مدافع في مصر"
+    conflict: "إصابة في الركبة تهدد مسيرته"
+    growth: "يتعلم طلب المساعدة"
+    resolution: "يعود أقوى من قبل"
+  quotes:
+    - "الدفاع مش بس بتrek، ده بيفكر"
+    - "أنا ساكت، بس بأشوف كل حاجة"
+    - "الحذر نصف الأمان"
+  comedy_scenes:
+    - "يسجل هدف عكسي ويقول 'كنت بحاول أبص'"
+    - "يمسك اللاعب ويرفض يسيبه حتى بعد نهاية المباراة"
+    - "يقرأ كتاب בזמן اللعب"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: calm
+    pitch: "low"
+    speed: "slow"
+    volume: "low"
+    accent: "alexandria"
+    emotion_presets:
+      angry: {pitch: "+5%", speed: "+10%", energy: "high"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "low"}
+      determined: {pitch: "+5%", speed: "+5%", energy: "medium"}
+  visual_direction:
+    art_style: "Realistic, strong build, serious expression"
+    color_palette: ["#1565C0", "#FFFFFF", "#212121"]
+    character_model:
+      hair: "short black, military style"
+      eyes: "grey, focused"
+      build: "tall, muscular"
+      jersey: "red with white trim, #4"
+    expression_sheet:
+      serious: "furrowed brows, tight lips"
+      angry: "glaring, clenched jaw"
+      calm: "neutral expression, hands behind back"
+      shocked: "eyes widen slightly, one eyebrow raised"
+    animation_rules:
+      idle: "standing straight, arms crossed"
+      defend: "low stance, ready position"
+      argue: "minimal gestures, stern look"
+      celebrate: "single fist pump, nod"
+  status: active

@@ -1,0 +1,35 @@
+tournament:
+  id: egyptian_pl
+  name_ar: "الدوري المصري الممتاز"
+  name_en: "Egyptian Premier League"
+  short_name: "الدوري المصري"
+  type: national
+  level: club
+  organizer: "الاتحاد المصري لكرة القدم"
+  founded: 1948
+  edition: 68
+  format: "دورة كاملة"
+  teams: 18
+  season: "أغسطس - مايو"
+  promotion: 2
+  relegation: 2
+  prize:
+    winner: "كأس الدوري + تأهيل لدوري الأبطال"
+    second: "تأهيل لكأس الاتحاد"
+    third: "تأهيل لكأس الاتحاد"
+  history: |
+    الدوري المصري هو أقدم دوري في أفريقيا والشرق الأوسط.
+    يُعرف بقوته وتنافسيته الشديدة.
+    Nile FC وFortress FC هما الأقوى تاريخياً.
+  champions:
+    most_titles:
+      club: nile_fc
+      count: 30
+    current: fortress_fc
+  comedy_elements:
+    - "الحكم يطرد المدرب"
+    - "الجماهير تعرف أحسن من المدرب"
+    - "الرئيس يجري مباراة ودية بعد الخسارة"
+    - "اللاعب يرفض اللعب لأنه عايز رقم تاني"
+  universe: prime
+  status: active

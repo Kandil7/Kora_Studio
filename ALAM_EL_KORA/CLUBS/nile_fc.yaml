@@ -1,0 +1,81 @@
+club:
+  id: nile_fc
+  name_ar: "نادي النيل"
+  name_en: "Nile FC"
+  short_name: "النيل"
+  city: "القاهرة"
+  country: "مصر"
+  region: mena
+  founded: 1907
+  founder: "مجموعة من المثقفين المصريين"
+  identity: "النادي الملكي"
+  motto: "النيل لا يجف"
+  colors:
+    primary: "#D32F2F"
+    secondary: "#FFD700"
+    tertiary: "#FFFFFF"
+  nickname: "القلعة الحمراء"
+  stadium:
+    name: "ستاد القاهرة الدولي"
+    capacity: 75000
+    nickname: "قلعة النيل"
+    opened: 1960
+  fans:
+    name: "الجماهير الملكية"
+    chant: "يا نيل يا ملكي"
+    size: "30 مليون"
+  philosophy: "الهجوم دائمًا"
+  style: "Possession Football"
+  formation: "4-3-3"
+  rival: fortress_fc
+  rivalry_name: "كلاسيكو القاهرة"
+  owner:
+    name: "رجب طيب"
+    type: "رجل أعمال"
+    since: 2015
+    personality: "كاريزمي، متقلب، يحب التلفزيون"
+  coach:
+    name: "حسام البدري"
+    nationality: "مصري"
+    style: "هجومي"
+    since: 2023
+    personality: "تكتيكي، يحب التغيير، يُقال ويُعيّد"
+  star_player:
+    name: "حمزة عبد الكريم"
+    position: "جناح أيمن"
+    number: 10
+    age: 22
+    nationality: "مصري"
+  history: |
+    نادي النيل تأسس سنة 1907 على يد مجموعة من المثقفين المصريين.
+    يعتبر من أعرق الأندية المصرية والعربية.
+    حقق 50 بطولة محلية و12 بطولة عربية.
+  scandals:
+    - year: 2025
+      description: "فضيحة انتقال كريم محمود للقلعة"
+    - year: 2018
+      description: "إقالة المدرب بعد الخسارة من القلعة"
+    - year: 2005
+      description: "فضيحة التحكيم في نهائي الكأس"
+  trophies:
+    total: 50
+    local: 30
+    arab: 10
+    continental: 10
+  weaknesses:
+    - "الدفاع ضعيف"
+    - "الإدارة متقلبة"
+    - "يعتمد على لاعب واحد"
+  dramatic_flaw: "الإدارة تريد البطولات الآن ولو أضرت بالمستقبل"
+  comedy_traits:
+    - "الرئيس يطرد المدرب بعد كل مباراة"
+    - "اللاعبون يرفضون التدريب يوم الإثنين"
+    - "الجماهير تهتف ضد الفريق حتى وهو فائز"
+    - "المدرب يغير الخطة كل 5 دقائق"
+  content_hooks:
+    - "دربي القاهرة"
+    - "أي مباراة مع القلعة"
+    - "الصفقة الكبيرة"
+    - "صراع الرئيس والمدرب"
+  universe: prime
+  status: active

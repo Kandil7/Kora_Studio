@@ -6,7 +6,7 @@
 Models are replaceable implementation details.
 
 ## Interfaces
-`LLMProvider`, `TTSProvider`, `STTProvider`, `VisualProvider`, `VideoProvider`, `LipSyncProvider`.
+`LLMProvider`, `TTSProvider`, `STTProvider` (QwenCleo-ASR), `VisualProvider`, `VideoProvider`, `LipSyncProvider`.
 
 ## Registry fields
 `id, provider, source, revision, filename, runtime, requirements, target_architectures, expected_vram_class, benchmark_status, known_issues, license_notes, validated_at`.

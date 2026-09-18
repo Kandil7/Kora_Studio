@@ -5,6 +5,10 @@ Reference: docs/07-system-architecture.md
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock, patch
+
+import httpx
+
 from kora.core.contracts import (
     AssetContract,
     DashboardResponse,
@@ -123,3 +127,83 @@ class TestProviderValidator:
         info = validator.validate_edge_tts()
         assert info.name == "edge-tts"
         assert info.status == ProviderStatus.HEALTHY
+
+    @patch("httpx.get")
+    def test_validate_ollama_non_200(self, mock_get) -> None:
+        mock_get.return_value = MagicMock(status_code=503)
+        validator = ProviderValidator()
+        info = validator.validate_ollama()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "503" in info.details
+
+    @patch("httpx.get")
+    def test_validate_ollama_connect_error(self, mock_get) -> None:
+        mock_get.side_effect = httpx.ConnectError("refused")
+        validator = ProviderValidator()
+        info = validator.validate_ollama()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "Connection refused" in info.details
+
+    @patch("httpx.get")
+    def test_validate_ollama_generic_exception(self, mock_get) -> None:
+        mock_get.side_effect = RuntimeError("something broke")
+        validator = ProviderValidator()
+        info = validator.validate_ollama()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "something broke" in info.details
+
+    @patch("httpx.get")
+    def test_validate_comfyui_success(self, mock_get) -> None:
+        mock_get.return_value = MagicMock(status_code=200)
+        validator = ProviderValidator()
+        info = validator.validate_comfyui()
+        assert info.status == ProviderStatus.HEALTHY
+        assert "comfyui" in info.name
+
+    @patch("httpx.get")
+    def test_validate_comfyui_non_200(self, mock_get) -> None:
+        mock_get.return_value = MagicMock(status_code=404)
+        validator = ProviderValidator()
+        info = validator.validate_comfyui()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "404" in info.details
+
+    @patch("httpx.get")
+    def test_validate_comfyui_connect_error(self, mock_get) -> None:
+        mock_get.side_effect = httpx.ConnectError("refused")
+        validator = ProviderValidator()
+        info = validator.validate_comfyui()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "Connection refused" in info.details
+
+    @patch("httpx.get")
+    def test_validate_comfyui_generic_exception(self, mock_get) -> None:
+        mock_get.side_effect = RuntimeError("broken")
+        validator = ProviderValidator()
+        info = validator.validate_comfyui()
+        assert info.status == ProviderStatus.UNHEALTHY
+        assert "broken" in info.details
+
+    @patch("httpx.get")
+    def test_validate_edge_tts_import_error(self, mock_get) -> None:
+        import builtins
+        import sys
+
+        saved = sys.modules.pop("edge_tts", None)
+        original_import = builtins.__import__
+
+        def mock_import(name, *args, **kwargs):
+            if name == "edge_tts":
+                raise ImportError("No module named 'edge_tts'")
+            return original_import(name, *args, **kwargs)
+
+        try:
+            builtins.__import__ = mock_import
+            validator = ProviderValidator()
+            info = validator.validate_edge_tts()
+            assert info.status == ProviderStatus.UNHEALTHY
+            assert "Not installed" in info.details
+        finally:
+            builtins.__import__ = original_import
+            if saved is not None:
+                sys.modules["edge_tts"] = saved

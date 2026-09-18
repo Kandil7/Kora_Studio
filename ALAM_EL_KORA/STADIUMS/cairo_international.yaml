@@ -1,0 +1,27 @@
+stadium:
+  id: cairo_international
+  name_ar: "ستاد القاهرة الدولي"
+  name_en: "Cairo International Stadium"
+  city: "القاهرة"
+  country: "مصر"
+  capacity: 75000
+  opened: 1960
+  home_clubs:
+    - nile_fc
+    - fortress_fc
+  surface: "natural grass"
+  features:
+    - "ملعب رئيسي + ملعب فرعي"
+    - "مغاسل + صالة رياضية"
+    - "موقف سيارات كبير"
+  atmosphere:
+    capacity: "full"
+    typical: "حماسي، صاخب"
+    famous_chants: ["يا نيل يا ملكي", "نادي النيل أسطورة"]
+  history:
+    major_events:
+      - "نهائي دوري أبطال العرب 2025"
+      - "كلاسيكو النيل 2024"
+      - "تصفيات كأس العالم 2026"
+  universe: prime
+  status: active

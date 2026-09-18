@@ -1,0 +1,81 @@
+character:
+  id: waleed_rashed
+  name_ar: "وليد الراشد"
+  name_en: "Waleed Al-Rashed"
+  short_name: "وليد"
+  type: original
+  role: coach
+  universe: [prime, what_if, trendverse]
+  age: 38
+  nationality: "إماراتي"
+  city: "أبوظبي"
+  background: "مدرب شاب صاعد، لعب في صقور الخليج ثم تحول للتدريب"
+  appearance:
+    height: 180
+    build: "رياضي"
+    hair: "أسود"
+    eyes: "بني غامق"
+    style: "عصري، رياضي"
+  personality:
+    traits: [innovative, ambitious, energetic, impatient]
+    flaws: ["يتسرع في القرارات", "يُهمل الخبرة"]
+    strengths: ["أساليب حديثة", "تواصل مع اللاعبين", " 테크نولوجي"]
+  tactics:
+    formation: "4-3-3"
+    style: "high_pressing"
+    philosophy: "الضغط العالي والسرعة"
+  club:
+    current: golden_ittihad_fc
+    previous:
+      - "صقور الخليج (لاعب)"
+      - "أكاديمية دبي"
+  relationships:
+    friends:
+      - yusuf_omari
+      - adnan_hamad
+    rivals:
+      - "المدربون التقليديون"
+  arc:
+    goal: "إثبات أن التدريب الحديث فعال"
+    conflict: "صراع مع اللاعبين الكبار"
+    growth: "يتعلم احترام الخبرة"
+    resolution: "يدمج الأسلوب الحديث مع القديم"
+  quotes:
+    - "الزمن تغير، والكرة تغيرت"
+    - "الضغط مش عنف، ده استراتيجية"
+    - "الشباب بيفهموا أحسن"
+  comedy_scenes:
+    - "يستخدم تطبيق على الجوال لتغيير التكتيك"
+    - "يرفض الجلوس على دكة البدلاء لأنه 'بيتحرك أحسن'"
+    - "يرتدي نفس ملابس اللاعبين"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: energetic
+    pitch: "medium"
+    speed: "fast"
+    volume: "medium"
+    accent: "gulf"
+    emotion_presets:
+      excited: {pitch: "+10%", speed: "+20%", energy: "high"}
+      frustrated: {pitch: "+5%", speed: "+10%", energy: "medium"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "medium"}
+  visual_direction:
+    art_style: "Modern, athletic, tech-savvy"
+    color_palette: ["#00BCD4", "#FF5722", "#FFFFFF"]
+    character_model:
+      hair: "short black, styled"
+      eyes: "dark brown, sharp"
+      build: "fit, tall"
+      outfit: "modern tracksuit, tablet in hand"
+    expression_sheet:
+      excited: "wide grin, pointing"
+      frustrated: "running hand through hair"
+      focused: "staring at tablet"
+      calm: "arms crossed, nodding"
+    animation_rules:
+      idle: "checking tablet, pacing"
+      argue: "animated gestures, tech references"
+      celebrate: "jump, fist pump"
+      coach: "pointing, shouting instructions"
+  status: active

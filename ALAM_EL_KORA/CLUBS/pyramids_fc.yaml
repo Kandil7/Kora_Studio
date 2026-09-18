@@ -1,0 +1,24 @@
+club:
+  id: pyramids_fc
+  name_ar: "نادي الأهرام"
+  name_en: "Pyramids FC"
+  short_name: "الأهرام"
+  city: "الجيزة"
+  country: "مصر"
+  region: mena
+  founded: 1925
+  identity: "نادي التاريخ"
+  motto: "أقدم من الأهرامات"
+  colors:
+    primary: "#FFD700"
+    secondary: "#8B4513"
+  stadium:
+    name: "ستاد الجيزة"
+    capacity: 35000
+  rival: nile_fc
+  comedy_traits:
+    - "يتحدث عن التاريخ في كل مباراة"
+    - "المدرب يرتدي ملابس فرعونية"
+    - "اللاعبون يلعبون بالرأس فقط"
+  universe: prime
+  status: active

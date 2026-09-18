@@ -1,0 +1,78 @@
+character:
+  id: amr_khayali
+  name_ar: "عمرو الخيالي"
+  name_en: "Amr Al-Khayali"
+  short_name: "عمرو"
+  type: original
+  role: commentator
+  universe: [prime, trendverse]
+  age: 28
+  nationality: "مصري"
+  city: "القاهرة"
+  background: "معلق شاب صاعد بأسلوبه الساخر والذكي"
+  appearance:
+    height: 182
+    build: "رياضي"
+    hair: "أسود"
+    eyes: "بني غامق"
+    style: "عصري، كاجوال"
+  personality:
+    traits: [sarcastic, intelligent, witty, unpredictable]
+    flaws: ["يُ overthink", "يصعب عليه الجدية"]
+    strengths: ["الcommentary الساخر", " التحليل الذكي", "التخمين"]
+  role_detail:
+    position: "معلق رياضي"
+    specialty: "الcommentary الساخر"
+  club:
+    role: "معلق في عالم الكورة"
+    channel: "عالم الكورة"
+  relationships:
+    friends:
+      - abu_safara
+      - abu_salah
+      - kory
+  arc:
+    goal: "أن become معلق فريد"
+    conflict: "صراع بين السخرية والجدية"
+    growth: "يتعلم التوازن"
+    resolution: "يصبح معلقاً متعدد الأوجه"
+  quotes:
+    - "أنا عمرو، والكورة خيالية"
+    - "في الملعب، كل حاجة ممكنة"
+    - "الcommentary مش بس صوت، ده فن"
+  comedy_scenes:
+    - "يعليق على مباراة كأنها فيلم"
+    - "يتخلى عن المعلق ويصبح 'محلل'"
+    - "يرتدي قميص فريق مختلف كل دقيقة"
+    - "يتنبأ بنتيجة المباراة بطريقة غريبة"
+  voice:
+    provider: edge-tts
+    speaker: ar-EG-HamedNeural
+    tone: sarcastic
+    pitch: "medium"
+    speed: "normal"
+    volume: "medium"
+    accent: "cairo"
+    emotion_presets:
+      sarcastic: {pitch: "+5%", speed: "+10%", energy: "medium"}
+      excited: {pitch: "+15%", speed: "+20%", energy: "high"}
+      calm: {pitch: "+0%", speed: "+0%", energy: "low"}
+  visual_direction:
+    art_style: "Modern, witty, sharp"
+    color_palette: ["#9C27B0", "#FFD700", "#FFFFFF"]
+    character_model:
+      hair: "short black, messy"
+      eyes: "dark brown, sharp"
+      build: "tall, fit"
+      outfit: "casual blazer, headset"
+    expression_sheet:
+      sarcastic: "half-smirk, raised eyebrow"
+      excited: "wide grin, animated"
+      calm: "neutral, thinking"
+      shocked: "exaggerated gasp"
+    animation_rules:
+      idle: "leaning back, thinking"
+      commentate: "hand gestures, leaning forward"
+      sarcastic: "eye roll, smirk"
+      celebrate: "jump, laugh"
+  status: active

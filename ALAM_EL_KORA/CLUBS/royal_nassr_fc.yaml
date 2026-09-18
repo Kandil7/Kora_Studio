@@ -1,0 +1,24 @@
+club:
+  id: royal_nassr_fc
+  name_ar: "النصر الملكي"
+  name_en: "Royal Nassr FC"
+  short_name: "النصر"
+  city: "الرياض"
+  country: "السعودية"
+  region: gulf
+  founded: 1955
+  identity: "نادي الأحلام"
+  motto: "النصر أو لا شيء"
+  colors:
+    primary: "#FFD700"
+    secondary: "#000080"
+  stadium:
+    name: "ستاد الملك عبدالله"
+    capacity: 60000
+  rival: sky_hilal_fc
+  comedy_traits:
+    - "يشترون لاعبين فقط عندما يشتري الهلال"
+    - "المدرب يغير كل مباراة"
+    - "النجوم يتناقشون على الأرقام"
+  universe: prime
+  status: active

@@ -1,14 +1,14 @@
 [project]
 name = "kora-studio"
-version = "1.1.0"
-description = "Kora Studio — local-first AI-assisted production OS for Kora Comedy"
+version = "2.0.0"
+description = "عالم الكورة (ALAM EL KORA) — AI-assisted motion-comic production for Arabic football storyworld"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }
 authors = [
-    { name = "Kora Studio" },
+    { name = "عالم الكورة" },
 ]
-keywords = ["ai", "video", "production", "arabic", "comedy"]
+keywords = ["ai", "video", "production", "arabic", "football", "storyworld"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -29,6 +29,19 @@ dependencies = [
     "edge-tts>=7.2.8",
     "fastapi>=0.109",
     "uvicorn>=0.25",
+    "chatterbox-tts>=0.1.0",
+    "safetensors>=0.4.0",
+    "huggingface-hub>=0.24.0",
+]
+
+namaa = [
+    "chatterbox-tts>=0.1.0",
+    "safetensors>=0.4.0",
+    "huggingface-hub>=0.24.0",
+]
+
+stt = [
+    "qwencleo-asr>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -67,3 +80,17 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
+
+[tool.coverage.run]
+source = ["kora"]
+omit = ["tests/*", "docs/*"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.",
+    "if TYPE_CHECKING:",
+    "pass",
+]

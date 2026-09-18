@@ -1,0 +1,24 @@
+club:
+  id: gulf_hawks_fc
+  name_ar: "صقور الخليج"
+  name_en: "Gulf Hawks FC"
+  short_name: "الصقور"
+  city: "الدمام"
+  country: "السعودية"
+  region: gulf
+  founded: 1945
+  identity: "نادي الشرق"
+  motto: "صقور لا تهبط"
+  colors:
+    primary: "#006400"
+    secondary: "#FFFFFF"
+  stadium:
+    name: "ستاد الشرق"
+    capacity: 35000
+  rival: sky_hilal_fc
+  comedy_traits:
+    - "يتحدثون عن النفط في كل مباراة"
+    - "المدرب يرتدي نظارات شمسية دائماً"
+    - "اللاعبون يلعبون في الرمال"
+  universe: prime
+  status: active

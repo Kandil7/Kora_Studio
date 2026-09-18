@@ -110,6 +110,62 @@ class TestOllamaProvider:
         assert ok is False
         assert "timeout" in text
 
+    @patch("httpx.get")
+    def test_health_check_non_200(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=503)
+        provider = OllamaProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "503" in health.detail
+
+    @patch("httpx.get")
+    def test_health_check_timeout(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = httpx.TimeoutException("timed out")
+        provider = OllamaProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "Timed out" in health.detail
+
+    @patch("httpx.get")
+    def test_health_check_generic_exception(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = RuntimeError("something broke")
+        provider = OllamaProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "something broke" in health.detail
+
+    @patch("httpx.post")
+    def test_generate_non_200(self, mock_post: MagicMock) -> None:
+        mock_post.return_value = MagicMock(status_code=500)
+        provider = OllamaProvider()
+        ok, text = provider.generate("model", "prompt")
+        assert ok is False
+        assert "500" in text
+
+    @patch("httpx.post")
+    def test_generate_timeout(self, mock_post: MagicMock) -> None:
+        mock_post.side_effect = httpx.TimeoutException("timeout")
+        provider = OllamaProvider()
+        ok, text = provider.generate("model", "prompt")
+        assert ok is False
+        assert "timed out" in text.lower()
+
+    @patch("httpx.post")
+    def test_generate_connect_error(self, mock_post: MagicMock) -> None:
+        mock_post.side_effect = httpx.ConnectError("refused")
+        provider = OllamaProvider()
+        ok, text = provider.generate("model", "prompt")
+        assert ok is False
+        assert "refused" in text.lower()
+
+    @patch("httpx.post")
+    def test_generate_generic_exception(self, mock_post: MagicMock) -> None:
+        mock_post.side_effect = RuntimeError("disk error")
+        provider = OllamaProvider()
+        ok, text = provider.generate("model", "prompt")
+        assert ok is False
+        assert "disk error" in text
+
 
 class TestComfyUIProvider:
     """ComfyUI provider implementation."""
@@ -146,5 +202,58 @@ class TestComfyUIProvider:
     @patch("httpx.get")
     def test_list_workflows_error(self, mock_get: MagicMock) -> None:
         mock_get.side_effect = Exception("error")
+        provider = ComfyUIProvider()
+        assert provider.list_workflows() == []
+
+    @patch("httpx.get")
+    def test_health_check_non_200(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=503)
+        provider = ComfyUIProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "503" in health.detail
+
+    @patch("httpx.get")
+    def test_health_check_timeout(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = httpx.TimeoutException("timed out")
+        provider = ComfyUIProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "Timed out" in health.detail
+
+    @patch("httpx.get")
+    def test_health_check_generic_exception(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = RuntimeError("disk full")
+        provider = ComfyUIProvider()
+        health = provider.health_check()
+        assert health.available is False
+        assert "disk full" in health.detail
+
+    @patch("httpx.get")
+    def test_health_check_no_vram(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(
+            status_code=200,
+            json=lambda: {"system": {}},
+        )
+        provider = ComfyUIProvider()
+        health = provider.health_check()
+        assert health.available is True
+        assert health.detail == "Connected"
+
+    @patch("httpx.get")
+    def test_is_available_delegates(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=200, json=lambda: {"system": {}})
+        provider = ComfyUIProvider()
+        assert provider.is_available() is True
+
+    @patch("httpx.get")
+    def test_list_workflows_non_200(self, mock_get: MagicMock) -> None:
+        mock_get.return_value = MagicMock(status_code=500)
+        provider = ComfyUIProvider()
+        assert provider.list_workflows() == []
+
+    @patch("httpx.get")
+    def test_list_workflows_timeout(self, mock_get: MagicMock) -> None:
+        mock_get.side_effect = httpx.TimeoutException("timeout")
         provider = ComfyUIProvider()
         assert provider.list_workflows() == []

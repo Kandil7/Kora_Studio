@@ -1,0 +1,24 @@
+club:
+  id: upper_egypt_fc
+  name_ar: "نادي الصعيد"
+  name_en: "Upper Egypt FC"
+  short_name: "الصعيد"
+  city: "أسيوط"
+  country: "مصر"
+  region: mena
+  founded: 1945
+  identity: "نادي الجنوب"
+  motto: "الصعيد قلب مصر"
+  colors:
+    primary: "#8B0000"
+    secondary: "#FFD700"
+  stadium:
+    name: "ستاد الصعيد"
+    capacity: 25000
+  rival: nile_fc
+  comedy_traits:
+    - "يتحدثون عن الصعيد في كل مباراة"
+    - "المدرب يرتدي صلعة"
+    - "اللاعبون يلعبون بالعصي"
+  universe: prime
+  status: active

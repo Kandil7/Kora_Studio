@@ -4,7 +4,7 @@
 
 ## Layers
 - Unit: deterministic logic, schemas, state machine, scheduler, manifests, timeline.
-- Integration: Ollama, ComfyUI, TTS, Whisper, FFmpeg, SQLite, worker.
+- Integration: Ollama, ComfyUI, TTS, QwenCleo-ASR, FFmpeg, SQLite, worker.
 - System: complete short episode.
 - Manual: humor, Kory consistency, visual quality, rights risk, brand fit, publish readiness.
 
@@ -21,7 +21,7 @@ Presence, duration, silence, clipping, voice/music balance.
 ### Subtitles
 Presence, valid timing, Arabic shaping/rendering, major transcript mismatch.
 ### Script/audio
-Whisper transcript compared with approved script.
+QwenCleo-ASR transcript compared with approved script.
 ### Brand
 Character consistency, subtitle/visual identity, rights flags, metadata policy.
 

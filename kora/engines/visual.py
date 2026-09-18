@@ -102,7 +102,11 @@ class ComfyUIVisualEngine(BaseVisualEngine):
     FP8 workflows for RTX 5000 16GB (Turing sm_75).
     """
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8188") -> None:
+    def __init__(self, base_url: str | None = None) -> None:
+        if base_url is None:
+            from kora.core.installer import KoraConfig
+
+            base_url = KoraConfig.load().comfyui_url
         self._base_url = base_url
 
     def _check_health(self) -> bool:
@@ -232,7 +236,11 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             )
 
     def _build_image_workflow(self, request: VisualRequest) -> dict:
-        """Build ComfyUI workflow for image generation."""
+        """Build ComfyUI API workflow for Flux FP8 image generation.
+
+        Uses Flux-specific nodes: BasicGuider + BasicScheduler + SamplerCustomAdvanced.
+        The FP8 checkpoint has CLIP+VAE merged, so FluxGuidance replaces negative prompt.
+        """
         import random
 
         seed = request.seed if request.seed is not None else random.randint(0, 2**32)
@@ -243,31 +251,54 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             },
             "2": {
                 "class_type": "CLIPTextEncode",
-                "inputs": {"text": request.prompt},
+                "inputs": {"text": request.prompt, "clip": ["1", 1]},
             },
             "3": {
-                "class_type": "CLIPTextEncode",
-                "inputs": {"text": request.negative_prompt or "blurry, low quality"},
+                "class_type": "FluxGuidance",
+                "inputs": {"conditioning": ["2", 0], "guidance": request.cfg_scale},
             },
             "4": {
                 "class_type": "EmptyLatentImage",
                 "inputs": {"width": request.width, "height": request.height, "batch_size": 1},
             },
             "5": {
-                "class_type": "KSampler",
+                "class_type": "BasicGuider",
+                "inputs": {"model": ["1", 0], "conditioning": ["3", 0]},
+            },
+            "6": {
+                "class_type": "KSamplerSelect",
+                "inputs": {"sampler_name": "euler"},
+            },
+            "7": {
+                "class_type": "BasicScheduler",
                 "inputs": {
-                    "seed": seed,
-                    "steps": request.steps,
-                    "cfg": request.cfg_scale,
-                    "sampler_name": "euler",
+                    "model": ["1", 0],
                     "scheduler": "normal",
+                    "steps": request.steps,
                     "denoise": 1,
                 },
             },
-            "6": {"class_type": "VAEDecode", "inputs": {}},
-            "7": {
+            "8": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                    "noise": ["9", 0],
+                    "guider": ["5", 0],
+                    "sampler": ["6", 0],
+                    "sigmas": ["7", 0],
+                    "latent_image": ["4", 0],
+                },
+            },
+            "9": {
+                "class_type": "RandomNoise",
+                "inputs": {"noise_seed": seed},
+            },
+            "10": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["8", 0], "vae": ["1", 2]},
+            },
+            "11": {
                 "class_type": "SaveImage",
-                "inputs": {"filename_prefix": request.id},
+                "inputs": {"images": ["10", 0], "filename_prefix": request.id},
             },
         }
 

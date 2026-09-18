@@ -1,0 +1,24 @@
+club:
+  id: green_rajaa_fc
+  name_ar: "الرجاء الأخضر"
+  name_en: "Green Rajaa FC"
+  short_name: "الرجاء"
+  city: "الدار البيضاء"
+  country: "المغرب"
+  region: mena
+  founded: 1949
+  identity: "نادي الأخضر"
+  motto: "الأخضر ينمو دائماً"
+  colors:
+    primary: "#008000"
+    secondary: "#FFFFFF"
+  stadium:
+    name: "ستاد الرجاء"
+    capacity: 45000
+  rival: atlas_dar_fc
+  comedy_traits:
+    - "يتحدثون عن الطبيعة في كل مباراة"
+    - "المدرب يرتدي أخضر دائماً"
+    - "اللاعبون يلعبون بالورود"
+  universe: prime
+  status: active
