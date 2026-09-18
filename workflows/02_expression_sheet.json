@@ -1,0 +1,20 @@
+{
+  "description": "Character expression sheet. Generates multiple expressions from a locked base prompt.",
+  "purpose": "Build expression library: angry, shocked, laughing, nervous, confident, disappointed.",
+  "settings": {
+    "resolution": "1024x1024",
+    "steps": 28,
+    "cfg": 5.5,
+    "batch_size": 1
+  },
+  "template_prompt_prefix": "Hamza Abdel Karim, original fictional Egyptian football player, 22 years old, lean athletic build, medium olive skin, short textured black fade haircut, short trimmed beard, dark brown eyes, small scar above right eyebrow, premium stylized 2D Arabic football motion-comic illustration, clean bold line art, cinematic sports lighting",
+  "expression_modifiers": {
+    "determined": "focused eyes, clenched fist, determined expression",
+    "angry": "furrowed brows, gritted teeth, pointing finger, angry expression",
+    "happy": "wide grin, thumbs up, excited expression",
+    "sad": "looking down, shoulders slumped, sad expression",
+    "shocked": "eyes wide, hands on head, shocked expression",
+    "nervous": "forced smile, looking sideways, nervous expression"
+  },
+  "negative_prompt": "real person, celebrity, real football logo, watermark, distorted face, extra fingers, blurry, photorealistic, anime, 3D render"
+}
