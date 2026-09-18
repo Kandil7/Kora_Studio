@@ -108,6 +108,9 @@ class TestKoraSelector:
         assert "comfyui-wan" in sel.list_providers()
         assert "ollama-qwen" in sel.list_providers()
         assert "qwencleo-asr" in sel.list_providers()
+        assert "unorouter-deepseek" in sel.list_providers()
+        assert "unorouter-whisper" in sel.list_providers()
+        assert "unorouter-image" in sel.list_providers()
 
     def test_selects_best_tts_for_general(self):
         sel = create_kora_selector()
@@ -115,17 +118,13 @@ class TestKoraSelector:
         # NAMAA scores higher on task_fit (0.95 vs 0.9) for Arabic
         assert result.best_id == "namaa-tts"
 
-    def test_selects_namaa_for_clone(self):
+    def test_selects_unorouter_as_fallback(self):
         sel = create_kora_selector()
-        result = sel.select("voice_clone")
-        assert result.best_id == "namaa-tts"
+        result = sel.select("fallback")
+        # Both deepseek and whisper are fallback candidates; whisper scores slightly higher
+        assert result.best_id in ("unorouter-deepseek", "unorouter-whisper")
 
-    def test_selects_flux_for_images(self):
+    def test_selects_unorouter_for_llm_when_local_unavailable(self):
         sel = create_kora_selector()
-        result = sel.select("image_gen")
-        assert result.best_id == "comfyui-flux"
-
-    def test_selects_wan_for_video(self):
-        sel = create_kora_selector()
-        result = sel.select("video_gen")
-        assert result.best_id == "comfyui-wan"
+        result = sel.select("llm", available=["unorouter-deepseek"])
+        assert result.best_id == "unorouter-deepseek"

@@ -289,4 +289,62 @@ def create_kora_selector() -> ProviderSelector:
         tasks=["stt", "transcription", "asr"],
     )
 
+    # UnoRouter (Cloud Free Fallback)
+    selector.register(
+        "unorouter-deepseek",
+        ProviderScore(
+            provider_id="unorouter-deepseek",
+            provider_name="UnoRouter DeepSeek V4 Flash (Free)",
+            scores={
+                ProviderDimension.TASK_FIT: 0.8,
+                ProviderDimension.OUTPUT_QUALITY: 0.75,
+                ProviderDimension.CONTROL: 0.5,
+                ProviderDimension.RELIABILITY: 0.6,
+                ProviderDimension.COST: 1.0,
+                ProviderDimension.LATENCY: 0.7,
+                ProviderDimension.CONTINUITY: 0.6,
+            },
+            metadata={"type": "cloud", "context": "1M", "cost": "free", "rate_limit": "1 req/min"},
+        ),
+        tasks=["llm", "script_gen", "comedy_review", "fallback"],
+    )
+
+    selector.register(
+        "unorouter-whisper",
+        ProviderScore(
+            provider_id="unorouter-whisper",
+            provider_name="UnoRouter Whisper V3 Turbo (Free)",
+            scores={
+                ProviderDimension.TASK_FIT: 0.8,
+                ProviderDimension.OUTPUT_QUALITY: 0.8,
+                ProviderDimension.CONTROL: 0.5,
+                ProviderDimension.RELIABILITY: 0.6,
+                ProviderDimension.COST: 1.0,
+                ProviderDimension.LATENCY: 0.6,
+                ProviderDimension.CONTINUITY: 0.7,
+            },
+            metadata={"type": "cloud", "cost": "free", "rate_limit": "1 req/min"},
+        ),
+        tasks=["stt", "transcription", "asr", "fallback"],
+    )
+
+    selector.register(
+        "unorouter-image",
+        ProviderScore(
+            provider_id="unorouter-image",
+            provider_name="UnoRouter GPT Image 2 (Free)",
+            scores={
+                ProviderDimension.TASK_FIT: 0.7,
+                ProviderDimension.OUTPUT_QUALITY: 0.8,
+                ProviderDimension.CONTROL: 0.5,
+                ProviderDimension.RELIABILITY: 0.6,
+                ProviderDimension.COST: 1.0,
+                ProviderDimension.LATENCY: 0.5,
+                ProviderDimension.CONTINUITY: 0.6,
+            },
+            metadata={"type": "cloud", "cost": "free", "rate_limit": "1 req/min"},
+        ),
+        tasks=["image_gen", "visual", "character_gen", "fallback"],
+    )
+
     return selector
