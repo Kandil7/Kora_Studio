@@ -19,17 +19,9 @@ characters/{id}/
 ├── full_body_front.png          # Full body, front view
 ├── full_body_3_4_left.png       # 3/4 view, facing left
 ├── full_body_3_4_right.png      # 3/4 view, facing right
-├── expression_neutral.png       # Neutral face
-├── expression_angry.png         # Angry face
-├── expression_shocked.png       # Shocked face
-├── expression_laughing.png      # Laughing face
-├── expression_nervous.png       # Nervous face
-├── expression_smug.png          # Smug/confident face
+├── expression_sheet.png         # All 6 expressions in one image
 ├── outfit_match.png             # In club match kit
 ├── outfit_casual.png            # Casual clothes
-├── pose_pointing.png            # Pointing gesture
-├── pose_sitting.png             # Sitting pose
-├── pose_celebrating.png         # Celebrating pose
 └── character_reference_sheet.png # All views combined
 ```
 
@@ -43,35 +35,55 @@ characters/{id}/
 |---|---|
 | Age | 22 |
 | Build | Lean athletic |
-| Hair | Short black, slightly messy |
+| Face | Oval, medium olive/bronze skin |
+| Hair | Short black, textured fade |
+| Beard | Short, trimmed |
 | Eyes | Dark brown, determined |
-| Skin | Light brown, Egyptian |
-| Kit | Red with gold trim, #10 |
-| Style | Modern, casual |
+| Mark | Small scar above right eyebrow |
+| Kit | Deep red with antique gold Nile-wave pattern |
+| Accessory | Thin black wristband on left wrist |
+| Style | Modern, dynamic |
 
 ### Master Prompt
 
 ```
-Character portrait of a 22-year-old Egyptian football player.
-Short black messy hair, dark brown determined eyes,
-lean athletic build, light brown skin.
-Confident expression, slight smile.
-Wearing red football jersey with gold trim, number 10.
-Anime-influenced style, dynamic, detailed,
-consistent character design for motion comics,
-clean background, high quality.
+Production character portrait of a young Egyptian football player.
+22 years old, lean athletic body, medium olive skin, oval face,
+short textured black fade haircut, short trimmed beard,
+dark brown eyes, small scar above the right eyebrow,
+thin black wristband on left wrist.
+Confident determined expression.
+Wearing deep red fictional football kit with subtle antique-gold
+Nile-wave pattern, no logos, no readable text.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+high quality, consistent character design.
 ```
 
 ### Expression Prompts
 
 | Expression | Prompt Addition |
 |---|---|
-| Neutral | "Neutral confident expression, slight determined look" |
+| Neutral | "Neutral expression, relaxed face, looking forward" |
+| Confident | "Confident expression, slight smile, determined eyes" |
+| Shocked | "Shocked expression, eyes wide, mouth open" |
 | Angry | "Angry expression, furrowed brows, gritted teeth" |
-| Shocked | "Shocked expression, eyes wide, hands on head" |
 | Laughing | "Laughing expression, wide grin, eyes closed" |
 | Nervous | "Nervous expression, looking down, sweating" |
-| Smug | "Smug confident expression, arms crossed, slight smirk" |
+
+### Full Body Prompt
+
+```
+Full body front view of young Egyptian football player.
+22 years old, lean athletic build, medium olive skin,
+short textured black fade haircut, short trimmed beard,
+dark brown eyes, small scar above right eyebrow,
+thin black wristband on left wrist.
+Wearing deep red fictional football kit with antique-gold
+Nile-wave pattern, red shorts, red socks.
+Premium stylized 2D motion-comic illustration,
+clean line art, neutral studio background.
+```
 
 ### Files
 
@@ -81,17 +93,9 @@ characters/hamza/
 ├── full_body_front.png
 ├── full_body_3_4_left.png
 ├── full_body_3_4_right.png
-├── expression_neutral.png
-├── expression_angry.png
-├── expression_shocked.png
-├── expression_laughing.png
-├── expression_nervous.png
-├── expression_smug.png
+├── expression_sheet.png
 ├── outfit_match.png
 ├── outfit_casual.png
-├── pose_pointing.png
-├── pose_sitting.png
-├── pose_celebrating.png
 └── character_reference_sheet.png
 ```
 
@@ -103,37 +107,44 @@ characters/hamza/
 
 | Field | Value |
 |---|---|
-| Age | 60 |
-| Build | Heavy, imposing |
-| Hair | Black, combed over, slightly shiny |
+| Age | 55 |
+| Build | Medium, slightly heavy |
+| Hair | Black with visible gray |
 | Eyes | Dark, calculating |
 | Skin | Brown, Egyptian |
-| Outfit | Expensive suit, gold watch, sunglasses |
+| Outfit | Navy suit, gold pocket watch, large watch |
 | Style | Dramatic, authoritative |
 
 ### Master Prompt
 
 ```
-Character portrait of a 60-year-old Egyptian football club president.
-Black hair combed over, slightly shiny, dark calculating eyes,
-heavy imposing build, brown skin.
-Authoritative expression, confident smirk.
-Wearing expensive dark suit with gold watch and sunglasses.
-Anime-influenced style, dramatic, detailed,
-consistent character design for motion comics,
-clean background, high quality.
+Production character portrait of an Egyptian football club president.
+55 years old, medium build slightly heavy, brown skin,
+black hair with visible gray, dark calculating eyes.
+Authoritative confident expression.
+Wearing navy suit with gold pocket watch and large watch.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+high quality, consistent character design.
 ```
 
 ### Expression Prompts
 
 | Expression | Prompt Addition |
 |---|---|
-| Neutral | "Commanding expression, arms crossed, stern look" |
-| Angry | "Red face, pointing, shouting, veins visible" |
-| Shocked | "Eyes wide, mouth open, glasses sliding down" |
-| Laughing | "Wide grin, cigar in mouth, slapping knee" |
-| Nervous | "Adjusting tie, looking around, sweating" |
-| Smug | "Hands together, sly smile, leaning back" |
+| Confident | "Confident expression, arms crossed, slight smirk" |
+| Angry | "Angry expression, red face, pointing finger" |
+| Shocked | "Shocked expression, eyes wide, glasses sliding" |
+| Sarcastic | "Sarcastic expression, half-smile, raised eyebrow" |
+| Nervous | "Nervous expression, adjusting tie, sweating" |
+| Triumphant | "Triumphant expression, wide grin, arms raised" |
+
+### Visual Behavior
+
+- Pointing finger
+- Confident smile
+- Hand on desk
+- Arms crossed
 
 ### Files
 
@@ -143,17 +154,9 @@ characters/ragheb_tayeb/
 ├── full_body_front.png
 ├── full_body_3_4_left.png
 ├── full_body_3_4_right.png
-├── expression_neutral.png
-├── expression_angry.png
-├── expression_shocked.png
-├── expression_laughing.png
-├── expression_nervous.png
-├── expression_smug.png
+├── expression_sheet.png
 ├── outfit_suit.png
 ├── outfit_casual.png
-├── pose_pointing.png
-├── pose_sitting.png
-├── pose_celebrating.png
 └── character_reference_sheet.png
 ```
 
@@ -165,37 +168,44 @@ characters/ragheb_tayeb/
 
 | Field | Value |
 |---|---|
-| Age | 55 |
-| Build | Average, slightly overweight |
-| Hair | Graying, receding hairline |
-| Eyes | Tired, bags under eyes |
+| Age | 50 |
+| Build | Medium athletic |
+| Hair | Short, salt and pepper |
+| Eyes | Tired, determined |
 | Skin | Brown, Egyptian |
-| Outfit | Tracksuit, always sweating |
+| Outfit | Dark navy tracksuit, tactical board or tablet |
 | Style | Caricature, exaggerated |
 
 ### Master Prompt
 
 ```
-Character portrait of a 55-year-old Egyptian football coach.
-Gray hair with receding hairline, tired eyes with bags,
-average build slightly overweight, brown skin.
-Tired but determined expression.
-Wearing dark tracksuit, always sweating.
-Anime-influenced caricature style, exaggerated features,
-consistent character design for motion comics,
-clean background, high quality.
+Production character portrait of an Egyptian football coach.
+50 years old, medium athletic build, brown skin,
+short salt and pepper hair, tired determined eyes.
+Serious focused expression.
+Wearing dark navy tracksuit, holding tactical board or tablet.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+high quality, consistent character design.
 ```
 
 ### Expression Prompts
 
 | Expression | Prompt Addition |
 |---|---|
-| Neutral | "Tired determined expression, hand on chin" |
-| Angry | "Mouth wide, veins visible, red face, pointing" |
-| Shocked | "Eyes wide, clipboard dropping" |
-| Laughing | "Awkward smile, rubbing back of neck" |
-| Nervous | "Droopy eyes, yawning, slumped shoulders" |
-| Smug | "Arms crossed, slight nod, satisfied look" |
+| Serious | "Serious expression, focused, hand on chin" |
+| Confused | "Confused expression, scratching head, tilted head" |
+| Angry | "Angry expression, red face, pointing, shouting" |
+| Resigned | "Resigned expression, sighing, shoulders slumped" |
+| Thinking | "Thinking expression, hand on chin, looking up" |
+| Cautious Happy | "Cautious happy expression, slight smile, nodding" |
+
+### Visual Behavior
+
+- Explaining a plan
+- Hand on head
+- Pointing at tactical board
+- Arms crossed, thinking
 
 ### Files
 
@@ -205,17 +215,9 @@ characters/hossam/
 ├── full_body_front.png
 ├── full_body_3_4_left.png
 ├── full_body_3_4_right.png
-├── expression_neutral.png
-├── expression_angry.png
-├── expression_shocked.png
-├── expression_laughing.png
-├── expression_nervous.png
-├── expression_smug.png
+├── expression_sheet.png
 ├── outfit_tracksuit.png
 ├── outfit_formal.png
-├── pose_pointing.png
-├── pose_sitting.png
-├── pose_celebrating.png
 └── character_reference_sheet.png
 ```
 
@@ -227,36 +229,45 @@ characters/hossam/
 
 | Field | Value |
 |---|---|
-| Age | 40 |
-| Build | Average |
+| Age | 45 |
+| Build | Medium, slightly heavy |
 | Hair | Black, messy |
-| Eyes | Wide, always surprised |
+| Eyes | Wide, animated |
 | Skin | Brown, Egyptian |
-| Outfit | Headset, polo shirt, notes |
+| Outfit | Navy blazer, headset, small microphone |
 | Style | Caricature, expressive |
 
 ### Master Prompt
 
 ```
-Character portrait of a 40-year-old Egyptian football commentator.
-Black messy hair, wide surprised eyes, average build, brown skin.
-Animated expressive face, always looks excited.
-Wearing polo shirt with headset and holding notes.
-Anime-influenced caricature style, exaggerated expressions,
-consistent character design for motion comics,
-clean background, high quality.
+Production character portrait of an Egyptian football commentator.
+45 years old, medium build slightly heavy, brown skin,
+black messy hair, wide animated eyes.
+Excited animated expression.
+Wearing navy blazer with headset and small microphone,
+holding statistics paper.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+high quality, consistent character design.
 ```
 
 ### Expression Prompts
 
 | Expression | Prompt Addition |
 |---|---|
-| Neutral | "Focused expression, adjusting headset" |
-| Angry | "Veins popping, red face, pointing finger" |
-| Shocked | "Mouth wide open, eyes bulging, hands up" |
-| Laughing | "Doubling over, slapping knee, tears in eyes" |
-| Nervous | "Scratching head, looking confused" |
-| Smug | "Half-lidded eyes, smirk, arms crossed" |
+| Excited | "Excited expression, mouth wide, arms raised" |
+| Shocked | "Shocked expression, eyes bulging, hands up" |
+| Sarcastic | "Sarcastic expression, half-lidded eyes, smirk" |
+| Overconfident | "Overconfident expression, arms crossed, nodding" |
+| Laughing | "Laughing expression, doubling over, tears in eyes" |
+| Scared | "Scared expression, sweating, looking around" |
+
+### Visual Behavior
+
+- Shouting at screen
+- Following match on screen
+- Raising eyebrow
+- Holding statistics paper
 
 ### Files
 
@@ -266,17 +277,9 @@ characters/abu_salah/
 ├── full_body_front.png
 ├── full_body_3_4_left.png
 ├── full_body_3_4_right.png
-├── expression_neutral.png
-├── expression_angry.png
-├── expression_shocked.png
-├── expression_laughing.png
-├── expression_nervous.png
-├── expression_smug.png
+├── expression_sheet.png
 ├── outfit_commentator.png
 ├── outfit_casual.png
-├── pose_pointing.png
-├── pose_sitting.png
-├── pose_excited.png
 └── character_reference_sheet.png
 ```
 
@@ -295,13 +298,11 @@ characters/abu_salah/
 │                                                         │
 ├─────────────────────────────────────────────────────────┤
 │ Expressions:                                            │
-│ [Neutral] [Angry] [Shocked] [Laughing] [Nervous] [Smug]│
+│ [Neutral] [Confident] [Shocked] [Angry] [Laughing]     │
+│ [Nervous]                                               │
 ├─────────────────────────────────────────────────────────┤
 │ Outfits:                                                │
 │ [Match Kit]           [Casual]                          │
-├─────────────────────────────────────────────────────────┤
-│ Poses:                                                  │
-│ [Pointing] [Sitting] [Celebrating]                      │
 └─────────────────────────────────────────────────────────┘
 ```
 

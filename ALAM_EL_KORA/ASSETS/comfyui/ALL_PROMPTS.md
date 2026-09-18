@@ -359,16 +359,224 @@ no distorted faces, no extra limbs, no bad anatomy.
 
 ---
 
-## File Naming Convention
+## Template Prompts (Ready to Use)
+
+### YouTube Episode Thumbnail Template
 
 ```
-{category}_{name}_{variant}_{size}.{ext}
+Premium YouTube thumbnail template for an original Arabic football
+comedy storyworld, 16:9 landscape composition.
 
-Examples:
-brand_logo_primary_1024.png
-universe_prime_icon_48.png
-club_nile_fc_crest_64.png
-character_hamza_portrait_1024.png
-broadcast_scoreboard_landscape_1920x1080.png
-social_youtube_thumbnail_1280x720.png
+Deep navy background, antique gold sports-broadcast frame,
+subtle grass-green accents, high contrast and mobile-first readability.
+Large blank character portrait area on the left.
+Large blank dramatic object, football scoreboard, trophy, contract,
+or tactics board area on the right.
+Clean empty center safe zone for a very short Arabic title added later.
+Small empty logo safe zone in top-left.
+No readable text, no letters, no numbers, no real football logos,
+no real people, no watermark, no flags.
 ```
+
+### Vertical Shorts/Reels Cover Template
+
+```
+Premium vertical 9:16 short-video cover template for an original Arabic
+football comedy storyworld.
+
+Deep navy sports-broadcast background with antique gold geometric stadium
+arch frame, grass-green and orange accents.
+Large central character face area.
+Empty central safe zone for a short Arabic title added later.
+Small universe icon safe zone at the top.
+Keep bottom 22 percent clear from important elements for platform UI.
+No readable text, no logos, no real people, no watermark.
+```
+
+### Mockumentary Thumbnail Template
+
+```
+Premium YouTube thumbnail template for Arabic football mockumentary content.
+Vintage archive aesthetic with paper texture frame.
+Deep navy background with sepia/warm tones.
+Large blank area for archival-style image.
+"من أرشيف عالم الكورة" stamp area in corner.
+Aged paper edges, film grain texture.
+No readable text, no real logos, no real people.
+```
+
+### Scoreboard Template
+
+```
+Minimal fictional football broadcast scoreboard UI, transparent background,
+deep navy panels, antique gold outlines, ivory score boxes,
+grass-green accent details, premium Arabic sports media design.
+
+Two blank club-name fields, two blank score fields, a blank match-time field,
+and a small blank universe icon space.
+No readable text, no letters, no numbers, no real club logos,
+no watermark, flat vector style, clean geometry.
+```
+
+### Lower Third Character Template
+
+```
+Arabic sports broadcast lower third for character introduction.
+Navy blue (#0B1F3A) background with gold (#C99A2E) left accent bar.
+Two lines: character name (white, bold) and role (gold, regular).
+Clean modern broadcast design, flat style,
+Arabic typography, transparent edges,
+16:9 landscape format, ready for video overlay.
+```
+
+### Breaking News Card Template
+
+```
+Arabic sports breaking news lower third overlay.
+Urgent orange (#E56B2F) to navy blue (#0B1F3A) gradient background.
+Clean modern broadcast design with gold accent line.
+Arabic text area for headline, space for icon on left.
+Flat style, no real logos, transparent edges,
+16:9 landscape format, ready for video overlay.
+```
+
+### Transfer Card Template
+
+```
+Arabic football transfer announcement card.
+Navy blue (#0B1F3A) background with gold (#C99A2E) accents.
+Two club areas with arrow between them, player name and details below.
+Clean modern sports design, flat style,
+no real club logos, Arabic typography.
+```
+
+---
+
+## Character Reference Sheet Prompts
+
+### حمزة عبد الكريم (Hamza) — Reference Sheet
+
+```
+Production character reference sheet for an original fictional Arabic
+football comedy motion-comic character.
+
+One same consistent young Egyptian footballer named Hamza:
+22 years old, lean athletic body, medium olive skin, oval face,
+short textured black fade haircut, short trimmed beard,
+dark brown eyes, small scar above the right eyebrow,
+thin black wristband on left wrist.
+
+Show full-body front view, three-quarter left view, three-quarter right view,
+and six consistent facial expressions: neutral, confident, shocked, angry,
+laughing, nervous.
+
+Outfit: original deep red fictional football kit with subtle antique-gold
+Nile-wave pattern, no logos, no readable text.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+character turnaround sheet, no celebrity likeness, no watermark.
+```
+
+### رجب طيب (Ragab) — Reference Sheet
+
+```
+Production character reference sheet for an original fictional Arabic
+football comedy motion-comic character.
+
+One same consistent Egyptian football club president named Ragab:
+55 years old, medium build slightly heavy, brown skin,
+black hair with visible gray, dark calculating eyes.
+
+Show full-body front view, three-quarter left view, three-quarter right view,
+and six consistent facial expressions: confident, angry, shocked, sarcastic,
+nervous, triumphant.
+
+Outfit: navy suit with gold pocket watch and large watch,
+no logos, no readable text.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+character turnaround sheet, no celebrity likeness, no watermark.
+```
+
+### حسام البدري (Hossam) — Reference Sheet
+
+```
+Production character reference sheet for an original fictional Arabic
+football comedy motion-comic character.
+
+One same consistent Egyptian football coach named Hossam:
+50 years old, medium athletic build, brown skin,
+short salt and pepper hair, tired determined eyes.
+
+Show full-body front view, three-quarter left view, three-quarter right view,
+and six consistent facial expressions: serious, confused, angry, resigned,
+thinking, cautious happy.
+
+Outfit: dark navy tracksuit with tactical board or tablet,
+no logos, no readable text.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+character turnaround sheet, no celebrity likeness, no watermark.
+```
+
+### أبو صلاح (Abu Salah) — Reference Sheet
+
+```
+Production character reference sheet for an original fictional Arabic
+football comedy motion-comic character.
+
+One same consistent Egyptian football commentator named Abu Salah:
+45 years old, medium build slightly heavy, brown skin,
+black messy hair, wide animated eyes.
+
+Show full-body front view, three-quarter left view, three-quarter right view,
+and six consistent facial expressions: excited, shocked, sarcastic,
+overconfident, laughing, scared.
+
+Outfit: navy blazer with headset and small microphone,
+holding statistics paper, no logos, no readable text.
+Premium stylized 2D Arabic sports motion-comic illustration,
+clean bold line art, neutral studio background,
+character turnaround sheet, no celebrity likeness, no watermark.
+```
+
+---
+
+## ComfyUI Workflow Guide
+
+### Character Sheet Generation Flow
+
+```
+Character Reference Sheet
+          ↓
+Cut clean Master Portrait
+          ↓
+IP-Adapter / PuLID
+          ↓
+Generate new expression or pose
+          ↓
+Approve image in Asset Registry
+          ↓
+Wan I2V or Lip-Sync
+          ↓
+Add Thumbnail / Scoreboard / Captions in editing
+```
+
+### Best Practices
+
+1. **Never use AI-generated thumbnails directly** — Always clean up in Figma/Illustrator
+2. **Export as PNG with transparent background** — For overlay use
+3. **Keep consistent style** — Same model, same seed, same settings
+4. **Document all prompts** — Record what worked for future regeneration
+5. **Test at target size** — Check at 48px, 64px, 1280px, 1920px
+
+### Recommended ComfyUI Settings
+
+| Asset Type | Resolution | Steps | CFG | Sampler |
+|---|---|---|---|---|
+| Logo/Icons | 1024×1024 | 20 | 5.0 | euler |
+| Character Portrait | 1024×1024 | 25 | 6.0 | dpmpp_2m |
+| Full Body | 1024×1536 | 25 | 6.0 | dpmpp_2m |
+| Thumbnail | 1280×720 | 20 | 5.5 | euler |
+| Scoreboard | 1920×1080 | 20 | 5.0 | euler |
+| Vertical Cover | 1080×1920 | 20 | 5.5 | euler |
