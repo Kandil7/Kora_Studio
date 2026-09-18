@@ -51,6 +51,17 @@ class Asset(BaseModel):
     checksum: str = ""
     status: AssetStatus = AssetStatus.ACTIVE
     created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    # Production tracking fields
+    seed: int | None = None  # RNG seed used for generation
+    prompt: str = ""  # prompt used to generate this asset
+    prompt_version: str = ""  # version of the prompt template
+    workflow: str = ""  # workflow ID used to generate
+    workflow_version: str = ""  # commit/version of workflow
+    character_id_ref: str | None = None  # which character this is for
+    expression: str = ""  # expression if character asset
+    shot_id: str | None = None  # which shot this belongs to
+    qc_status: str = "pending"  # pending, passed, rejected
+    qc_notes: str = ""
 
 
 def compute_checksum(path: Path, algorithm: str = "sha256") -> str:
@@ -63,16 +74,51 @@ def compute_checksum(path: Path, algorithm: str = "sha256") -> str:
 
 
 class AssetRegistry:
-    """In-memory asset collection with lookup methods."""
+    """Persistent asset registry with YAML storage and seed/version tracking.
 
-    def __init__(self) -> None:
+    Stores assets in YAML files under a data directory, enabling
+    cross-session asset lookup, seed reuse, and workflow versioning.
+    """
+
+    def __init__(self, data_dir: str = "projects/.kora/assets") -> None:
+        self._data_dir = Path(data_dir)
+        self._data_dir.mkdir(parents=True, exist_ok=True)
         self._assets: dict[str, Asset] = {}
+        self._load_assets()
+
+    def _load_assets(self) -> None:
+        """Load all assets from YAML files on disk."""
+        import yaml
+
+        for asset_file in self._data_dir.glob("*.yaml"):
+            try:
+                data = asset_file.read_text(encoding="utf-8")
+                loaded = yaml.safe_load(data)
+                if isinstance(loaded, dict) and "assets" in loaded:
+                    for asset_data in loaded["assets"]:
+                        asset = Asset(**asset_data)
+                        self._assets[asset.id] = asset
+            except Exception:
+                continue
+
+    def _save_all(self) -> None:
+        """Persist all assets to a single YAML file."""
+        import yaml
+
+        assets_data = [a.model_dump(mode="json", exclude_none=True) for a in self._assets.values()]
+        output = {"assets": assets_data}
+        output_file = self._data_dir / "registry.yaml"
+        output_file.write_text(
+            yaml.dump(output, default_flow_style=False, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
 
     def add(self, asset: Asset) -> None:
-        """Register an asset. Fails on duplicate ID."""
+        """Register an asset. Persists to disk. Raises ValueError on duplicate ID."""
         if asset.id in self._assets:
             raise ValueError(f"Duplicate asset ID: {asset.id}")
         self._assets[asset.id] = asset
+        self._save_all()
 
     def get(self, asset_id: str) -> Asset | None:
         """Look up an asset by ID."""
@@ -94,10 +140,37 @@ class AssetRegistry:
         """Filter assets by character."""
         return [a for a in self._assets.values() if a.character_id == character_id]
 
+    def find_by_seed(self, seed: int) -> list[Asset]:
+        """Find all assets generated with a specific seed."""
+        return [a for a in self._assets.values() if a.seed == seed]
+
+    def find_by_workflow(self, workflow: str) -> list[Asset]:
+        """Find all assets generated with a specific workflow."""
+        return [a for a in self._assets.values() if a.workflow == workflow]
+
+    def find_approved(self) -> list[Asset]:
+        """Find all approved assets."""
+        return [
+            a
+            for a in self._assets.values()
+            if a.status == AssetStatus.ACTIVE and a.qc_status == "passed"
+        ]
+
+    def update_qc(self, asset_id: str, status: str, notes: str = "") -> bool:
+        """Update QC status for an asset."""
+        asset = self._assets.get(asset_id)
+        if asset is None:
+            return False
+        asset.qc_status = status
+        asset.qc_notes = notes
+        self._save_all()
+        return True
+
     def remove(self, asset_id: str) -> bool:
         """Remove an asset. Returns True if found."""
         if asset_id in self._assets:
             del self._assets[asset_id]
+            self._save_all()
             return True
         return False
 
