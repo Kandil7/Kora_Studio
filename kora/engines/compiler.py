@@ -83,7 +83,7 @@ class TimelineCompiler:
         w, h = 1920, 1080  # ASS PlayRes matches timeline resolution
 
         header = f"""[Script Info]
-Title: Kora Studio Subtitles
+Title: عالم الكورة — Subtitles
 ScriptType: v4.00+
 PlayResX: {w}
 PlayResY: {h}
