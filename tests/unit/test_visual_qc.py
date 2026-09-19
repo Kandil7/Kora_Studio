@@ -1,11 +1,10 @@
 """Tests for visual_qc engine."""
 
-import os
 
 from kora.engines.visual_qc import (
     QCIssue,
-    QCRule,
     QCReport,
+    QCRule,
     QCSeverity,
     VisualQCEngine,
 )

@@ -1,7 +1,5 @@
 """Tests for video_upload engine."""
 
-import os
-from pathlib import Path
 
 from kora.engines.video_upload import (
     TikTokUploader,
