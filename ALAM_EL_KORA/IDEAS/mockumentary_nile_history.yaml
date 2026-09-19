@@ -1,0 +1,90 @@
+# Mockumentary: Nile History — تاريخ نادي النيل
+# Mockumentary: The history of Nile FC
+
+idea_id: mockumentary_nile_history
+universe: MOCKUMENTARY
+format: mockumentary
+priority: high
+turnaround: 1 week
+
+# Concept
+title: "تاريخ نادي النيل"
+title_en: "The History of Nile FC"
+description: "وثائقي ساخر عن تاريخ نادي النيل — من التأسيس إلى الآن. يجمع بين الحقائق المُختلَقة والدراما الزائفة."
+description_en: "A satirical documentary about the history of Nile FC — from founding to present. Blends fabricated facts with manufactured drama."
+
+# Characters involved
+characters:
+  primary:
+    - id: ragheb_tayeb
+      role: narrator/interviewee
+      screen_time: 30%
+    - id: hamza
+      role: modern star
+      screen_time: 20%
+    - id: hossam
+      role: legendary coach
+      screen_time: 20%
+  supporting:
+    - id: abu_salah
+      role: commentator/interviewee
+      screen_time: 15%
+    - id: legendary_pharaoh
+      role: historical figure
+      screen_time: 15%
+
+# Story structure
+setup: "نظرة على تاريخ نادي النيل منذ التأسيس"
+chronological_narrative:
+  - "التأسيس 1907"
+  - "العهد الذهبي 1960s-1980s"
+  - "الأزمات المالية"
+  - "عودة hamza"
+interview_segments:
+  - "رجب يتحدث عن تاريخ النادي"
+  - "حسام يتذكر أعظم مباراة"
+  - "أبو صلاح يعلق على اللحظات الأيقونية"
+resolution: "النادي يعود لعصره الذهبي مع hamza"
+
+# Comedy elements
+comedy_type: documentary_parody
+humor_style: mock_serious, exaggerated_drama
+running_gag: "كل لحظة تاريخية مبالغ فيها بشكل ساخر"
+mock_interviews: "شخصيات تتحدث عن أحداث لم تحدث"
+
+# Content pieces
+content_pieces:
+  - format: mockumentary
+    duration: "8-12 min"
+    platform: YouTube
+    title_template: "تاريخ نادي النيل — الوثائقي الكامل"
+    description_template: "كيف أصبح نادي النيل الأسطوري؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "من أرشيف عالم الكورة — لحظة تاريخية"
+    description_template: "لحظة غيرت تاريخ نادي النيل"
+
+# Assets needed
+assets:
+  - archival_photos_style
+  - documentary_background
+  - interview_background
+  - vintage_effects
+  - dramatic_music
+  - camera_shutter_sounds
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency (MOCKUMENTARY rules)
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+  - echo_rules_check
+
+# Priority notes
+notes: |
+  High priority — establishes brand mythology.
+  Good production value with archival-style visuals.

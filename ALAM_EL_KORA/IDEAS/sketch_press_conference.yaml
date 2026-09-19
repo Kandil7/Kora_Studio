@@ -1,0 +1,75 @@
+# Press Conference Idea — المؤتمر الصحفي
+# Sketch: Post-match press conference chaos
+
+idea_id: sketch_press_conference
+universe: PRIME
+format: sketch
+priority: medium
+turnaround: 1 week
+
+# Concept
+title: "المؤتمر الصحفي بعد المباراة"
+title_en: "Post-Match Press Conference"
+description: "حسام في المؤتمر الصحفي بعد الخسارة. الصحفيون يسألون أسئلة صعبة، وحسام يحاول التحكم في غضبه."
+description_en: "Hossam at the press conference after the loss. Journalists ask tough questions, and Hossam tries to control his anger."
+
+# Characters involved
+characters:
+  primary:
+    - id: hossam
+      role: coach
+      screen_time: 50%
+    - id: abu_salah
+      role: commentator/interviewer
+      screen_time: 30%
+  supporting:
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 20%
+
+# Story structure
+setup: "بعد الخسارة 3-1، حسام في المؤتمر الصحفي"
+confrontation: "الصحفيون يسألون أسئلة صعبة — 'هل ستستقيل؟'"
+punchline: "حسام يجيب على كل سؤال بجملة 'اللاعبون أخطأوا' حتى يسأله صحفي 'ولكن أنت من اختارهم؟'"
+resolution: "حسام يغادر المؤتمر صاحباً"
+
+# Comedy elements
+comedy_type: character_comedy
+humor_style: deadpan, repetition
+running_gag: "حسام يكرر 'اللاعبون أخطأوا'"
+escalation: "كل سؤال يزداد صعوبة وحسام يزداد غضباً"
+
+# Content pieces
+content_pieces:
+  - format: sketch
+    duration: "2-4 min"
+    platform: YouTube
+    title_template: "المؤتمر الصحفي الأصعب في تاريخ كرة القدم"
+    description_template: "ماذا قال حسام في المؤتمر الصحفي بعد الخسارة؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "لحظة غضب حسام في المؤتمر"
+    description_template: "لما المدرب ما يقدر يتحكم في أعصابه"
+
+# Assets needed
+assets:
+  - press_conference_background
+  - microphones
+  - character_portraits (hossam, abu_salah)
+  - camera_flash_sounds
+  - awkward_silence_sounds
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  Medium priority — good character development for Hossam.
+  Can be produced with minimal visual effects.

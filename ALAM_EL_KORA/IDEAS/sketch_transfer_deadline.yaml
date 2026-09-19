@@ -1,0 +1,88 @@
+# Transfer Deadline Day Idea — يوم الموعد النهائي
+# Sketch: Transfer deadline day chaos
+
+idea_id: sketch_transfer_deadline
+universe: PRIME
+format: sketch
+priority: high
+turnaround: 1 week
+
+# Concept
+title: "يوم الموعد النهائي للانتقالات"
+title_en: "Transfer Deadline Day"
+description: "اليوم الأخير للموسم الانتقالي. رجب يحاول بيع لاعب وشراء آخر في نفس الوقت. أبو صلاح يعلق على كل خطوة."
+description_en: "The last day of the transfer window. Ragab tries to sell one player and buy another simultaneously. Abu Salah provides live commentary."
+
+# Characters involved
+characters:
+  primary:
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 35%
+    - id: hamza
+      role: player
+      screen_time: 25%
+    - id: abu_salah
+      role: commentator
+      screen_time: 25%
+  supporting:
+    - id: hossam
+      role: coach
+      screen_time: 15%
+
+# Story structure
+setup: "الموسم الانتقالي ينتهي اليوم — رجب لديه 24 ساعة"
+confrontation: "محاولة بيع hamza لـمدريد الملكي وشراء لاعب من الهلال السماوي في نفس الوقت"
+punchline: "يبيع hamza بالخطأ لنادي القلعة بدل مدريد الملكي"
+resolution: "hamza يرفض الانتقال ويبقى في النيل"
+
+# Comedy elements
+comedy_type: situation_comedy
+humor_style: race_against_time, misunderstanding
+running_gag: "الساعة تدق والأمور تسوء"
+escalation: "كل محاولة فاشلة تؤدي لمشكلة أكبر"
+
+# Content pieces
+content_pieces:
+  - format: sketch
+    duration: "3-5 min"
+    platform: YouTube
+    title_template: "اليوم الأخير — صراع الموعد النهائي"
+    description_template: "هل سيتمكن رجب من إتمام الصفقة قبل انتهاء الوقت؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "آخر 24 ساعة — صفقة القرن؟"
+    description_template: "لحظة حسم — هل سينتقل hamza؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: Instagram Reels
+    title_template: "الموعد النهائي — لحظة الحقيقة"
+    description_template: "oma — ماذا يحدث في النادي؟"
+
+# Assets needed
+assets:
+  - office_background
+  - phone_sounds
+  - timer_sounds
+  - dramatic_music
+  - character_portraits (all involved)
+  - transfer_card_template
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  This is a high-priority idea because:
+  1. Transfer deadline is universally relatable
+  2. Time pressure creates natural comedy
+  3. Multiple character interactions
+  4. High social media engagement potential

@@ -1,0 +1,83 @@
+# What If: Hamza to Europe — ماذا لو انتقل حمزة لأوروبا؟
+# What If: Hamza gets a European transfer offer
+
+idea_id: what_if_hamza_to_europe
+universe: WHAT IF
+format: episode
+priority: high
+turnaround: 1 week
+
+# Concept
+title: "ماذا لو انتقل hamza لأوروبا؟"
+title_en: "What If Hamza Moved to Europe?"
+description: "في هذا الكون البديل، يحصل hamza على عرض من نادٍ أوروبي lớn. ماذا سيحدث لـنادي النيل ولـhamza نفسه؟"
+description_en: "In this alternate universe, Hamza receives an offer from a major European club. What would happen to Nile FC and Hamza himself?"
+
+# Characters involved
+characters:
+  primary:
+    - id: hamza
+      role: protagonist
+      screen_time: 35%
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 30%
+    - id: hossam
+      role: coach
+      screen_time: 20%
+  supporting:
+    - id: abu_salah
+      role: commentator
+      screen_time: 15%
+
+# Story structure
+setup: "hamza يتلقى عرض من نادٍ أوروبي كبير"
+branch_point: "ماذا لو قبل hamza العرض؟"
+consequences:
+  - "نادي النيل يفقد نجمه"
+  - "hamza يواجه صعوبة التأقلم"
+  - "الجماهير تت分割 — هل كان القرار صحيحاً؟"
+  - "نادي النيل يبحث عن بديل"
+resolution: "hamza ي成功 في أوروبا لكنه يفتقده لمصر"
+
+# Comedy elements
+comedy_type: fish_out_of_water
+humor_style: cultural_clash, exaggeration
+running_gag: "hamza يواجه فروقات ثقافية غريبة"
+emotional_beat: "الحنين للوطن"
+
+# Content pieces
+content_pieces:
+  - format: episode
+    duration: "8-12 min"
+    platform: YouTube
+    title_template: "ماذا لو انتقل hamza لأوروبا؟"
+    description_template: "في عالم بديل — hamza ينطلق لأوروبا"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "لحظة وصول hamza لأوروبا"
+    description_template: "ما الذي واجهه hamza في أول يوم؟"
+
+# Assets needed
+assets:
+  - european_stadium_background
+  - airport_background
+  - character_portraits (hamza in european kit)
+  - european_city_backgrounds
+  - cultural_clash_sounds
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency (WHAT IF rules)
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+  - echo_rules_check
+
+# Priority notes
+notes: |
+  High priority — explores a compelling alternate scenario.
+  Good for international audience engagement.

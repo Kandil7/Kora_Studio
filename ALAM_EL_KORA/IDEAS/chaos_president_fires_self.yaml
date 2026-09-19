@@ -1,0 +1,76 @@
+# Chaos: President Fires Himself — الرئيس يطرد نفسه
+# Chaos: The president accidentally fires himself
+
+idea_id: chaos_president_fires_self
+universe: CHAOS
+format: short
+priority: high
+turnaround: 1 day
+
+# Concept
+title: "الرئيس يطرد نفسه"
+title_en: "The President Fires Himself"
+description: "في عالم الفوضى، يحاول رجب طرد مدربه لكن بالخطأ يوقع استقالته هو. الآن لا يوجد رئيس ولا مدرب."
+description_en: "In the chaos world, Ragab tries to fire his coach but accidentally signs his own resignation. Now there's no president and no coach."
+
+# Characters involved
+characters:
+  primary:
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 50%
+    - id: hossam
+      role: coach
+      screen_time: 30%
+  supporting:
+    - id: hamza
+      role: player
+      screen_time: 20%
+
+# Story structure
+setup: "رجب غاضب من المدرب ويريد طرده"
+chaos_event: "بالخطأ يوقع على ورقة استقالته هو"
+escalation: "لا يوجد رئيس — لا يوجد مدرب — اللاعبون يقودون أنفسهم"
+climax: "hamza يصبح المدرب والرئيس واللاعب في نفس الوقت"
+resolution: "hamza يفوز بالمباراة كمدرب ولاعب ورئيس"
+
+# Comedy elements
+comedy_type: absurdity
+humor_style: role_reversal, escalation
+running_gag: "كل شخص يأخذ دور شخص آخر"
+escalation: "الفوضى تتصاعد بشكل مستحيل"
+
+# Content pieces
+content_pieces:
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "الرئيس يطرد نفسه بالخطأ"
+    description_template: "لما تحاول تطرد المدرب وتصيب نفسك"
+
+  - format: short
+    duration: "30-60s"
+    platform: Instagram Reels
+    title_template: "hamza يصبح رئيس ومدرب ولاعب"
+    description_template: "الدور الأغرب في تاريخ كرة القدم"
+
+# Assets needed
+assets:
+  - office_background
+  - character_portraits (all involved)
+  - funny_sounds
+  - confused_sounds
+  - chaos_music
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency (CHAOS rules)
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  High priority — pure comedy, highly shareable.
+  Simple production, minimal visual effects needed.
