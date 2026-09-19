@@ -60,7 +60,7 @@ class AssemblyConfig(BaseModel):
     min_comedy_score: float = 7.0
     voice_dir: str = "projects/.kora/voices"
     use_namaa_when_available: bool = True
-    tts_model_cache_dir: str = "models/namaa"
+    tts_model_cache_dir: str = "D:/AI/models/namaa-tts"
     enable_video_generation: bool = False
     video_gen_provider: VideoGenProvider = VideoGenProvider.COMFYUI
     video_gen_model: str = "wan2.2-ti2v-5b-q8"
