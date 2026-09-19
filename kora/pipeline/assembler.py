@@ -12,9 +12,11 @@ from pydantic import BaseModel, Field
 from kora.core.logging import get_logger, log_timing
 from kora.core.state_machine import EpisodeState, InvalidTransitionError, validate_transition
 from kora.core.world_bible import VoiceBible
+from kora.engines.compiler import CompilerConfig, CompilerResult, TimelineCompiler
+from kora.engines.frame_interpolation import FrameInterpolationEngine, InterpolationRequest
 from kora.engines.qc import QCEngine, QCReport
-from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview
-from kora.engines.script import Shot, ShotType, VisualMethod, ShotStatus
+from kora.engines.script import EpisodeScript, OllamaScriptEngine, ScriptReview, Shot, VisualMethod
+from kora.engines.subtitle import SubtitleGenerator
 from kora.engines.timeline import (
     ClipType,
     Timeline,
@@ -30,6 +32,7 @@ from kora.engines.tts import (
     TTSResult,
     TTSSegment,
 )
+from kora.engines.upscaler import UpscaleMode, UpscalerEngine, UpscaleRequest
 from kora.engines.wan_video import (
     VideoGenConfig,
     VideoGenMode,
@@ -51,26 +54,48 @@ class AssemblyConfig(BaseModel):
     tts_speaker: str = "ar-EG-ShakirNeural"
     tts_speed: float = 1.0
     tts_cache_dir: str = "projects/.kora/tts-cache"
-    fps: int = 30
-    resolution: tuple[int, int] = (1920, 1080)
+    fps: int = 24  # Match MANIFEST production policy
+    resolution: tuple[int, int] = (832, 480)  # Generate at 832x480, upscale later
+    render_resolution: tuple[int, int] = (1920, 1080)  # Final output resolution
     min_comedy_score: float = 7.0
-    # Voice cloning: when a scene's character has a voice_reference WAV in
-    # voice_dir, the assembler switches to NAMAA for that scene and clones
-    # the voice. Characters without a ref fall back to tts_provider above.
     voice_dir: str = "projects/.kora/voices"
     use_namaa_when_available: bool = True
     tts_model_cache_dir: str = "models/namaa"
-    # Video generation: when enabled, generates animated video clips per scene
-    # instead of static images. Requires Wan 2.2 model and GPU with 11+ GB VRAM.
     enable_video_generation: bool = False
     video_gen_provider: VideoGenProvider = VideoGenProvider.COMFYUI
     video_gen_model: str = "wan2.2-ti2v-5b-q8"
     video_gen_width: int = 832
     video_gen_height: int = 480
-    video_gen_frames: int = 81  # ~5s at 16fps
-    video_gen_fps: int = 16
+    video_gen_frames: int = 81
+    video_gen_fps: int = 24  # Match MANIFEST
     video_gen_steps: int = 20
     video_gen_cfg_scale: float = 7.0
+    # Post-processing
+    enable_frame_interpolation: bool = False
+    interpolation_multiplier: int = 2  # 2x = 24fps -> 48fps
+    enable_upscaling: bool = False
+    enable_transitions: bool = True
+    enable_nvenc: bool = True  # Use GPU encoding when available
+
+    @classmethod
+    def from_manifest(cls, episode_id: str, **overrides) -> AssemblyConfig:
+        """Load config from workflows/MANIFEST.yaml production policies."""
+        import yaml
+
+        manifest_path = Path("workflows/MANIFEST.yaml")
+        policies = {}
+        if manifest_path.exists():
+            with open(manifest_path, encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+            policies = data.get("production_policy", {})
+
+        config = cls(
+            episode_id=episode_id,
+            fps=policies.get("fps", 24),
+            enable_nvenc=True,
+            **overrides,
+        )
+        return config
 
 
 class AssemblyResult(BaseModel):
@@ -608,45 +633,101 @@ class EpisodeAssembler:
         video_results: list[VideoGenResult] | None = None,
         output_path: str | None = None,
     ) -> CompilerResult:
-        """Build timeline, generate subtitles, and compile to MP4.
+        """Build timeline, generate subtitles, compile, and post-process.
 
-        Full pipeline: timeline → subtitles → FFmpeg render with burn-in.
+        Full pipeline: timeline -> subtitles -> FFmpeg render -> upscale -> output
         """
-        from kora.engines.compiler import CompilerConfig, TimelineCompiler
-        from kora.engines.subtitle import SubtitleEngine
-
         timeline = self._build_timeline(script, tts, video_results)
 
         # Generate subtitles
-        subtitle_engine = SubtitleEngine()
+        subtitle_gen = SubtitleGenerator()
         sub_output_dir = Path(self._config.output_dir) / script.episode_id
         sub_output_dir.mkdir(parents=True, exist_ok=True)
-        sub_result = subtitle_engine.generate_subtitles(
+        sub_track = subtitle_gen.generate_from_script(
             script=script,
             tts_result=tts,
-            output_dir=sub_output_dir,
         )
 
-        # Determine subtitle path
+        # Export subtitle file
         subtitle_path = None
-        if sub_result.success and sub_result.output_path:
-            subtitle_path = sub_result.output_path
+        if sub_track.subtitles:
+            subtitle_path = sub_output_dir / f"{script.episode_id}.ass"
+            subtitle_gen.save_ass(sub_track, subtitle_path)
 
-        # Compile with subtitle burn-in
+        # Compile at generate resolution
         if not output_path:
             output_path = str(sub_output_dir / f"{script.episode_id}.mp4")
 
         compiler_config = CompilerConfig(
             fps=self._config.fps,
             resolution=self._config.resolution,
+            use_gpu=self._config.enable_nvenc,
         )
         compiler = TimelineCompiler(config=compiler_config)
         result = compiler.compile(timeline, output_path, subtitle_path=subtitle_path)
 
         if self.on_render_progress:
-            self.on_render_progress(1.0 if result.success else 0.0)
+            self.on_render_progress(0.5 if result.success else 0.0)
+
+        if not result.success:
+            return result
+
+        # Post-processing: upscale if enabled
+        if self._config.enable_upscaling:
+            output_path = self._post_upscale(output_path, sub_output_dir, script.episode_id)
+
+        # Post-processing: frame interpolation if enabled
+        if self._config.enable_frame_interpolation:
+            output_path = self._post_interpolate(output_path, sub_output_dir, script.episode_id)
+
+        if self.on_render_progress:
+            self.on_render_progress(1.0)
 
         return result
+
+    def _post_upscale(self, input_path: str, output_dir: Path, episode_id: str) -> str:
+        """Upscale video from generate resolution to render resolution."""
+        tw, th = self._config.render_resolution
+        output_path = str(output_dir / f"{episode_id}_upscaled.mp4")
+
+        upscaler = UpscalerEngine()
+        result = upscaler.upscale(
+            UpscaleRequest(
+                input_path=input_path,
+                output_path=output_path,
+                target_resolution=(tw, th),
+                mode=UpscaleMode.LANCZOS,
+            )
+        )
+
+        if result.success:
+            logger.info("Upscaled %s to %dx%d", episode_id, tw, th)
+            return output_path
+        else:
+            logger.warning("Upscale failed: %s, using original", result.error)
+            return input_path
+
+    def _post_interpolate(self, input_path: str, output_dir: Path, episode_id: str) -> str:
+        """Interpolate frames for smoother playback."""
+        output_path = str(output_dir / f"{episode_id}_interp.mp4")
+
+        interpolator = FrameInterpolationEngine()
+        result = interpolator.interpolate(
+            InterpolationRequest(
+                input_path=input_path,
+                output_path=output_path,
+                multiplier=self._config.interpolation_multiplier,
+            )
+        )
+
+        if result.success:
+            logger.info(
+                "Interpolated %s: %dfps -> %dfps", episode_id, result.input_fps, result.output_fps
+            )
+            return output_path
+        else:
+            logger.warning("Interpolation failed: %s, using original", result.error)
+            return input_path
 
     def _run_qc(self, timeline: Timeline) -> QCReport:
         """Run QC checks on the timeline."""

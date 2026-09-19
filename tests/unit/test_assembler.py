@@ -55,8 +55,8 @@ class TestAssemblyConfig:
     def test_defaults(self) -> None:
         cfg = AssemblyConfig(episode_id="ep01")
         assert cfg.episode_id == "ep01"
-        assert cfg.fps == 30
-        assert cfg.resolution == (1920, 1080)
+        assert cfg.fps == 24  # Match MANIFEST production policy
+        assert cfg.resolution == (832, 480)  # Generate at 832x480
 
     def test_custom(self) -> None:
         cfg = AssemblyConfig(episode_id="ep02", fps=24, resolution=(1280, 720))
