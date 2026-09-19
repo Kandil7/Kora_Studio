@@ -1,6 +1,5 @@
 """Tests for video_upload engine."""
 
-
 from kora.engines.video_upload import (
     TikTokUploader,
     UploadResult,

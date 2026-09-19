@@ -1,6 +1,5 @@
 """Tests for visual_qc engine."""
 
-
 from kora.engines.visual_qc import (
     QCIssue,
     QCReport,

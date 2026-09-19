@@ -18,7 +18,7 @@
 | Test Coverage | 90%+ |
 | CLI Commands | 42+ |
 | REST Endpoints | 20+ |
-| Engines | 14 (all real implementations) |
+| Engines | 26 (all real implementations) |
 | Core Modules | 20+ |
 | Documentation | 55+ files |
 | Video Generation | Wan 2.2 TI2V-5B (ComfyUI) |
@@ -126,13 +126,14 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 - [ ] TikTok OAuth integration
 - [ ] Automated upload workflow
 
-### 4. Real STT (Optional)
+### 4. CohereX STT Model Download (Gated)
 
-`PlaceholderSTTEngine` exists but no real Whisper integration:
+CohereX STT engine is wired but model is gated on HuggingFace:
 
-- [ ] Whisper model integration
-- [ ] Post-render audio verification
-- [ ] Auto-subtitle generation from audio
+- [ ] Accept terms on HuggingFace for CohereLabs/cohere-transcribe-arabic-07-2026
+- [ ] Download model to cache
+- [ ] Test with real Arabic audio
+- [ ] Verify word-level timestamps
 
 ---
 
@@ -143,7 +144,7 @@ The `PublishingEngine` handles export and metadata but not OAuth upload:
 All engines use abstract base classes:
 - `BaseTTSEngine` → `EdgeTTSEngine` (real), `NamaaTTSEngine` (real), `PlaceholderTTSEngine` (test)
 - `BaseVisualEngine` → `ComfyUIVisualEngine` (real), `PlaceholderVisualEngine` (test)
-- `BaseSTTEngine` → `PlaceholderSTTEngine` (test only)
+- `BaseSTTEngine` → `CohereXSTTEngine` (primary), `QwenCleoSTTEngine` (fallback), `PlaceholderSTTEngine` (test)
 - `BaseProvider` → `OllamaProvider`, `ComfyUIProvider`, `NamaaTTSProvider`, `AgentReachProvider`, `UnoRouterProvider`
 - `WanVideoEngine` → ComfyUI-based Wan 2.2 I2V/T2V (real)
 
@@ -166,6 +167,9 @@ Brief → Script Engine → Comedy Review → TTS Engine → Timeline Engine →
 Shot List → Keyframe (workflow 01) → I2V Motion (workflow 04) → Timeline → Render
               ↓                           ↓
         Expression Sheet (02)      Lip-sync (workflow 05)
+
+Audio Verification:
+  TTS Output → CohereX STT → TranscriptionResult → Compare with Script → QC Gate
 ```
 
 ### Wan 2.2 Video Pipeline

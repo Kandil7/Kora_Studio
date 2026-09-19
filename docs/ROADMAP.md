@@ -137,8 +137,9 @@
 - [ ] Analytics dashboard
 
 ### Advanced Features
-- [ ] Real STT (Whisper integration)
-- [ ] Auto-subtitle generation
+- [x] STT — CohereX Arabic ASR (replaces Whisper, WER 25.87 vs 36.86)
+- [x] Audio-based subtitle generation via `generate_from_audio()`
+- [ ] Auto-subtitle generation from rendered audio
 - [ ] Voice cloning optimization
 - [ ] Background music generation
 

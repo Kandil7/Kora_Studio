@@ -1,6 +1,5 @@
 """Tests for subtitle_english engine."""
 
-
 from kora.engines.subtitle_english import (
     EnglishSubtitleConfig,
     EnglishSubtitleEngine,

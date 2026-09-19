@@ -7,18 +7,19 @@
 
 ## Overview
 
-Kora Studio uses **6 model families** across 6 tasks. This document lists every model, its purpose, size, where to get it, and VRAM requirements.
+Kora Studio uses **7 model families** across 6 tasks. This document lists every model, its purpose, size, where to get it, and VRAM requirements.
 
 | # | Task | Model | Size | VRAM | Status |
 |---|------|-------|------|------|--------|
 | 1 | LLM (Script Gen) | Qwen 3.5 9B | ~5.4 GB | ~6 GB | ✅ Running |
 | 2 | TTS (Voice) | edge-tts | Cloud API | 0 GB | ✅ Running |
 | 2b | TTS (Voice Clone) | NAMAA-Egyptian-TTS | ~2.1 GB | ~3 GB | ✅ Wired |
-| 3 | STT (Transcription) | QwenCleo-ASR | ~4.1 GB | ~4.7 GB | ✅ Wired |
+| 3 | STT (Transcription) | CohereX (Primary) | ~3.3 GB | ~4.0 GB | ✅ Wired (model gated) |
+| 3b | STT (Fallback) | QwenCleo-ASR | ~4.1 GB | ~4.7 GB | ✅ Ready |
 | 4 | Visual (Images) | FLUX.1 dev FP8 | ~13 GB | ~13 GB | ⚠️ Needs Install |
 | 5 | Video (Motion) | Wan 2.2 Ti2V 5B FP16 | ~10 GB | ~10 GB | ⚠️ Needs Install |
 
-**Total download: ~34.6 GB** (all models combined)
+**Total download: ~37.9 GB** (all models combined)
 **Total VRAM at peak (sequential): ~13 GB** (never all loaded simultaneously)
 
 ---
@@ -172,11 +173,82 @@ result = model.generate(
 
 ## 3. STT — Speech-to-Text (Transcription)
 
-### Model: QwenCleo-ASR
+### Model A: CohereX (Primary — Cohere Transcribe Arabic)
 
 | Field | Value |
 |-------|-------|
-| **Purpose** | Transcribe audio to text, verify TTS output, extract timestamps |
+| **Purpose** | Transcribe audio to text, forced alignment, diarization |
+| **Model ID** | `CohereLabs/cohere-transcribe-arabic-07-2026` |
+| **Package** | `coherex` |
+| **Parameters** | Unknown (Cohere proprietary) |
+| **File Size** | ~1.5 GB (model) + ~0.5 GB (VAD) + ~1.2 GB (alignment) |
+| **Format** | Safetensors (BFloat16) |
+| **License** | Apache-2.0 |
+| **WER** | 25.87% avg (Arabic benchmarks) |
+| **VRAM** | ~4.0 GB |
+| **Source** | https://huggingface.co/CohereLabs/cohere-transcribe-arabic-07-2026 |
+
+### How to Download
+
+```bash
+# Install CohereX package
+pip install coherex
+
+# Model downloads automatically on first transcribe() call
+# Requires HuggingFace token + terms acceptance for gated model
+# Set token: huggingface-cli login
+
+# Pre-download (optional):
+python -c "
+from huggingface_hub import snapshot_download
+snapshot_download('CohereLabs/cohere-transcribe-arabic-07-2026')
+"
+```
+
+### Downloaded Files
+
+| File | Size | Purpose |
+|------|------|---------|
+| Model weights (BFloat16) | ~1.5 GB | ASR model |
+| Pyannote VAD | ~0.5 GB | Voice Activity Detection |
+| Wav2vec2 alignment | ~1.2 GB | Forced alignment (Arabic) |
+| Processor/tokenizer | ~0.1 GB | Audio preprocessing |
+| **Total** | **~3.3 GB** | |
+
+### Where It's Used
+
+| Component | Usage |
+|-----------|-------|
+| `CohereXSTTEngine.transcribe()` | Audio → text transcription |
+| `CohereXSTTEngine.transcribe_with_timestamps()` | Audio → text + word timestamps (forced alignment) |
+| `SubtitleGenerator.generate_from_audio()` | Audio → timed subtitles |
+| QC verification | Compare TTS output vs approved script |
+| Post-render verification | Validate audio matches script |
+
+### VRAM Budget
+
+| Component | Estimated |
+|-----------|-----------|
+| Model weights (BFloat16) | ~1.5 GB |
+| VAD model (Pyannote) | ~0.5 GB |
+| Alignment model (wav2vec2) | ~1.2 GB |
+| KV cache | ~0.3 GB |
+| CUDA overhead | ~0.5 GB |
+| **Total** | **~4.0 GB** |
+
+### Cache Location
+
+```
+~/.cache/huggingface/hub/models--CohereLabs--cohere-transcribe-arabic-07-2026/
+```
+
+---
+
+### Model B: QwenCleo-ASR (Fallback — Egyptian Arabic)
+
+| Field | Value |
+|-------|-------|
+| **Purpose** | Fallback STT for Egyptian Arabic (lower WER on dialect) |
 | **Model ID** | `mohammedaly22/QwenCleo-ASR` |
 | **Base** | `Qwen/Qwen3-ASR-1.7B` |
 | **Parameters** | 2 billion (listed as 1.7B) |
@@ -202,26 +274,13 @@ snapshot_download('mohammedaly22/QwenCleo-ASR', cache_dir='models/qwencleo')
 "
 ```
 
-### Downloaded Files
-
-| File | Size | Purpose |
-|------|------|---------|
-| `model.safetensors` | 4.08 GB | Model weights (BF16) |
-| `tokenizer.json` | 11.4 MB | Speech → tokens |
-| `vocab.json` | 2.78 MB | Vocabulary mapping |
-| `merges.txt` | 1.67 MB | BPE merge rules |
-| `config.json` | 5.87 kB | Architecture config |
-| `tokenizer_config.json` | 12.5 kB | Tokenizer settings |
-| Other config files | ~5 kB | Various settings |
-
 ### Where It's Used
 
 | Component | Usage |
 |-----------|-------|
 | `QwenCleoSTTEngine.transcribe()` | Audio → text transcription |
 | `QwenCleoSTTEngine.transcribe_with_timestamps()` | Audio → text + word timestamps |
-| QC verification | Compare TTS output vs approved script |
-| Subtitle timing | Word-level timestamps for ASS/SRT |
+| QC verification | Fallback for precision-critical verification |
 
 ### VRAM Budget
 
@@ -402,27 +461,28 @@ Wan 2.2 **requires ~10 GB VRAM**. On RTX 5000 (16 GB), only ~6 GB headroom remai
 |---|-------|---------|------|----------|
 | 1 | Qwen 3.5 9B | `ollama pull qwen3.5:9b` | 5.4 GB | ✅ Done |
 | 2 | edge-tts | `pip install edge-tts` | 0 GB | ✅ Done |
-| 3 | QwenCleo-ASR | `pip install qwencleo-asr` | 4.1 GB | ✅ Done |
+| 3 | CohereX (Primary STT) | `pip install coherex` | 3.3 GB | ✅ Wired (model gated) |
+| 4 | QwenCleo (Fallback STT) | `pip install qwencleo-asr` | 4.1 GB | ✅ Done |
 
 ### Optional (Production Quality)
 
 | # | Model | Command | Size | Priority |
 |---|-------|---------|------|----------|
-| 4 | NAMAA-Egyptian-TTS | `pip install chatterbox-tts` | 2.1 GB | 🔲 Later |
-| 5 | FLUX.1 dev FP8 | ComfyUI Manager | 13 GB | 🔲 Later |
-| 6 | Wan 2.2 Ti2V 5B | ComfyUI Manager | 10 GB | 🔲 Later |
+| 5 | NAMAA-Egyptian-TTS | `pip install chatterbox-tts` | 2.1 GB | ✅ Wired |
+| 6 | FLUX.1 dev FP8 | ComfyUI Manager | 13 GB | ⚠️ Needs Install |
+| 7 | Wan 2.2 Ti2V 5B | ComfyUI Manager | 10 GB | ⚠️ Needs Install |
 
 ### Total Disk Space
 
 | Category | Size |
 |----------|------|
-| Core models (LLM + STT) | ~9.5 GB |
+| Core models (LLM + STT) | ~12.8 GB |
 | TTS (cloud) | 0 GB |
 | Optional (NAMAA + FLUX + Wan) | ~25.1 GB |
-| **Total (all models)** | **~34.6 GB** |
+| **Total (all models)** | **~37.9 GB** |
 | Ollama cache overhead | ~1 GB |
 | HuggingFace cache overhead | ~1 GB |
-| **Grand Total** | **~36.6 GB** |
+| **Grand Total** | **~39.9 GB** |
 
 ---
 
@@ -434,7 +494,7 @@ Wan 2.2 **requires ~10 GB VRAM**. On RTX 5000 (16 GB), only ~6 GB headroom remai
 |-------|-------------|-----------|-----------|
 | Script Gen | Qwen 3.5 9B | 6 GB | 10 GB |
 | TTS | edge-tts (cloud) | 0 GB | 16 GB |
-| STT Verification | QwenCleo-ASR | 4.7 GB | 11.3 GB |
+| STT Verification | CohereX | 4.0 GB | 12.0 GB |
 | Image Gen | FLUX.1 dev FP8 | 13 GB | 3 GB |
 | Video Gen | Wan 2.2 Ti2V 5B | 10 GB | 6 GB |
 
@@ -445,11 +505,11 @@ Wan 2.2 **requires ~10 GB VRAM**. On RTX 5000 (16 GB), only ~6 GB headroom remai
 | Model | VRAM |
 |-------|------|
 | Qwen 3.5 9B | 6 GB |
-| QwenCleo-ASR | 4.7 GB |
-| **Total** | **10.7 GB** |
-| **Remaining** | **5.3 GB** |
+| CohereX | 4.0 GB |
+| **Total** | **10.0 GB** |
+| **Remaining** | **6.0 GB** |
 
-Running LLM + STT simultaneously is possible but tight. Adding NAMAA (3 GB) would cause OOM.
+Running LLM + STT simultaneously is possible. Adding NAMAA (3 GB) would cause OOM.
 
 **Recommendation:** Run models sequentially, not simultaneously.
 
@@ -473,7 +533,7 @@ Capability
 |-----------|---------|----------|-----------|
 | LLM | Qwen 3.5 9B | — | Best Arabic 9B model, fits 16GB |
 | TTS | edge-tts | NAMAA-Egyptian-TTS | edge-tts = instant; NAMAA = voice cloning |
-| STT | QwenCleo-ASR | Metro-ASR Small | Best WER for Egyptian Arabic |
+| STT | CohereX | QwenCleo-ASR | CohereX = pipeline simplicity (VAD+ASR+alignment); QwenCleo = lower WER on Egyptian |
 | Visual | FLUX.1 dev FP8 | — | Best open-source image gen |
 | Video | Wan 2.2 Ti2V 5B | — | Best open-source video gen |
 
@@ -491,15 +551,20 @@ ollama pull qwen3.5:9b
 echo "=== 2. TTS (edge-tts) ==="
 pip install edge-tts
 
-echo "=== 3. STT (QwenCleo-ASR) ==="
+echo "=== 3. STT Primary (CohereX) ==="
+pip install coherex
+# Requires: huggingface-cli login (for gated model)
+
+echo "=== 4. STT Fallback (QwenCleo) ==="
 pip install qwencleo-asr
 
-echo "=== 4. TTS Voice Clone (NAMAA) ==="
+echo "=== 5. TTS Voice Clone (NAMAA) ==="
 pip install chatterbox-tts
 
-echo "=== 5. Verify ==="
+echo "=== 6. Verify ==="
 ollama list
 python -c "import edge_tts; print('edge-tts OK')"
+python -c "import coherex; print('CohereX OK')"
 python -c "from qwencleo_asr import QwenCleoASR; print('QwenCleo OK')"
 python -c "from chatterbox import mtl_tts; print('Chatterbox OK')"
 
