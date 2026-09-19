@@ -17,7 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from kora.engines.script import EpisodeScript
-from kora.engines.tts import TTSResult
+from kora.engines.tts import BaseSTTEngine, TTSResult
 
 
 class SubtitleConfig(BaseModel):
@@ -76,6 +76,71 @@ class SubtitleGenerator:
 
     def __init__(self, config: SubtitleConfig | None = None) -> None:
         self._config = config or SubtitleConfig()
+
+    def generate_from_audio(
+        self,
+        audio_path: Path,
+        stt_engine: BaseSTTEngine,
+        episode_id: str = "unknown",
+        language: str = "ar",
+    ) -> SubtitleTrack:
+        """Generate subtitles from audio using STT engine.
+
+        Transcribes audio and creates timed subtitles from the STT result.
+        Uses word-level timestamps when available from the STT engine.
+
+        Args:
+            audio_path: Path to audio file to transcribe.
+            stt_engine: STT engine instance (e.g., CohereXSTTEngine).
+            episode_id: Episode identifier for the subtitle track.
+            language: Language code for transcription.
+
+        Returns:
+            SubtitleTrack with timed subtitles from transcription.
+        """
+        # Transcribe with timestamps
+        stt_result = stt_engine.transcribe_with_timestamps(audio_path, language)
+
+        # Build subtitles from STT segments
+        subtitles: list[TimedSubtitle] = []
+
+        if stt_result.segments:
+            # Use segment-level timestamps (grouped by sentence)
+            for i, seg in enumerate(stt_result.segments):
+                # Skip word-level segments (they have very short durations)
+                if seg.get("end", 0) - seg.get("start", 0) < 0.1:
+                    continue
+
+                text = seg.get("text", "").strip()
+                if not text:
+                    continue
+
+                subtitles.append(
+                    TimedSubtitle(
+                        id=f"stt_{i:04d}",
+                        text=text,
+                        start_seconds=seg.get("start", 0.0),
+                        end_seconds=seg.get("end", 0.0),
+                    )
+                )
+        else:
+            # Fallback: single subtitle for entire transcript
+            if stt_result.text:
+                subtitles.append(
+                    TimedSubtitle(
+                        id="stt_full",
+                        text=stt_result.text,
+                        start_seconds=0.0,
+                        end_seconds=stt_result.duration,
+                    )
+                )
+
+        return SubtitleTrack(
+            episode_id=episode_id,
+            language=stt_result.language,
+            subtitles=subtitles,
+            config=self._config,
+        )
 
     def generate_from_script(
         self, script: EpisodeScript, tts_result: TTSResult | None = None
