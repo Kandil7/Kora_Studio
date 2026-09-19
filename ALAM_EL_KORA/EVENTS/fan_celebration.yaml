@@ -1,0 +1,55 @@
+# Fan Celebration Event — احتفال جماهيري
+# Used when fans celebrate a victory or achievement
+
+event_type: fan_celebration
+category: club
+priority: medium
+
+# Trigger conditions
+triggers:
+  - victory_celebration
+  - championship_celebration
+  - goal_celebration
+  - promotion_celebration
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "احتفال: جماهير {club_name} تحتفل"
+    description_template: "كيف احتفلت جماهير {club_name} بالفوز؟"
+    characters_involved: [fans, players, president, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: celebration_chaos
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على احتفال {club_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع احتفال الجماهير؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_celebration
+
+  - universe: CHAOS
+    format: short
+    title_template: "الاحتفال المستحيل"
+    description_template: "ماذا لو احتفل الجمهور بطريقة مختلفة تماماً؟"
+    characters_involved: [trickster, fans]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_celebration
+
+# Required assets
+assets:
+  - celebration_background
+  - fan_sounds
+  - confetti_effects
+  - fireworks_sounds
+  - music_celebration
+
+# Quality checklist
+qc_checks:
+  - club_name_correct
+  - celebration_appropriate
+  - no_real_clubs
+  - no_real_fans_identified
+  - brand_compliance

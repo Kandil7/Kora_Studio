@@ -1,0 +1,55 @@
+# Injury Update Event — إصابة لاعب
+# Used when a player injury is announced
+
+event_type: injury_update
+category: match
+priority: medium
+
+# Trigger conditions
+triggers:
+  - injury_announced
+  - injury_during_match
+  - injury_recovery
+  - injury_return
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "إصابة: {player_name} يغيب عن {club_name}"
+    description_template: "ما الذي حدث لـ{player_name}؟ وهل سيتعافي في الوقت المناسب؟"
+    characters_involved: [player, coach, doctor, commentator]
+    conflict_type: player_vs_self
+    comedy_angle: injury_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على إصابة {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع إصابة {player_name}؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_worry
+
+  - universe: CHAOS
+    format: short
+    title_template: "الإصابة المستحيلة"
+    description_template: "ماذا لو كانت الإصابة مختلفة تماماً؟"
+    characters_involved: [trickster, player]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_injury
+
+# Required assets
+assets:
+  - injury_template
+  - player_portrait
+  - medical_background
+  - ambulance_sound
+  - concerned_crowd_sounds
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - club_name_correct
+  - injury_description_appropriate
+  - no_real_players
+  - brand_compliance

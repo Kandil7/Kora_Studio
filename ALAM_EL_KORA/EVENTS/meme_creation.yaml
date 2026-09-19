@@ -1,0 +1,54 @@
+# Meme Creation Event — إنشاء ميم
+# Used when a meme is created
+
+event_type: meme_creation
+category: trend
+priority: medium
+
+# Trigger conditions
+triggers:
+  - meme_viral
+  - meme_template
+  - meme_reaction
+  - meme_controversy
+
+# Content generation pipeline
+pipeline:
+  - universe: TRENDVERSE
+    format: short
+    title_template: "ميم: {meme_description}"
+    description_template: "الميم الذي ضحك الجميع"
+    characters_involved: [kory, fans]
+    conflict_type: none
+    comedy_angle: meme_humor
+
+  - universe: CHAOS
+    format: short
+    title_template: "الميم المستحيل"
+    description_template: "ماذا لو كان الميم مختلفاً تماماً؟"
+    characters_involved: [trickster, fans]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_meme
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "تاريخ الميمات في عالم الكورة"
+    description_template: "كيف تطورت الميمات عبر الزمن"
+    characters_involved: [historians, fans, commentator]
+    conflict_type: none
+    comedy_angle: documentary_meme
+
+# Required assets
+assets:
+  - meme_template
+  - social_media_template
+  - meme_sounds
+  - laugh_sounds
+  - share_sounds
+
+# Quality checklist
+qc_checks:
+  - meme_description_accurate
+  - meme_content_appropriate
+  - no_real_people_identified
+  - brand_compliance

@@ -1,0 +1,55 @@
+# Training Ground Event — مران
+# Used during training sessions
+
+event_type: training_ground
+category: player
+priority: low
+
+# Trigger conditions
+triggers:
+  - training_session
+  - training_ground_incident
+  - training_injury
+  - training_highlight
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: short
+    title_template: "المران: {player_name} يتألق"
+    description_template: "خلف الكواليس: كيف يتدرب {player_name}؟"
+    characters_involved: [player, coach, teammates]
+    conflict_type: player_vs_self
+    comedy_angle: training_funny
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على مران {club_name}"
+    description_template: "كيف يبدو مران {club_name} من الخارج؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_training
+
+  - universe: CHAOS
+    format: short
+    title_template: "المران المستحيل"
+    description_template: "ماذا لو كان المران مختلفاً تماماً؟"
+    characters_involved: [trickster, player]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_training
+
+# Required assets
+assets:
+  - training_ground_background
+  - player_portrait
+  - whistle_sounds
+  - ball_kicking_sounds
+  - running_sounds
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - club_name_correct
+  - training_content_appropriate
+  - no_real_players
+  - brand_compliance

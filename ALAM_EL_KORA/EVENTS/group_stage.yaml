@@ -1,0 +1,56 @@
+# Group Stage Event — مرحلة المجموعات
+# Used during tournament group stage
+
+event_type: group_stage
+category: tournament
+priority: medium
+
+# Trigger conditions
+triggers:
+  - group_stage_draw
+  - group_stage_match
+  - group_stage_result
+  - group_stage_elimination
+  - group_stage_qualified
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "مرحلة المجموعات: {group_name}"
+    description_template: "من يتأهل من المجموعة {group_name}؟"
+    characters_involved: [players, coaches, presidents, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: group_stage_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على مرحلة المجموعات"
+    description_template: "كيف يتفاعل عالم الكورة مع قرعة المجموعات؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_draw
+
+  - universe: CHAOS
+    format: short
+    title_template: "المجموعة المستحيلة"
+    description_template: "ماذا لو كانت المجموعة مختلفة تماماً؟"
+    characters_involved: [trickster, coaches]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_draw
+
+# Required assets
+assets:
+  - group_table_template
+  - club_crests
+  - draw_background
+  - suspense_music
+  - drumroll_sounds
+
+# Quality checklist
+qc_checks:
+  - group_name_correct
+  - club_names_correct
+  - draw_logic_correct
+  - no_real_clubs
+  - brand_compliance

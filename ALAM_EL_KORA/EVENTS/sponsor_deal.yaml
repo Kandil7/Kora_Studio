@@ -1,0 +1,55 @@
+# Sponsor Deal Event — رعاية
+# Used when a club signs a sponsorship deal
+
+event_type: sponsor_deal
+category: club
+priority: low
+
+# Trigger conditions
+triggers:
+  - sponsor_announced
+  - sponsor_renewed
+  - sponsor_ended
+  - sponsor_controversy
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "رعاية: {club_name} يعلن عن شريك جديد"
+    description_template: "صفقة رعاية جديدة لـ{club_name} مع {sponsor_name}"
+    characters_involved: [president, marketing_director, players, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: commercial_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على رعاية {club_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع الصفقة الجديدة؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_excitement
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "تاريخ الرعاية في {club_name}"
+    description_template: "كيف تطورت صفقات الرعاية عبر التاريخ"
+    characters_involved: [president, historians, fans]
+    conflict_type: club_vs_club
+    comedy_angle: documentary_commercial
+
+# Required assets
+assets:
+  - sponsor_logo_template
+  - press_conference_background
+  - club_crest
+  - camera_flash_sounds
+  - announcement_sounds
+
+# Quality checklist
+qc_checks:
+  - club_name_correct
+  - sponsor_name_appropriate
+  - no_real_sponsors
+  - no_real_clubs
+  - brand_compliance

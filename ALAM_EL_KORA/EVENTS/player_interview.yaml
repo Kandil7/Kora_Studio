@@ -1,0 +1,55 @@
+# Player Interview Event — مقابلة لاعب
+# Used when a player gives an interview
+
+event_type: player_interview
+category: player
+priority: medium
+
+# Trigger conditions
+triggers:
+  - post_match_interview
+  - press_conference
+  - exclusive_interview
+  - viral_interview
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "مقابلة: {player_name} يتحدث"
+    description_template: "{player_name} يكشف كل شيء في مقابلة حصرية"
+    characters_involved: [player, journalist, commentator]
+    conflict_type: player_vs_self
+    comedy_angle: interview_melodrama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على مقابلة {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع مقابلة {player_name}؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_analysis
+
+  - universe: CHAOS
+    format: short
+    title_template: "المقابلة المستحيلة"
+    description_template: "ماذا لو كانت المقابلة مختلفة تماماً؟"
+    characters_involved: [trickster, player]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_interview
+
+# Required assets
+assets:
+  - interview_background
+  - player_portrait
+  - microphone_sounds
+  - camera_sounds
+  - press_conference_background
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - interview_content_appropriate
+  - no_real_players
+  - no_real_journalists
+  - brand_compliance

@@ -1,0 +1,56 @@
+# Contract Renewal Event — تجديد عقد
+# Used when a player renews their contract
+
+event_type: contract_renewal
+category: player
+priority: medium
+
+# Trigger conditions
+triggers:
+  - contract_renewed
+  - contract_expiring
+  - contract_negotiation
+  - contract_dispute
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "تجديد: {player_name} يُجدد عقده مع {club_name}"
+    description_template: "بقي {player_name}! نادي النيل يُجدد عقد نجمه"
+    characters_involved: [player, president, agent, commentator]
+    conflict_type: player_vs_club
+    comedy_angle: contract_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على تجديد {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع تجديد العقد؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_relief
+
+  - universe: CHAOS
+    format: short
+    title_template: "التجديد المستحيل"
+    description_template: "ماذا لو تعاقد اللاعب مع نادٍ آخر بالخطأ؟"
+    characters_involved: [trickster, player]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_contract
+
+# Required assets
+assets:
+  - contract_template
+  - player_portrait
+  - club_crest
+  - pen_signing_sounds
+  - celebration_sounds
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - club_name_correct
+  - contract_details_appropriate
+  - no_real_players
+  - no_real_clubs
+  - brand_compliance

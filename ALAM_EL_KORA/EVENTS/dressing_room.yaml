@@ -1,0 +1,55 @@
+# Dressing Room Event — غرفة خلع الملابس
+# Used during dressing room moments
+
+event_type: dressing_room
+category: player
+priority: low
+
+# Trigger conditions
+triggers:
+  - half_time_team_talk
+  - post_match_celebration
+  - post_match_argument
+  - dressing_room_incident
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "غرفة خلع الملابس: ماذا قال المدرب؟"
+    description_template: "خلف الأبواب المغلقة: لحظات لا تُنسى في غرفة خلع الملابس"
+    characters_involved: [coach, players, president]
+    conflict_type: player_vs_club
+    comedy_angle: dressing_room_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على غرفة خلع الملابس"
+    description_template: "كيف يتفاعل عالم الكورة مع اللحظات الداخلية؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_eavesdropping
+
+  - universe: CHAOS
+    format: short
+    title_template: "غرفة خلع الملابس المستحيلة"
+    description_template: "ماذا لو كان في غرفة خلع الملابس شخص غريب؟"
+    characters_involved: [trickster, players]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_dressing_room
+
+# Required assets
+assets:
+  - dressing_room_background
+  - player_portraits
+  - coach_portrait
+  - shouting_sounds
+  - lockers_sounds
+
+# Quality checklist
+qc_checks:
+  - player_names_correct
+  - coach_name_correct
+  - dressing_room_content_appropriate
+  - no_real_players
+  - brand_compliance

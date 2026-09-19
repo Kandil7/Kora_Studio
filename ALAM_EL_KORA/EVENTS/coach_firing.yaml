@@ -1,0 +1,63 @@
+# Coach Firing Event — إقالة مدرب
+# Used when a coach is fired
+
+event_type: coach_firing
+category: club
+priority: high
+
+# Trigger conditions
+triggers:
+  - coach_fired
+  - coach_resigned
+  - coach_suspended
+  - coach-appointed
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "إقالة: {coach_name} يرحل عن {club_name}"
+    description_template: "نهاية Era؟ {coach_name}不再 مدير فني لـ{club_name}"
+    characters_involved: [coach, president, players, commentator]
+    conflict_type: player_vs_club
+    comedy_angle: firing_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على إقالة {coach_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع إقالة {coach_name}؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_shock
+
+  - universe: CHAOS
+    format: short
+    title_template: "الإقالة العكسية"
+    description_template: "ماذا لو أقال المدرب النادي بدلاً من العكس؟"
+    characters_involved: [trickster, coach]
+    conflict_type: chaos_vs_order
+    comedy_angle: role_reversal
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "سقوط {coach_name}: الوثائقي الكامل"
+    description_template: "قصة إقالة {coach_name} من {club_name}"
+    characters_involved: [coach, president, players, fans]
+    conflict_type: player_vs_club
+    comedy_angle: documentary_drama
+
+# Required assets
+assets:
+  - press_conference_background
+  - coach_portrait
+  - club_crest
+  - sad_music
+  - camera_shutter_sounds
+
+# Quality checklist
+qc_checks:
+  - coach_name_correct
+  - club_name_correct
+  - no_real_coaches
+  - no_real_clubs
+  - brand_compliance

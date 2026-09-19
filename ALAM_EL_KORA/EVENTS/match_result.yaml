@@ -1,0 +1,55 @@
+# Match Result Event — نتيجة مباراة
+# Used when a match concludes
+
+event_type: match_result
+category: match
+priority: high
+
+# Trigger conditions
+triggers:
+  - match_concluded
+  - final_whistle
+  - penalty_shootout_end
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "النتيجة: {home_club} {home_score} - {away_score} {away_club}"
+    description_template: "ماذا بعد المباراة؟ {home_club} ضد {away_club}"
+    characters_involved: [home_players, away_players, coach, president, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: reactions_to_result
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على نتيجة {home_club} - {away_club}"
+    description_template: "كيف يتفاعل صنّاع عالم الكورة مع نتيجة المباراة؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_reaction
+
+  - universe: CHAOS
+    format: short
+    title_template: "الضحك على نتيجة {home_club} - {away_club}"
+    description_template: "نهاية مختلفة تماماً لمباراة {home_club} ضد {away_club}"
+    characters_involved: [trickster, president]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_ending
+
+# Required assets
+assets:
+  - scoreboard_template
+  - match_graphics
+  - crowd_sounds
+  - whistle_sound
+  - goal_sounds
+
+# Quality checklist
+qc_checks:
+  - score_accuracy
+  - club_name_correct
+  - player_names_correct
+  - no_real_clubs
+  - no_real_players
+  - brand_compliance

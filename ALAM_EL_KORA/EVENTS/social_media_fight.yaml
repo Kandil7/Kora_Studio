@@ -1,0 +1,54 @@
+# Social Media Fight Event — مشاجرة سوشال ميديا
+# Used when there's a social media feud
+
+event_type: social_media_fight
+category: trend
+priority: medium
+
+# Trigger conditions
+triggers:
+  - twitter_feud
+  - instagram_clash
+  - tikTok_diss
+  - statement_vs_statement
+
+# Content generation pipeline
+pipeline:
+  - universe: TRENDVERSE
+    format: short
+    title_template: "مشاجرة: {person1} ضد {person2}"
+    description_template: "حرب كلامية على وسائل التواصل"
+    characters_involved: [person1, person2, kory, commentator]
+    conflict_type: player_vs_player
+    comedy_angle: social_media_drama
+
+  - universe: CHAOS
+    format: short
+    title_template: "المشاجرة المستحيلة"
+    description_template: "ماذا لو كانت المشاجرة مختلفة تماماً؟"
+    characters_involved: [trickster, persons]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_feud
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "تحليل المشاجرة: {person1} ضد {person2}"
+    description_template: "كيف بدأت المشاجرة وأين وصلت؟"
+    characters_involved: [analysts, persons, fans]
+    conflict_type: player_vs_player
+    comedy_angle: documentary_analysis
+
+# Required assets
+assets:
+  - social_media_template
+  - phone_sounds
+  - notification_sounds
+  - typing_sounds
+  - screenshot_effects
+
+# Quality checklist
+qc_checks:
+  - person_names_correct
+  - social_media_content_appropriate
+  - no_real_people_identified
+  - brand_compliance
