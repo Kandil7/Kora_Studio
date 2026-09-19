@@ -494,3 +494,159 @@ async def ws_stats() -> dict[str, int]:
     from kora.apps.api.websocket import ws_manager
 
     return ws_manager.get_stats()
+
+
+# ── Music API ─────────────────────────────────────────────────────────────────
+
+
+@app.get("/api/music/tracks")
+async def list_music_tracks(mood: str | None = None) -> list[dict]:
+    """List music tracks in the library."""
+    from kora.engines.music import MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    tracks = lib.search(mood=MusicMood(mood) if mood else None)
+    return [t.model_dump() for t in tracks]
+
+
+@app.post("/api/music/tracks")
+async def add_music_track(file_path: str, title: str, mood: str = "neutral") -> dict:
+    """Add a music track to the library."""
+    from kora.engines.music import MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    track = lib.add_track(file_path, title, mood=MusicMood(mood))
+    return track.model_dump()
+
+
+@app.delete("/api/music/tracks/{track_id}")
+async def remove_music_track(track_id: str) -> dict:
+    """Remove a music track from the library."""
+    from kora.engines.music import MusicLibrary
+
+    lib = MusicLibrary("projects/.kora/music")
+    if lib.remove_track(track_id):
+        return {"removed": track_id}
+    raise HTTPException(status_code=404, detail="Track not found")
+
+
+# ── SFX API ───────────────────────────────────────────────────────────────────
+
+
+@app.get("/api/sfx/entries")
+async def list_sfx_entries(category: str | None = None) -> list[dict]:
+    """List sound effects in the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entries = lib.search(category=SFXCategory(category) if category else None)
+    return [e.model_dump() for e in entries]
+
+
+@app.post("/api/sfx/entries")
+async def add_sfx_entry(file_path: str, title: str, category: str = "ambient") -> dict:
+    """Add a sound effect to the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entry = lib.add_sfx(file_path, title, category=SFXCategory(category))
+    return entry.model_dump()
+
+
+@app.delete("/api/sfx/entries/{sfx_id}")
+async def remove_sfx_entry(sfx_id: str) -> dict:
+    """Remove a sound effect from the library."""
+    from kora.engines.sound_effects import SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    if lib.remove_sfx(sfx_id):
+        return {"removed": sfx_id}
+    raise HTTPException(status_code=404, detail="SFX not found")
+
+
+# ── Thumbnail API ─────────────────────────────────────────────────────────────
+
+
+@app.post("/api/thumbnails/generate")
+async def generate_thumbnail(episode_id: str, title: str, platform: str = "youtube") -> dict:
+    """Generate a thumbnail for an episode."""
+    from kora.engines.thumbnail import ThumbnailEngine, ThumbnailPlatform, ThumbnailRequest
+
+    engine = ThumbnailEngine("projects/.kora/thumbnails")
+    req = ThumbnailRequest(
+        episode_id=episode_id,
+        title_arabic=title,
+        platform=ThumbnailPlatform(platform),
+    )
+    result = engine.generate(req)
+    return result.model_dump()
+
+
+# ── Calendar API ──────────────────────────────────────────────────────────────
+
+
+@app.get("/api/calendar/pieces")
+async def list_calendar_pieces(status: str | None = None) -> list[dict]:
+    """List content pieces in the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentStatus
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    pieces = cal.all_pieces
+    if status:
+        pieces = [p for p in pieces if p.status == ContentStatus(status)]
+    return [p.model_dump() for p in pieces]
+
+
+@app.post("/api/calendar/pieces")
+async def add_calendar_piece(
+    content_id: str, title: str, universe: str = "PRIME", fmt: str = "short"
+) -> dict:
+    """Add a content piece to the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentFormat
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    piece = cal.add_piece(content_id, title, universe=universe, format=ContentFormat(fmt))
+    return piece.model_dump()
+
+
+@app.get("/api/calendar/stats")
+async def calendar_stats() -> dict:
+    """Get calendar statistics."""
+    from kora.engines.content_calendar import ContentCalendar
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    return cal.get_stats()
+
+
+# ── Scheduling API ────────────────────────────────────────────────────────────
+
+
+@app.get("/api/schedule/episodes")
+async def list_episode_schedules() -> list[dict]:
+    """List all episode schedules."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    return [s.model_dump() for s in scheduler.all_schedules]
+
+
+@app.post("/api/schedule/episodes")
+async def create_episode_schedule(
+    episode_id: str, title: str, season: int = 1, episode: int = 0
+) -> dict:
+    """Create a new episode schedule."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    schedule = scheduler.create_schedule(episode_id, title, season=season, episode_number=episode)
+    return schedule.model_dump()
+
+
+@app.get("/api/schedule/conflicts")
+async def schedule_conflicts() -> list[dict]:
+    """Check for scheduling conflicts."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    conflicts = scheduler.detect_conflicts()
+    return [c.model_dump() for c in conflicts]

@@ -2265,5 +2265,414 @@ def trends_doctor() -> None:
         console.print(f"\n[bold]Channel Status:[/bold]\n{doctor_output}")
 
 
+# ---------------------------------------------------------------------------
+# Background Music
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def music() -> None:
+    """Background music library management."""
+
+
+@music.command("list")
+@click.option("--mood", "-m", help="Filter by mood")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def music_list(mood: str | None, as_json: bool) -> None:
+    """List music tracks in the library."""
+    from kora.engines.music import MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    tracks = lib.search(mood=MusicMood(mood) if mood else None)
+
+    if as_json:
+        console.print(json.dumps([t.model_dump() for t in tracks], indent=2, ensure_ascii=False))
+    else:
+        table = Table(title=f"Music Library ({len(tracks)} tracks)")
+        table.add_column("ID", style="dim")
+        table.add_column("Title", style="green")
+        table.add_column("Mood", style="cyan")
+        table.add_column("Genre", style="yellow")
+        table.add_column("Universal")
+        for t in tracks:
+            table.add_row(t.id, t.title, t.mood.value, t.genre.value, t.universal)
+        console.print(table)
+
+
+@music.command("add")
+@click.argument("file_path")
+@click.argument("title")
+@click.option("--mood", "-m", default="neutral", help="Mood category")
+@click.option("--genre", "-g", default="cinematic", help="Genre")
+@click.option("--universal", "-u", default="PRIME", help="Target universe")
+def music_add(file_path: str, title: str, mood: str, genre: str, universal: str) -> None:
+    """Add a music track to the library."""
+    from kora.engines.music import MusicGenre, MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    track = lib.add_track(
+        file_path,
+        title,
+        mood=MusicMood(mood),
+        genre=MusicGenre(genre),
+        universal=universal,
+    )
+    console.print(f"[green]Added:[/green] {track.title} ({track.id})")
+
+
+@music.command("remove")
+@click.argument("track_id")
+def music_remove(track_id: str) -> None:
+    """Remove a music track from the library."""
+    from kora.engines.music import MusicLibrary
+
+    lib = MusicLibrary("projects/.kora/music")
+    if lib.remove_track(track_id):
+        console.print(f"[green]Removed:[/green] {track_id}")
+    else:
+        console.print(f"[red]Not found:[/green] {track_id}")
+
+
+# ---------------------------------------------------------------------------
+# Sound Effects
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def sfx() -> None:
+    """Sound effects library management."""
+
+
+@sfx.command("list")
+@click.option("--category", "-c", help="Filter by category")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def sfx_list(category: str | None, as_json: bool) -> None:
+    """List sound effects in the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entries = lib.search(category=SFXCategory(category) if category else None)
+
+    if as_json:
+        console.print(json.dumps([e.model_dump() for e in entries], indent=2, ensure_ascii=False))
+    else:
+        table = Table(title=f"SFX Library ({len(entries)} effects)")
+        table.add_column("ID", style="dim")
+        table.add_column("Title", style="green")
+        table.add_column("Category", style="cyan")
+        table.add_column("Universal")
+        for e in entries:
+            table.add_row(e.id, e.title, e.category.value, e.universal)
+        console.print(table)
+
+
+@sfx.command("add")
+@click.argument("file_path")
+@click.argument("title")
+@click.option("--category", "-c", default="ambient", help="SFX category")
+@click.option("--universal", "-u", default="ALL", help="Target universe")
+def sfx_add(file_path: str, title: str, category: str, universal: str) -> None:
+    """Add a sound effect to the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entry = lib.add_sfx(
+        file_path,
+        title,
+        category=SFXCategory(category),
+        universal=universal,
+    )
+    console.print(f"[green]Added:[/green] {entry.title} ({entry.id})")
+
+
+@sfx.command("remove")
+@click.argument("sfx_id")
+def sfx_remove(sfx_id: str) -> None:
+    """Remove a sound effect from the library."""
+    from kora.engines.sound_effects import SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    if lib.remove_sfx(sfx_id):
+        console.print(f"[green]Removed:[/green] {sfx_id}")
+    else:
+        console.print(f"[red]Not found:[/red] {sfx_id}")
+
+
+# ---------------------------------------------------------------------------
+# Thumbnail
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def thumbnail() -> None:
+    """Thumbnail generation for episodes."""
+
+
+@thumbnail.command("generate")
+@click.argument("episode_id")
+@click.argument("title")
+@click.option("--platform", "-p", default="youtube", help="Target platform")
+@click.option("--output", "-o", help="Output path")
+def thumbnail_generate(episode_id: str, title: str, platform: str, output: str | None) -> None:
+    """Generate a thumbnail for an episode."""
+    from kora.engines.thumbnail import ThumbnailEngine, ThumbnailPlatform, ThumbnailRequest
+
+    engine = ThumbnailEngine("projects/.kora/thumbnails")
+    req = ThumbnailRequest(
+        episode_id=episode_id,
+        title_arabic=title,
+        platform=ThumbnailPlatform(platform),
+        output_path=output,
+    )
+    result = engine.generate(req)
+    if result.success:
+        console.print(f"[green]Generated:[/green] {result.output_path}")
+        console.print(f"[dim]{result.width}x{result.height} | {result.file_size_bytes} bytes[/dim]")
+    else:
+        console.print(f"[red]Failed:[/red] {result.error}")
+
+
+@thumbnail.command("generate-all")
+@click.argument("episode_id")
+@click.argument("title")
+def thumbnail_generate_all(episode_id: str, title: str) -> None:
+    """Generate thumbnails for all platforms."""
+    from kora.engines.thumbnail import ThumbnailEngine
+
+    engine = ThumbnailEngine("projects/.kora/thumbnails")
+    results = engine.generate_all_platforms(episode_id, title)
+    table = Table(title="Generated Thumbnails")
+    table.add_column("Platform", style="cyan")
+    table.add_column("Size")
+    table.add_column("Status")
+    for r in results:
+        status = "[green]OK[/green]" if r.success else "[red]FAIL[/red]"
+        table.add_row(r.platform.value, f"{r.width}x{r.height}", status)
+    console.print(table)
+
+
+# ---------------------------------------------------------------------------
+# Content Calendar
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def calendar() -> None:
+    """Content calendar management."""
+
+
+@calendar.command("add")
+@click.argument("content_id")
+@click.argument("title")
+@click.option("--arabic", "-a", default="", help="Arabic title")
+@click.option("--universe", "-u", default="PRIME", help="Universe")
+@click.option("--format", "-f", "fmt", default="short", help="Format (short/sketch/episode)")
+@click.option("--schedule", "-s", help="Schedule date (YYYY-MM-DD)")
+@click.option("--priority", "-p", default=5, help="Priority (1=highest)")
+def calendar_add(
+    content_id: str,
+    title: str,
+    arabic: str,
+    universe: str,
+    fmt: str,
+    schedule: str | None,
+    priority: int,
+) -> None:
+    """Add a content piece to the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentFormat
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    piece = cal.add_piece(
+        content_id,
+        title,
+        title_arabic=arabic,
+        universe=universe,
+        format=ContentFormat(fmt),
+        scheduled_date=schedule,
+        priority=priority,
+    )
+    console.print(f"[green]Added:[/green] {piece.title} ({piece.id})")
+
+
+@calendar.command("list")
+@click.option("--status", "-s", help="Filter by status")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def calendar_list(status: str | None, as_json: bool) -> None:
+    """List content in the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentStatus
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    pieces = cal.all_pieces
+    if status:
+        pieces = [p for p in pieces if p.status == ContentStatus(status)]
+
+    if as_json:
+        console.print(json.dumps([p.model_dump() for p in pieces], indent=2, ensure_ascii=False))
+    else:
+        table = Table(title=f"Content Calendar ({len(pieces)} pieces)")
+        table.add_column("ID", style="dim")
+        table.add_column("Title", style="green")
+        table.add_column("Universe", style="cyan")
+        table.add_column("Format")
+        table.add_column("Status", style="yellow")
+        table.add_column("Scheduled")
+        for p in pieces:
+            table.add_row(
+                p.id,
+                p.title[:30],
+                p.universe,
+                p.format.value,
+                p.status.value,
+                p.scheduled_date or "-",
+            )
+        console.print(table)
+
+
+@calendar.command("status")
+@click.argument("content_id")
+@click.argument("status")
+def calendar_status(content_id: str, status: str) -> None:
+    """Update content status."""
+    from kora.engines.content_calendar import ContentCalendar, ContentStatus
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    if cal.update_status(content_id, ContentStatus(status)):
+        console.print(f"[green]Updated:[/green] {content_id} -> {status}")
+    else:
+        console.print(f"[red]Not found:[/red] {content_id}")
+
+
+@calendar.command("stats")
+def calendar_stats() -> None:
+    """Show calendar statistics."""
+    from kora.engines.content_calendar import ContentCalendar
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    stats = cal.get_stats()
+    console.print(f"[bold]Total pieces:[/bold] {stats['total']}")
+    if stats["by_status"]:
+        console.print("[bold]By status:[/bold]")
+        for s, count in stats["by_status"].items():
+            console.print(f"  {s}: {count}")
+    if stats["by_format"]:
+        console.print("[bold]By format:[/bold]")
+        for f, count in stats["by_format"].items():
+            console.print(f"  {f}: {count}")
+
+
+# ---------------------------------------------------------------------------
+# Episode Scheduling
+# ---------------------------------------------------------------------------
+
+
+@cli.group()
+def schedule() -> None:
+    """Episode release scheduling."""
+
+
+@schedule.command("create")
+@click.argument("episode_id")
+@click.argument("title")
+@click.option("--arabic", "-a", default="", help="Arabic title")
+@click.option("--season", "-s", default=1, help="Season number")
+@click.option("--episode", "-e", default=0, help="Episode number")
+def schedule_create(episode_id: str, title: str, arabic: str, season: int, episode: int) -> None:
+    """Create a new episode schedule."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    schedule = scheduler.create_schedule(
+        episode_id,
+        title,
+        title_arabic=arabic,
+        season=season,
+        episode_number=episode,
+    )
+    console.print(f"[green]Created:[/green] {schedule.title} ({schedule.episode_id})")
+
+
+@schedule.command("list")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def schedule_list(as_json: bool) -> None:
+    """List all episode schedules."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    schedules = scheduler.all_schedules
+
+    if as_json:
+        console.print(json.dumps([s.model_dump() for s in schedules], indent=2, ensure_ascii=False))
+    else:
+        table = Table(title=f"Episode Schedules ({len(schedules)} episodes)")
+        table.add_column("ID", style="dim")
+        table.add_column("Title", style="green")
+        table.add_column("Season")
+        table.add_column("Episode")
+        table.add_column("Status", style="yellow")
+        for s in schedules:
+            table.add_row(
+                s.episode_id,
+                s.title[:30],
+                str(s.season),
+                str(s.episode_number),
+                s.status.value,
+            )
+        console.print(table)
+
+
+@schedule.command("status")
+@click.argument("episode_id")
+@click.argument("status")
+def schedule_status(episode_id: str, status: str) -> None:
+    """Update episode production status."""
+    from kora.engines.scheduling import EpisodeScheduler, EpisodeStatus
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    if scheduler.update_status(episode_id, EpisodeStatus(status)):
+        console.print(f"[green]Updated:[/green] {episode_id} -> {status}")
+    else:
+        console.print(f"[red]Not found:[/red] {episode_id}")
+
+
+@schedule.command("conflicts")
+def schedule_conflicts() -> None:
+    """Check for scheduling conflicts."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    conflicts = scheduler.detect_conflicts()
+    if conflicts:
+        table = Table(title="Scheduling Conflicts")
+        table.add_column("Episode 1", style="red")
+        table.add_column("Episode 2", style="red")
+        table.add_column("Platform", style="cyan")
+        table.add_column("DateTime")
+        for c in conflicts:
+            table.add_row(c.episode_id_1, c.episode_id_2, c.platform.value, c.conflicting_datetime)
+        console.print(table)
+    else:
+        console.print("[green]No conflicts found.[/green]")
+
+
+@schedule.command("upcoming")
+@click.option("--days", "-d", default=7, help="Number of days ahead")
+def schedule_upcoming(days: int) -> None:
+    """Show upcoming scheduled episodes."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    upcoming = scheduler.get_upcoming(days=days)
+    if upcoming:
+        table = Table(title=f"Upcoming Episodes ({days} days)")
+        table.add_column("ID", style="dim")
+        table.add_column("Title", style="green")
+        table.add_column("Status", style="yellow")
+        for s in upcoming:
+            table.add_row(s.episode_id, s.title[:30], s.status.value)
+        console.print(table)
+    else:
+        console.print("[dim]No upcoming episodes.[/dim]")
+
+
 if __name__ == "__main__":
     cli()
