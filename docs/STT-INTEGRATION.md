@@ -83,9 +83,9 @@ engine = CohereXSTTEngine(config)
 
 # Basic transcription
 result = engine.transcribe(Path("audio.wav"), language="ar")
-print(result.text)       # Transcribed text
-print(result.language)   # "ar"
-print(result.duration)   # 3.0 (seconds)
+print(result.text)  # Transcribed text
+print(result.language)  # "ar"
+print(result.duration)  # 3.0 (seconds)
 
 # With timestamps (forced alignment)
 result = engine.transcribe_with_timestamps(Path("audio.wav"), language="ar")
@@ -202,11 +202,11 @@ class BaseSTTEngine(ABC):
 
 ```python
 class STTResult(BaseModel):
-    text: str = ""                    # Transcribed text
-    segments: list[dict] = []         # Word-level timestamps (if available)
-    language: str = "ar"              # Detected/provided language
-    duration: float = 0.0             # Total duration in seconds
-    confidence: float = 0.0           # Confidence score (0-1)
+    text: str = ""  # Transcribed text
+    segments: list[dict] = []  # Word-level timestamps (if available)
+    language: str = "ar"  # Detected/provided language
+    duration: float = 0.0  # Total duration in seconds
+    confidence: float = 0.0  # Confidence score (0-1)
 ```
 
 ### CohereX Data Flow

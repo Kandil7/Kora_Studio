@@ -161,8 +161,15 @@ class TestCohereXSTTEngine:
             "word_segments": [],
         }
 
+        mock_alignment = MagicMock()
+        mock_alignment.DEFAULT_ALIGN_MODELS_HF = {"ar": "test-align-model"}
+        mock_alignment.load_align_model.return_value = (MagicMock(), {})
+
         engine = CohereXSTTEngine()
-        with patch("kora.engines.stt.coherex", mock_cx):
+        with (
+            patch("kora.engines.stt.coherex", mock_cx),
+            patch.dict("sys.modules", {"coherex.alignment": mock_alignment}),
+        ):
             result = engine.transcribe_with_timestamps(Path("test.wav"))
 
         assert isinstance(result, STTResult)
