@@ -12,8 +12,8 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-0B1F3A?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.0.0-C99A2E?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-1016%20Passed-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Version](https://img.shields.io/badge/Version-2.3.0-C99A2E?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-1252%20Passed-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Coverage](https://img.shields.io/badge/Coverage-90%25-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-0B1F3A?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
@@ -117,6 +117,15 @@ with references, edge-tts for others.
 JSON-based render timeline with video, audio,
 and subtitle tracks. Frame-accurate editing.
 
+### 🎯 Canon System
+Story continuity enforcement with conflict detection.
+Tracks character state, timeline, prevents inconsistencies.
+
+### 🔍 Script QC 9-Criteria
+9-criteria script review (hook, voice, density,
+clarity, canon, originality, cultural safety,
+production, ending). Score table with threshold.
+
 </td>
 <td width="50%">
 
@@ -140,6 +149,18 @@ Zero API fees.
 ### 🌍 World Bible
 Full fictional universe — 4 launch clubs,
 4 launch characters, 2 universes, canon tracker.
+
+### 🎬 Shot-List Generator
+Scripts → production shots with visual method
+assignment. ComfyUI prompt generation per shot.
+
+### 🗣️ Lip-Sync Pipeline
+Dialogue-to-TTS planning with voice direction maps.
+Emotion-based speed/pitch control.
+
+### 📊 Analytics & Content
+Comment clustering, sentiment analysis, content
+multiplier for 9 formats across 5 platforms.
 
 </td>
 </tr>
@@ -464,8 +485,9 @@ kora-studio/
 ├── kora/
 │   ├── core/                    # Core modules (22 files)
 │   │   ├── analytics.py         # Episode metrics
-│   │   ├── assets.py            # Asset registry
+│   │   ├── assets.py            # Asset registry + ShotRegistry
 │   │   ├── backup.py            # Backup/DR
+│   │   ├── canon.py             # CanonTracker, conflict detection
 │   │   ├── config.py            # KoraSettings
 │   │   ├── contracts.py         # API schemas
 │   │   ├── database.py          # SQLite persistence
@@ -479,14 +501,21 @@ kora-studio/
 │   │   ├── validator.py         # Provider health
 │   │   ├── world_bible.py       # World engine + Voice Bible
 │   │   └── workflow_registry.py # Workflow tracking
-│   ├── engines/                 # Processing engines (15 files)
-│   │   ├── analytics.py         # Performance feedback loop
+│   ├── engines/                 # Processing engines (25 files)
+│   │   ├── analytics.py         # Performance feedback loop + comment clustering
 │   │   ├── batch.py             # Multi-episode queue
+│   │   ├── brand_visuals.py     # Logo, icons, crest, thumbnail generation
 │   │   ├── character.py         # Character consistency
 │   │   ├── compiler.py          # Timeline → FFmpeg filter graph
-│   │   ├── publishing.py        # Platform export
+│   │   ├── content_multiplier.py # Multi-format output, idea scoring
+│   │   ├── lipsync.py           # Dialogue planner, voice direction, lip-sync QC
+│   │   ├── prompt_engine.py     # FLUX prompt generation
+│   │   ├── prompt_packs.py      # Organized prompts, launch checklist
+│   │   ├── publishing.py        # Platform export + disclaimers
 │   │   ├── qc.py                # Quality control (16 rules)
-│   │   ├── script.py            # Script generation
+│   │   ├── script.py            # Script generation + 9-criteria review
+│   │   ├── semantic_qc.py       # Visual semantic QC (10 checks)
+│   │   ├── shot_list.py         # Script→shots, ComfyUI prompts
 │   │   ├── subtitle.py          # ASS/SRT subtitles
 │   │   ├── timeline.py          # Timeline engine
 │   │   ├── tts.py               # TTS (edge-tts + NAMAA)
@@ -684,7 +713,7 @@ pytest --cov=kora
 pytest -v
 ```
 
-**Test speed:** All 1016 tests complete in ~3 minutes.
+**Test speed:** All 1252 tests complete in ~3 minutes.
 
 ### Code Style
 
@@ -729,14 +758,14 @@ chore: maintenance tasks
 
 | Metric | Value |
 |---|---|
-| **Version** | 2.0.0 |
+| **Version** | 2.3.0 |
 | **Brand** | عالم الكورة (ALAM EL KORA) |
 | **Tagline** | كل كورة ليها حكاية |
 | **CLI Commands** | 42 |
 | **Core Modules** | 22 |
-| **Engine Modules** | 15 |
-| **Test Files** | 57 |
-| **Total Tests** | 1016 |
+| **Engine Modules** | 25 |
+| **Test Files** | 67 |
+| **Total Tests** | 1252 |
 | **Coverage** | 90%+ |
 | **Test Runtime** | ~3 min |
 | **Documentation** | 55+ files |
@@ -748,7 +777,7 @@ chore: maintenance tasks
 
 ## 🗺️ Roadmap
 
-### v2.0 (Current) ✅
+### v2.3 (Current) ✅
 
 - [x] Full rebrand to عالم الكورة (ALAM EL KORA)
 - [x] Storyworld IP with original characters, clubs, tournaments
@@ -763,8 +792,19 @@ chore: maintenance tasks
 - [x] Trend research across 15+ platforms
 - [x] NAMAA voice cloning with Voice Bible
 - [x] 1016 tests, 90%+ coverage
+- [x] Prompt engine plan fully implemented (10 phases, 245 new tests)
+- [x] Canon system with conflict detection
+- [x] 9-criteria script QC review
+- [x] Shot-list generator with ComfyUI prompts
+- [x] Lip-sync pipeline with voice direction
+- [x] Analytics feedback with comment clustering
+- [x] Content multiplier for multi-format output
+- [x] Brand visual prompts (logo, icons, crest, thumbnails)
+- [x] Publishing enhancements with disclaimers
+- [x] Asset registry with shot tracking
+- [x] Prompt packs and launch checklist
 
-### v2.1 (Next)
+### v2.4 (Next)
 
 - [ ] YouTube/TikTok OAuth upload
 - [ ] Interactive episode wizard
