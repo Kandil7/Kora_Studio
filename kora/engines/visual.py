@@ -8,6 +8,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -236,69 +237,88 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             )
 
     def _build_image_workflow(self, request: VisualRequest) -> dict:
-        """Build ComfyUI API workflow for Flux FP8 image generation.
+        """Build ComfyUI API workflow for FLUX FP8 image generation.
 
-        Uses Flux-specific nodes: BasicGuider + BasicScheduler + SamplerCustomAdvanced.
-        The FP8 checkpoint has CLIP+VAE merged, so FluxGuidance replaces negative prompt.
+        Uses separate model loading: UNETLoader + DualCLIPLoader + CLIPTextEncodeFlux.
+        FLUX uses cfg=1.0 (FluxGuidance node handles prompt adherence).
         """
         import random
 
         seed = request.seed if request.seed is not None else random.randint(0, 2**32)
         return {
             "1": {
-                "class_type": "CheckpointLoaderSimple",
-                "inputs": {"ckpt_name": "flux1-dev-fp8.safetensors"},
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": "flux1-dev-fp8.safetensors",
+                    "weight_dtype": "default",
+                },
             },
             "2": {
-                "class_type": "CLIPTextEncode",
-                "inputs": {"text": request.prompt, "clip": ["1", 1]},
+                "class_type": "DualCLIPLoader",
+                "inputs": {
+                    "clip_name1": "clip_l.safetensors",
+                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+                    "type": "flux",
+                },
             },
             "3": {
-                "class_type": "FluxGuidance",
-                "inputs": {"conditioning": ["2", 0], "guidance": request.cfg_scale},
+                "class_type": "VAELoader",
+                "inputs": {
+                    "vae_name": "ae.safetensors",
+                },
             },
             "4": {
-                "class_type": "EmptyLatentImage",
-                "inputs": {"width": request.width, "height": request.height, "batch_size": 1},
+                "class_type": "CLIPTextEncodeFlux",
+                "inputs": {
+                    "clip": ["2", 0],
+                    "clip_l": request.prompt,
+                    "t5xxl": request.prompt,
+                    "guidance": request.cfg_scale,
+                },
             },
             "5": {
-                "class_type": "BasicGuider",
-                "inputs": {"model": ["1", 0], "conditioning": ["3", 0]},
+                "class_type": "FluxGuidance",
+                "inputs": {
+                    "conditioning": ["4", 0],
+                    "guidance": request.cfg_scale,
+                },
             },
             "6": {
-                "class_type": "KSamplerSelect",
-                "inputs": {"sampler_name": "euler"},
+                "class_type": "EmptyLatentImage",
+                "inputs": {
+                    "width": request.width,
+                    "height": request.height,
+                    "batch_size": 1,
+                },
             },
             "7": {
-                "class_type": "BasicScheduler",
+                "class_type": "KSampler",
                 "inputs": {
                     "model": ["1", 0],
-                    "scheduler": "normal",
+                    "positive": ["5", 0],
+                    "negative": ["5", 0],
+                    "latent_image": ["6", 0],
+                    "seed": seed,
                     "steps": request.steps,
-                    "denoise": 1,
+                    "cfg": 1.0,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
+                    "denoise": 1.0,
                 },
             },
             "8": {
-                "class_type": "SamplerCustomAdvanced",
+                "class_type": "VAEDecode",
                 "inputs": {
-                    "noise": ["9", 0],
-                    "guider": ["5", 0],
-                    "sampler": ["6", 0],
-                    "sigmas": ["7", 0],
-                    "latent_image": ["4", 0],
+                    "samples": ["7", 0],
+                    "vae": ["3", 0],
                 },
             },
             "9": {
-                "class_type": "RandomNoise",
-                "inputs": {"noise_seed": seed},
-            },
-            "10": {
-                "class_type": "VAEDecode",
-                "inputs": {"samples": ["8", 0], "vae": ["1", 2]},
-            },
-            "11": {
                 "class_type": "SaveImage",
-                "inputs": {"images": ["10", 0], "filename_prefix": request.id},
+                "inputs": {
+                    "images": ["8", 0],
+                    "filename_prefix": request.id,
+                },
             },
         }
 
@@ -347,11 +367,241 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         """Load workflow from file."""
         import json
 
-        workflow_path = Path(f"examples/workflows/{workflow_id}.json")
+        workflow_path = Path(f"workflows/{workflow_id}.json")
         if workflow_path.exists():
             with open(workflow_path) as f:
                 return json.load(f)
         return {}
+
+    # ── PromptEngine Integration ─────────────────────────────────────────────
+
+    def generate_keyframe(
+        self,
+        character_id: str,
+        expression: str = "neutral",
+        width: int = 1024,
+        height: int = 1024,
+        steps: int = 20,
+        guidance: float = 3.5,
+        seed: int | None = None,
+        output_dir: Path | None = None,
+    ) -> VisualResult:
+        """Generate a character keyframe using PromptEngine.
+
+        Uses PromptEngine to build optimized prompt and workflow.
+        """
+        from kora.engines.prompt_engine import PromptEngine
+
+        if output_dir is None:
+            output_dir = Path("output/assets/characters") / character_id
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        engine = PromptEngine()
+        workflow = engine.build_flux_keyframe_workflow(
+            character_id=character_id,
+            expression=expression,
+            width=width,
+            height=height,
+            steps=steps,
+            guidance=guidance,
+            seed=seed,
+        )
+
+        return self._execute_workflow(workflow, f"{character_id}_keyframe_{expression}", output_dir)
+
+    def generate_expression_sheet(
+        self,
+        character_id: str,
+        expressions: list[str] | None = None,
+        width: int = 1024,
+        height: int = 1024,
+        steps: int = 20,
+        guidance: float = 3.5,
+        output_dir: Path | None = None,
+    ) -> list[VisualResult]:
+        """Generate expression sheet for a character using PromptEngine.
+
+        Generates one image per expression.
+        """
+        from kora.engines.prompt_engine import PromptEngine
+
+        if output_dir is None:
+            output_dir = Path("output/assets/characters") / character_id / "expressions"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        engine = PromptEngine()
+        workflows = engine.build_flux_expression_sheet_workflow(
+            character_id=character_id,
+            expressions=expressions,
+            width=width,
+            height=height,
+            steps=steps,
+            guidance=guidance,
+        )
+
+        results = []
+        for expr, workflow in workflows:
+            result = self._execute_workflow(workflow, f"{character_id}_{expr}", output_dir)
+            results.append(result)
+
+        return results
+
+    def generate_scene_still(
+        self,
+        scene_description: str,
+        characters: list[dict[str, Any]],
+        environment: str = "stadium",
+        lighting: str = "stadium",
+        time_of_day: str = "evening",
+        universe: str = "prime",
+        composition: str = "medium_shot",
+        width: int = 832,
+        height: int = 480,
+        steps: int = 20,
+        guidance: float = 3.5,
+        seed: int | None = None,
+        output_dir: Path | None = None,
+        filename_prefix: str = "scene",
+    ) -> VisualResult:
+        """Generate a scene still using PromptEngine.
+
+        Multi-character scene with optimized prompt.
+        """
+        import random as _random
+
+        from kora.engines.prompt_engine import PromptEngine
+
+        if output_dir is None:
+            output_dir = Path("output/assets/scenes")
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        engine = PromptEngine()
+        prompt = engine.generate_scene_prompt(
+            scene_description=scene_description,
+            characters=characters,
+            environment=environment,
+            lighting=lighting,
+            time_of_day=time_of_day,
+            universe=universe,
+            composition=composition,
+        )
+
+        if seed is None:
+            seed = _random.randint(0, 2**32)
+
+        workflow = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {"unet_name": "flux1-dev-fp8.safetensors", "weight_dtype": "default"},
+            },
+            "2": {
+                "class_type": "DualCLIPLoader",
+                "inputs": {
+                    "clip_name1": "clip_l.safetensors",
+                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+                    "type": "flux",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": "ae.safetensors"},
+            },
+            "4": {
+                "class_type": "CLIPTextEncodeFlux",
+                "inputs": {
+                    "clip": ["2", 0],
+                    "clip_l": prompt,
+                    "t5xxl": prompt,
+                    "guidance": guidance,
+                },
+            },
+            "5": {
+                "class_type": "FluxGuidance",
+                "inputs": {"conditioning": ["4", 0], "guidance": guidance},
+            },
+            "6": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {"width": width, "height": height, "batch_size": 1},
+            },
+            "7": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["1", 0],
+                    "positive": ["5", 0],
+                    "negative": ["5", 0],
+                    "latent_image": ["6", 0],
+                    "seed": seed,
+                    "steps": steps,
+                    "cfg": 1.0,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
+                    "denoise": 1.0,
+                },
+            },
+            "8": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
+            },
+            "9": {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["8", 0], "filename_prefix": filename_prefix},
+            },
+        }
+
+        return self._execute_workflow(workflow, filename_prefix, output_dir)
+
+    def _execute_workflow(
+        self, workflow: dict, filename_prefix: str, output_dir: Path
+    ) -> VisualResult:
+        """Execute a ComfyUI workflow and return result."""
+        import time
+
+        import httpx
+
+        if not self._check_health():
+            return VisualResult(
+                request_id=filename_prefix,
+                success=False,
+                error="ComfyUI not reachable at " + self._base_url,
+            )
+
+        try:
+            start = time.time()
+            r = httpx.post(
+                f"{self._base_url}/prompt",
+                json={"prompt": workflow},
+                timeout=300.0,
+            )
+
+            if r.status_code == 200:
+                data = r.json()
+                prompt_id = data.get("prompt_id")
+
+                if prompt_id:
+                    result = self._wait_for_completion(prompt_id, timeout=300.0)
+                    if result:
+                        output_path = output_dir / f"{filename_prefix}.png"
+                        output_dir.mkdir(parents=True, exist_ok=True)
+                        self._download_image(result, output_path)
+                        return VisualResult(
+                            request_id=filename_prefix,
+                            output_path=str(output_path),
+                            seed_used=workflow.get("7", {}).get("inputs", {}).get("seed", 0),
+                            generation_time=time.time() - start,
+                            success=True,
+                        )
+
+            return VisualResult(
+                request_id=filename_prefix,
+                success=False,
+                error=f"ComfyUI API error: {r.status_code}",
+            )
+        except Exception as e:
+            return VisualResult(
+                request_id=filename_prefix,
+                success=False,
+                error=str(e),
+            )
 
 
 class PlaceholderVisualEngine(BaseVisualEngine):
