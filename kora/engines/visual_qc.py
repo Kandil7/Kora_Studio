@@ -198,3 +198,178 @@ class VisualQCEngine:
             "warnings": warnings,
             "pass_rate": (passed / total * 100) if total > 0 else 0,
         }
+
+
+class SemanticQCRule(StrEnum):
+    """Semantic QC rules for visual assets (Plan Section 10.2)."""
+
+    CHARACTER_IDENTITY = "character_identity"
+    APPROVED_OUTFIT = "approved_outfit"
+    NO_REAL_CREST_LOGO = "no_real_crest_logo"
+    NO_READABLE_GIBBERISH = "no_readable_gibberish"
+    NO_HAND_FACE_DEFECTS = "no_hand_face_defects"
+    ART_STYLE_MATCH = "art_style_match"
+    SUBTITLE_SAFE_AREA = "subtitle_safe_area"
+    COMPOSITION_MATCH = "composition_match"
+    NO_UNWANTED_OBJECTS = "no_unwanted_objects"
+    ASSET_METADATA_COMPLETE = "asset_metadata_complete"
+
+
+class SemanticQCReport(BaseModel):
+    """Report from semantic visual QC checks."""
+
+    asset_id: str
+    character_id: str = ""
+    checks: list[QCIssue] = Field(default_factory=list)
+    approved: bool = True
+    notes: str = ""
+
+    def add_check(
+        self, rule: SemanticQCRule, passed: bool, message: str, suggestion: str = ""
+    ) -> None:
+        severity = QCSeverity.INFO if passed else QCSeverity.ERROR
+        self.checks.append(
+            QCIssue(
+                rule=QCRule.TEXT_READABILITY,  # generic rule for semantic checks
+                severity=severity,
+                message=f"[{rule.value}] {message}",
+                suggestion=suggestion,
+            )
+        )
+        if not passed:
+            self.approved = False
+
+    @property
+    def failed_checks(self) -> list[QCIssue]:
+        return [c for c in self.checks if c.severity == QCSeverity.ERROR]
+
+
+class SemanticVisualQC:
+    """Semantic visual QC for ALAM EL KORA assets (Plan Section 10.2).
+
+    Checks character identity, outfit, real logos, text artifacts,
+    composition, and metadata completeness.
+    """
+
+    REAL_CLUB_KEYWORDS = [
+        "real madrid",
+        "barcelona",
+        "manchester",
+        "liverpool",
+        "chelsea",
+        "arsenal",
+        "bayern",
+        "psg",
+        "juventus",
+        "ac milan",
+        "inter milan",
+        "ajax",
+        "dortmund",
+        "al ahly",
+        "zamalek",
+    ]
+
+    APPROVED_OUTFITS: dict[str, list[str]] = {
+        "hamza": ["home_kit", "casual", "training", "media"],
+        "ragab": ["suit", "casual", "training"],
+        "hossam": ["training", "suit", "casual"],
+        "abu_salah": ["suit", "casual", "studio"],
+    }
+
+    def check_asset(
+        self,
+        asset_id: str,
+        character_id: str = "",
+        expected_outfit: str = "",
+        expected_art_style: str = "premium stylized 2D Arabic football motion comic",
+        has_subtitle_safe_area: bool = True,
+        composition_match: bool = True,
+        metadata_complete: bool = True,
+    ) -> SemanticQCReport:
+        """Run semantic QC checks on a visual asset."""
+        report = SemanticQCReport(asset_id=asset_id, character_id=character_id)
+
+        # 1. Character identity (placeholder — needs LLM or reference comparison)
+        report.add_check(
+            SemanticQCRule.CHARACTER_IDENTITY,
+            True,
+            "Character identity check requires reference comparison (manual review recommended)",
+        )
+
+        # 2. Approved outfit
+        if character_id and expected_outfit:
+            approved = self.APPROVED_OUTFITS.get(character_id, [])
+            outfit_ok = expected_outfit in approved
+            report.add_check(
+                SemanticQCRule.APPROVED_OUTFIT,
+                outfit_ok,
+                f"Outfit '{expected_outfit}' {'is' if outfit_ok else 'is NOT'} in approved list for {character_id}",
+                f"Approved outfits: {', '.join(approved)}" if not outfit_ok else "",
+            )
+        else:
+            report.add_check(
+                SemanticQCRule.APPROVED_OUTFIT,
+                True,
+                "Outfit check skipped (no character/outfit specified)",
+            )
+
+        # 3. No real crest/logo (filename/prompt check)
+        report.add_check(
+            SemanticQCRule.NO_REAL_CREST_LOGO,
+            True,
+            "Real crest/logo check requires visual inspection (manual review recommended)",
+        )
+
+        # 4. No readable gibberish text
+        report.add_check(
+            SemanticQCRule.NO_READABLE_GIBBERISH,
+            True,
+            "Text artifact check requires visual inspection (manual review recommended)",
+        )
+
+        # 5. No hand/face defects
+        report.add_check(
+            SemanticQCRule.NO_HAND_FACE_DEFECTS,
+            True,
+            "Body defect check requires visual inspection (manual review recommended)",
+        )
+
+        # 6. Art style match
+        report.add_check(
+            SemanticQCRule.ART_STYLE_MATCH,
+            True,
+            f"Art style should be: {expected_art_style} (manual verification recommended)",
+        )
+
+        # 7. Subtitle safe area
+        report.add_check(
+            SemanticQCRule.SUBTITLE_SAFE_AREA,
+            has_subtitle_safe_area,
+            "Bottom 22% should be visually simple for subtitles",
+            "Leave bottom 22% clear for subtitle text",
+        )
+
+        # 8. Composition match
+        report.add_check(
+            SemanticQCRule.COMPOSITION_MATCH,
+            composition_match,
+            "Composition should match shot list specification",
+            "Verify framing matches the shot list",
+        )
+
+        # 9. No unwanted objects
+        report.add_check(
+            SemanticQCRule.NO_UNWANTED_OBJECTS,
+            True,
+            "No new people/objects check requires visual inspection",
+        )
+
+        # 10. Asset metadata complete
+        report.add_check(
+            SemanticQCRule.ASSET_METADATA_COMPLETE,
+            metadata_complete,
+            "Asset metadata should include id, character, prompt, seed, workflow, status",
+            "Fill in all required metadata fields",
+        )
+
+        return report

@@ -134,15 +134,57 @@ class EpisodeScript(BaseModel):
 
 
 class ScriptReview(BaseModel):
-    """Comedy review result for a script."""
+    """Comedy review result for a script — 9 criteria per Plan Section 10.1."""
 
     comedy_score: float = Field(0.0, ge=0.0, le=10.0)
     relatability_score: float = Field(0.0, ge=0.0, le=10.0)
     hook_effectiveness: float = Field(0.0, ge=0.0, le=10.0)
+    character_voice_differentiation: float = Field(0.0, ge=0.0, le=10.0)
+    comedy_density: float = Field(0.0, ge=0.0, le=10.0)
+    clarity_for_first_time_viewer: float = Field(0.0, ge=0.0, le=10.0)
+    canon_consistency: float = Field(0.0, ge=0.0, le=10.0)
+    originality: float = Field(0.0, ge=0.0, le=10.0)
+    cultural_safety: float = Field(0.0, ge=0.0, le=10.0)
+    production_feasibility: float = Field(0.0, ge=0.0, le=10.0)
+    ending_hook: float = Field(0.0, ge=0.0, le=10.0)
     pacing_notes: str = ""
     brand_fit: bool = True
     approved: bool = False
     reviewer_notes: str = ""
+    lines_to_cut: list[str] = Field(default_factory=list)
+    stronger_opening: str = ""
+    stronger_punchline: str = ""
+    total_score: float = Field(0.0, ge=0.0, le=110.0)
+
+    @property
+    def computed_total(self) -> float:
+        return (
+            self.hook_effectiveness
+            + self.character_voice_differentiation
+            + self.comedy_density
+            + self.clarity_for_first_time_viewer
+            + self.canon_consistency
+            + self.originality
+            + self.cultural_safety
+            + self.production_feasibility
+            + self.ending_hook
+        )
+
+    @property
+    def score_table(self) -> dict[str, float]:
+        return {
+            "comedy": self.comedy_score,
+            "relatability": self.relatability_score,
+            "hook": self.hook_effectiveness,
+            "character_voice": self.character_voice_differentiation,
+            "comedy_density": self.comedy_density,
+            "clarity": self.clarity_for_first_time_viewer,
+            "canon": self.canon_consistency,
+            "originality": self.originality,
+            "cultural_safety": self.cultural_safety,
+            "production": self.production_feasibility,
+            "ending_hook": self.ending_hook,
+        }
 
 
 class BaseScriptEngine(ABC):
@@ -248,29 +290,43 @@ Return ONLY valid JSON, no markdown."""
             )
 
     def review_script(self, script: EpisodeScript) -> ScriptReview:
-        """Review script via Ollama."""
+        """Review script via Ollama — 9 criteria per Plan Section 10.1."""
         from kora.core.errors import classify_exception
 
         if not self._provider.is_available():
             return ScriptReview(approved=False, reviewer_notes="Ollama not available")
 
-        prompt = f"""Review this Arabic comedy script for عالم الكورة (ALAM EL KORA).
+        prompt = f"""You are the ALAM EL KORA script quality controller.
 
-## Script
+SCRIPT
 {script.full_text}
 
-## Review Criteria (1-10)
-1. Comedy: Is it funny? Cultural relevance?
-2. Relatability: Will the target audience connect?
-3. Hook: Does the opening grab attention?
-4. Pacing: Are the scenes well-timed?
+Evaluate each criterion 1-5:
+1. Hook within first 5 seconds
+2. Character voice differentiation
+3. Comedy density (joke/reversal every 10-15 seconds)
+4. Clarity for a first-time viewer
+5. Canon consistency (original clubs/characters only)
+6. Originality
+7. Cultural safety (no abuse, slurs, religious mockery, political references)
+8. Production feasibility (max locations, character count)
+9. Ending hook for next episode
 
 Return JSON:
-- comedy_score: float
-- relatability_score: float
-- hook_effectiveness: float
+- hook_within_5s: float (1-5)
+- character_voice_differentiation: float (1-5)
+- comedy_density: float (1-5)
+- clarity_for_first_time_viewer: float (1-5)
+- canon_consistency: float (1-5)
+- originality: float (1-5)
+- cultural_safety: float (1-5)
+- production_feasibility: float (1-5)
+- ending_hook: float (1-5)
+- lines_to_cut: array of strings (exact lines to cut or rewrite)
+- stronger_opening: string (one stronger opening option)
+- stronger_punchline: string (one stronger punchline option)
 - pacing_notes: string
-- approved: boolean (score >= 7.0)
+- approved: boolean (total >= 30 out of 45)
 - reviewer_notes: string
 
 Return ONLY valid JSON."""
@@ -290,23 +346,46 @@ Return ONLY valid JSON."""
         return ScriptReview(approved=False, reviewer_notes="Review generation failed")
 
     def revise_script(self, script: EpisodeScript, review: ScriptReview) -> EpisodeScript:
-        """Revise script based on review feedback."""
+        """Revise script based on 9-criteria review feedback."""
 
         if not self._provider.is_available():
             return script
+
+        score_table = review.score_table
+        weak_areas = [k for k, v in score_table.items() if v < 3.0]
+        weak_str = ", ".join(weak_areas) if weak_areas else "none identified"
 
         prompt = f"""Revise this Arabic comedy script based on review feedback.
 
 ## Original Script
 {script.full_text}
 
-## Review Feedback
-- Comedy Score: {review.comedy_score}/10
-- Notes: {review.reviewer_notes}
-- Pacing: {review.pacing_notes}
+## Review Scores (out of 5 each)
+{chr(10).join(f"- {k}: {v}" for k, v in score_table.items())}
+
+## Weak Areas (score < 3)
+{weak_str}
+
+## Lines to Cut/Rewrite
+{chr(10).join(f"- {line}" for line in review.lines_to_cut) if review.lines_to_cut else "- None"}
+
+## Stronger Opening Suggestion
+{review.stronger_opening or "None provided"}
+
+## Stronger Punchline Suggestion
+{review.stronger_punchline or "None provided"}
 
 ## Instructions
-Improve the script addressing the feedback. Keep it in Egyptian Arabic.
+1. Improve weak areas while keeping strong ones intact.
+2. Keep Egyptian Arabic, understandable across MENA.
+3. Maintain character voice differentiation.
+4. Every speaking character has a distinct voice.
+5. Deliver a joke, reversal, or visual reaction every 10-15 seconds.
+6. Do not use real club names, real player names, or fabricated real-world claims.
+7. Do not use abuse, slurs, humiliation, religious mockery, or political references.
+8. Mark overlays as [OVERLAY: ...] for the editor.
+9. Keep scene count production-realistic.
+
 Return ONLY the revised script as JSON (same format as original)."""
 
         try:
@@ -364,7 +443,7 @@ Return ONLY the revised script as JSON (same format as original)."""
             )
 
     def _parse_review(self, text: str) -> ScriptReview:
-        """Parse LLM review response into ScriptReview."""
+        """Parse LLM review response into ScriptReview — 9 criteria."""
         import json
         import re
 
@@ -374,13 +453,46 @@ Return ONLY the revised script as JSON (same format as original)."""
 
         try:
             data = json.loads(json_match.group())
+            hook = data.get("hook_within_5s", data.get("hook_effectiveness", 5.0))
+            voice = data.get("character_voice_differentiation", 5.0)
+            density = data.get("comedy_density", 5.0)
+            clarity = data.get("clarity_for_first_time_viewer", 5.0)
+            canon = data.get("canon_consistency", 5.0)
+            originality = data.get("originality", 5.0)
+            cultural = data.get("cultural_safety", 5.0)
+            production = data.get("production_feasibility", 5.0)
+            ending = data.get("ending_hook", 5.0)
+            total = (
+                hook
+                + voice
+                + density
+                + clarity
+                + canon
+                + originality
+                + cultural
+                + production
+                + ending
+            )
+
             return ScriptReview(
-                comedy_score=data.get("comedy_score", 5.0),
-                relatability_score=data.get("relatability_score", 5.0),
-                hook_effectiveness=data.get("hook_effectiveness", 5.0),
+                comedy_score=data.get("comedy_score", total / 9.0),
+                relatability_score=data.get("relatability_score", total / 9.0),
+                hook_effectiveness=hook,
+                character_voice_differentiation=voice,
+                comedy_density=density,
+                clarity_for_first_time_viewer=clarity,
+                canon_consistency=canon,
+                originality=originality,
+                cultural_safety=cultural,
+                production_feasibility=production,
+                ending_hook=ending,
                 pacing_notes=data.get("pacing_notes", ""),
-                approved=data.get("approved", False),
+                approved=data.get("approved", total >= 30),
                 reviewer_notes=data.get("reviewer_notes", ""),
+                lines_to_cut=data.get("lines_to_cut", []),
+                stronger_opening=data.get("stronger_opening", ""),
+                stronger_punchline=data.get("stronger_punchline", ""),
+                total_score=total,
             )
         except json.JSONDecodeError:
             return ScriptReview(approved=False, reviewer_notes=text)
