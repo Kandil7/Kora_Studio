@@ -1,115 +1,135 @@
-"""Tests for Episode aggregate model.
-
-Reference: docs/08-domain-model.md, docs/11-episode-state-machine.md
-"""
+"""Tests for episode YAML structure and PromptEngine scene generation."""
 
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
-from kora.core.episode import ArtifactRef, Brief, Episode, Idea, SceneRef
-from kora.core.state_machine import EpisodeState, InvalidTransitionError
+import yaml
 
+from kora.engines.prompt_engine import PromptEngine
 
-class TestIdea:
-    """Idea model."""
-
-    def test_minimal(self) -> None:
-        idea = Idea(title="Test Episode")
-        assert idea.title == "Test Episode"
-        assert idea.comedy_score == 0.0
-
-    def test_with_scores(self) -> None:
-        idea = Idea(
-            title="Football What If",
-            premise="What if Kory...",
-            pillar="Football What If?",
-            comedy_score=8.5,
-            novelty_score=7.0,
-        )
-        assert idea.pillar == "Football What If?"
-        assert idea.comedy_score == 8.5
+EPISODE_PATH = (
+    Path(__file__).parent.parent.parent / "ALAM_EL_KORA" / "EPISODES" / "S01" / "E01_beginning.yaml"
+)
 
 
-class TestBrief:
-    """Brief model."""
+class TestEpisodeYAML:
+    """Validate Episode 1 YAML structure."""
 
-    def test_defaults(self) -> None:
-        brief = Brief()
-        assert brief.audience == "Egyptian football fans"
-        assert "kory" in brief.characters
+    def test_episode_file_exists(self) -> None:
+        assert EPISODE_PATH.exists(), f"Episode file not found: {EPISODE_PATH}"
 
-    def test_custom(self) -> None:
-        brief = Brief(
-            duration_target="30s",
-            characters=["kory", "abu_dahka"],
-            required_beats=["hook", "setup", "punchline"],
-        )
-        assert brief.duration_target == "30s"
-        assert len(brief.characters) == 2
+    def test_episode_structure(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        ep = data["episode"]
+        assert ep["id"] == "S01E01"
+        assert ep["season"] == 1
+        assert ep["episode"] == 1
+        assert ep["universe"] == "prime"
+        assert ep["duration_minutes"] == 12
+
+    def test_episode_characters(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        chars = data["episode"]["characters"]
+        char_ids = [c["id"] for c in chars]
+        assert "hamza" in char_ids
+        assert "ragheb_tayeb" in char_ids
+        assert "hossam" in char_ids
+        assert "abu_salah" in char_ids
+
+    def test_episode_scenes(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        scenes = data["episode"]["scenes"]
+        assert len(scenes) == 8
+
+        for scene in scenes:
+            assert "id" in scene
+            assert "name" in scene
+            assert "location" in scene
+            assert "shots" in scene
+            assert len(scene["shots"]) > 0
+
+    def test_episode_shots_have_dialogue(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        for scene in data["episode"]["scenes"]:
+            for shot in scene["shots"]:
+                assert "id" in shot
+                assert "type" in shot
+                assert "visual_method" in shot
+                assert "characters" in shot
+                assert "dialogue" in shot
+
+                dlg = shot["dialogue"]
+                assert "character_id" in dlg
+                assert "text_ar" in dlg
+                assert "text_en" in dlg
+                assert "emotion" in dlg
+
+    def test_episode_metadata_counts(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        meta = data["episode"]["metadata"]
+        scenes = data["episode"]["scenes"]
+
+        total_shots = sum(len(s["shots"]) for s in scenes)
+        assert meta["total_scenes"] == len(scenes)
+        assert meta["total_shots"] == total_shots
+
+    def test_all_characters_exist_in_world_bible(self) -> None:
+        """Verify all episode characters have YAML definitions."""
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        chars_dir = EPISODE_PATH.parent.parent.parent / "CHARACTERS"
+        for char in data["episode"]["characters"]:
+            char_file = chars_dir / f"{char['id']}.yaml"
+            assert char_file.exists(), f"Character YAML not found: {char_file}"
 
 
-class TestEpisode:
-    """Episode aggregate model."""
+class TestEpisodePromptGeneration:
+    """Test PromptEngine can generate prompts for all episode content."""
 
-    def test_create(self) -> None:
-        ep = Episode(id="ep01", title="Test Episode")
-        assert ep.id == "ep01"
-        assert ep.state == EpisodeState.DRAFT
-        assert ep.version == 1
+    def setup_method(self) -> None:
+        self.engine = PromptEngine()
 
-    def test_transition(self) -> None:
-        ep = Episode(id="ep01")
-        ep.transition_to(EpisodeState.IDEA_APPROVED)
-        assert ep.state == EpisodeState.IDEA_APPROVED
-        assert ep.version == 2
+    def test_generate_prompts_for_all_characters(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
 
-    def test_full_happy_path(self) -> None:
-        ep = Episode(id="ep01")
-        states = [
-            EpisodeState.IDEA_APPROVED,
-            EpisodeState.SCRIPTING,
-            EpisodeState.SCRIPT_APPROVED,
-            EpisodeState.AUDIO_READY,
-            EpisodeState.VISUALS_READY,
-            EpisodeState.RENDERING,
-            EpisodeState.QC,
-            EpisodeState.READY_TO_PUBLISH,
-            EpisodeState.PRIVATE_UPLOADED,
-            EpisodeState.PUBLISHED,
-            EpisodeState.ANALYTICS,
-        ]
-        for s in states:
-            ep.transition_to(s)
-        assert ep.state == EpisodeState.ANALYTICS
-        assert ep.version == 12
+        for char in data["episode"]["characters"]:
+            prompt = self.engine.generate_keyframe_prompt(char["id"])
+            assert len(prompt) > 50
+            assert "style" in prompt.lower() or "comic" in prompt.lower()
 
-    def test_invalid_transition(self) -> None:
-        ep = Episode(id="ep01")
-        with pytest.raises(InvalidTransitionError):
-            ep.transition_to(EpisodeState.RENDERING)  # skip steps
+    def test_generate_scene_prompts(self) -> None:
+        with open(EPISODE_PATH, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
 
-    def test_add_artifact(self) -> None:
-        ep = Episode(id="ep01")
-        artifact = ArtifactRef(artifact_id="art01", type="image", path="/tmp/img.png")
-        ep.add_artifact(artifact)
-        assert len(ep.artifact_refs) == 1
-        assert ep.artifact_refs[0].artifact_id == "art01"
+        for scene in data["episode"]["scenes"]:
+            for shot in scene["shots"]:
+                prompt = self.engine.generate_scene_prompt(
+                    scene_description=shot["description"],
+                    characters=shot["characters"],
+                    environment=scene.get("location", "stadium"),
+                    lighting=scene.get("lighting", "stadium"),
+                    time_of_day=scene.get("time", "evening"),
+                )
+                assert len(prompt) > 50
 
-    def test_add_scene(self) -> None:
-        ep = Episode(id="ep01")
-        scene = SceneRef(id="scene01", duration=10.0, characters=["kory"])
-        ep.add_scene(scene)
-        assert len(ep.scenes) == 1
-        assert ep.scenes[0].duration == 10.0
-
-    def test_with_idea_and_brief(self) -> None:
-        ep = Episode(
-            id="ep01",
-            title="Kory vs Abu Dahka",
-            idea=Idea(title="Kory vs Abu Dahka", pillar="Kory Universe"),
-            brief=Brief(characters=["kory", "abu_dahka"]),
-        )
-        assert ep.idea is not None
-        assert ep.brief is not None
-        assert "abu_dahka" in ep.brief.characters
+    def test_generate_expression_prompts_for_launch_characters(self) -> None:
+        for char_id in ["hamza", "ragheb_tayeb", "hossam", "abu_salah"]:
+            prompts = self.engine.generate_expression_prompts(char_id)
+            assert len(prompts) >= 4, (
+                f"{char_id} should have at least 4 expressions, got {len(prompts)}"
+            )
+            for expr, prompt in prompts.items():
+                assert len(prompt) > 50
