@@ -1,0 +1,365 @@
+episode:
+  id: S01E01
+  title_ar: "البداية"
+  title_en: "The Beginning"
+  season: 1
+  episode: 1
+  universe: prime
+  duration_minutes: 12
+  description_ar: "hamza لاعب صغير في نادي النيل، لا أحد يعرفه. اليوم هو أهم مباراة في حياته — مباراة التجربة مع نادي النيل."
+  description_en: "hamza is an unknown player at Nile FC. Today is the most important day of his life — his tryout match with Nile FC."
+
+  # Characters in this episode
+  characters:
+    - id: hamza
+      role: protagonist
+      screen_time: 45%
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 20%
+    - id: hossam
+      role: coach
+      screen_time: 20%
+    - id: abu_salah
+      role: commentator
+      screen_time: 15%
+
+  # Scene breakdown
+  scenes:
+    # ── SCENE 1: Opening — Abu Salah's Commentary Booth ──
+    - id: scene_01
+      name: "Opening — Commentary Booth"
+      location: commentary_booth
+      time: evening
+      lighting: broadcast
+      description_ar: "أبو صلاح في غرفة التعليق، يفتتح المباراة بحماس"
+      description_en: "Abu Salah in the commentary booth, opening the match with excitement"
+      shots:
+        - id: shot_01_01
+          type: wide
+          visual_method: still
+          description: "Commentary booth overview with Abu Salah at desk"
+          characters:
+            - id: abu_salah
+              position: center
+              expression: excited
+          dialogue:
+            character_id: abu_salah
+            text_ar: "مساء الخير يا جماعة! أنا أبو صلاح، ومعايا لكم مباراة النيل النهاردة!"
+            text_en: "Good evening everyone! I'm Abu Salah, and I have Nile FC's match for you today!"
+            emotion: excited
+
+        - id: shot_01_02
+          type: medium
+          visual_method: still
+          description: "Abu Salah leaning forward with enthusiasm"
+          characters:
+            - id: abu_salah
+              position: center
+              expression: shouting
+          dialogue:
+            character_id: abu_salah
+            text_ar: "والنهاردة في لاعب جديد هنكتشفه مع بعض!"
+            text_en: "And today there's a new player we'll discover together!"
+            emotion: excited
+
+    # ── SCENE 2: Stadium Tunnel — Hamza's Nerves ──
+    - id: scene_02
+      name: "Stadium Tunnel — Hamza's Nerves"
+      location: stadium_tunnel
+      time: evening
+      lighting: dim_tunnel
+      description_ar: "hamza في نفق الاستاد، خايف ومتوتر قبل المباراة"
+      description_en: "Hamza in the stadium tunnel, scared and nervous before the match"
+      shots:
+        - id: shot_02_01
+          type: medium
+          visual_method: still
+          description: "Hamza standing alone in tunnel, looking nervous"
+          characters:
+            - id: hamza
+              position: center
+              expression: nervous
+          dialogue:
+            character_id: hamza
+            text_ar: "يا ترى هقدر أثبت نفسي النهاردة؟"
+            text_en: "Will I be able to prove myself today?"
+            emotion: nervous
+
+        - id: shot_02_02
+          type: close
+          visual_method: still
+          description: "Hamza's hands shaking"
+          characters:
+            - id: hamza
+              position: center
+              expression: nervous
+          dialogue:
+            character_id: hamza
+            text_ar: "أيامي كلها كانت استعداد للمباراة دي..."
+            text_en: "All my days were preparation for this match..."
+            emotion: nervous
+
+    # ── SCENE 3: President's Box — Ragheb's Bet ──
+    - id: scene_03
+      name: "President's Box — The Bet"
+      location: presidents_box
+      time: evening
+      lighting: warm_interior
+      description_ar: "رجب طايب في المقصورة، بيتفرج على المباراة"
+      description_en: "Ragheb Tayeb in the president's box, watching the match"
+      shots:
+        - id: shot_03_01
+          type: medium
+          visual_method: still
+          description: "Ragheb in VIP box, confident expression"
+          characters:
+            - id: ragheb_tayeb
+              position: center
+              expression: smug
+          dialogue:
+            character_id: ragheb_tayeb
+            text_ar: "لو اللاعب ده كويس، هنضمه للفريق فوراً"
+            text_en: "If this player is good, we'll sign him immediately"
+            emotion: smug
+
+        - id: shot_03_02
+          type: medium
+          visual_method: still
+          description: "Ragheb leaning back, arms crossed"
+          characters:
+            - id: ragheb_tayeb
+              position: center
+              expression: skeptical
+          dialogue:
+            character_id: ragheb_tayeb
+            text_ar: "بس لو فشل... مفيش فرصة تانية"
+            text_en: "But if he fails... there's no second chance"
+            emotion: skeptical
+
+    # ── SCENE 4: Coach's Bench — Hossam's Instructions ──
+    - id: scene_04
+      name: "Coach's Bench — Instructions"
+      location: coaches_bench
+      time: evening
+      lighting: stadium
+      description_ar: "حسام المدرب بيدي hamza التعليمات الأخيرة"
+      description_en: "Coach Hossam giving Hamza his final instructions"
+      shots:
+        - id: shot_04_01
+          type: medium
+          visual_method: still
+          description: "Hossam giving tactical instructions"
+          characters:
+            - id: hossam
+              position: center
+              expression: determined
+          dialogue:
+            character_id: hossam
+            text_ar: "hamza، ركز معايا. العب زي ما بتمرن"
+            text_en: "Hamza, focus with me. Play like you train"
+            emotion: determined
+
+        - id: shot_04_02
+          type: close
+          visual_method: still
+          description: "Hossam's intense gaze"
+          characters:
+            - id: hossam
+              position: center
+              expression: angry
+          dialogue:
+            character_id: hossam
+            text_ar: "لو عيطت هحبسك في التمرين!"
+            text_en: "If you cry I'll lock you in training!"
+            emotion: angry
+
+    # ── SCENE 5: The Match — hamza's Chance ──
+    - id: scene_05
+      name: "The Match — hamza's Chance"
+      location: pitch
+      time: evening
+      lighting: stadium
+      description_ar: "hamza في الملعب، أخيراً بيلعب"
+      description_en: "Hamza on the pitch, finally playing"
+      shots:
+        - id: shot_05_01
+          type: wide
+          visual_method: still
+          description: "Hamza receiving the ball on the pitch"
+          characters:
+            - id: hamza
+              position: center
+              expression: focused
+          dialogue:
+            character_id: hamza
+            text_ar: "اللحظة دي... دي اللحظة اللي استنيتها طول عمري"
+            text_en: "This moment... this is the moment I've waited for my whole life"
+            emotion: focused
+
+        - id: shot_05_02
+          type: medium
+          visual_method: still
+          description: "Hamza dribbling past defenders"
+          characters:
+            - id: hamza
+              position: center
+              expression: determined
+          dialogue:
+            character_id: hamza
+            text_ar: "لازم أثبت لهم أني أقدر!"
+            text_en: "I have to prove to them I can do it!"
+            emotion: determined
+
+        - id: shot_05_03
+          type: medium
+          visual_method: still
+          description: "Hamza shoots and scores!"
+          characters:
+            - id: hamza
+              position: center
+              expression: ecstatic
+          dialogue:
+            character_id: hamza
+            text_ar: "هدف!!!"
+            text_en: "GOAL!!!"
+            emotion: ecstatic
+
+    # ── SCENE 6: Abu Salah's Reaction ──
+    - id: scene_06
+      name: "Abu Salah's Reaction"
+      location: commentary_booth
+      time: evening
+      lighting: broadcast
+      description_ar: "أبو صلاح يعلق على هدف hamza بحماس"
+      description_en: "Abu Salah commentating on Hamza's goal with excitement"
+      shots:
+        - id: shot_06_01
+          type: medium
+          visual_method: still
+          description: "Abu Salah jumping from his seat"
+          characters:
+            - id: abu_salah
+              position: center
+              expression: ecstatic
+          dialogue:
+            character_id: abu_salah
+            text_ar: "يا سلام يا سلام! هدف ولا أروع! اللاعب hamza سجل!"
+            text_en: "Wow! What a goal! Player Hamza scored!"
+            emotion: ecstatic
+
+        - id: shot_06_02
+          type: medium
+          visual_method: still
+          description: "Abu Salah with hands on head in disbelief"
+          characters:
+            - id: abu_salah
+              position: center
+              expression: shocked
+          dialogue:
+            character_id: abu_salah
+            text_ar: "مين اللاعب ده؟! منين جه الولد ده؟!"
+            text_en: "Who is this player?! Where did this kid come from?!"
+            emotion: shocked
+
+    # ── SCENE 7: President's Reaction ──
+    - id: scene_07
+      name: "President's Reaction"
+      location: presidents_box
+      time: evening
+      lighting: warm_interior
+      description_ar: "رجب طايب يشوف الهدف ويغير رأيه"
+      description_en: "Ragheb sees the goal and changes his mind"
+      shots:
+        - id: shot_07_01
+          type: medium
+          visual_method: still
+          description: "Ragheb standing up in surprise"
+          characters:
+            - id: ragheb_tayeb
+              position: center
+              expression: shocked
+          dialogue:
+            character_id: ragheb_tayeb
+            text_ar: "إيه ده؟! اللاعب ده... ممكن يكون حاجة كبيرة!"
+            text_en: "What?! This player... could be something big!"
+            emotion: shocked
+
+        - id: shot_07_02
+          type: medium
+          visual_method: still
+          description: "Ragheb pulling out his phone to call someone"
+          characters:
+            - id: ragheb_tayeb
+              position: center
+              expression: determined
+          dialogue:
+            character_id: ragheb_tayeb
+            text_ar: "جهزوا العقد! اللاعب ده لازم يوقع النهاردة!"
+            text_en: "Prepare the contract! This player must sign today!"
+            emotion: determined
+
+    # ── SCENE 8: Closing — Abu Salah's Final Word ──
+    - id: scene_08
+      name: "Closing — Abu Salah's Final Word"
+      location: commentary_booth
+      time: evening
+      lighting: broadcast
+      description_ar: "أبو صلاح يختم المباراة"
+      description_en: "Abu Salah closes the match"
+      shots:
+        - id: shot_08_01
+          type: medium
+          visual_method: still
+          description: "Abu Salah with a big smile"
+          characters:
+            - id: abu_salah
+              position: center
+              expression: happy
+          dialogue:
+            character_id: abu_salah
+            text_ar: "يا جماعة، أنا شفت النهاردة حاجة مميزة. hamza اللاعب اللي هنسمع عنه كتير!"
+            text_en: "Everyone, I saw something special today. Hamza is a player we'll hear a lot about!"
+            emotion: happy
+
+        - id: shot_08_02
+          type: wide
+          visual_method: still
+          description: "Stadium lights, crowd cheering, hamza celebrating"
+          characters:
+            - id: hamza
+              position: center
+              expression: happy
+          dialogue:
+            character_id: hamza
+            text_ar: "أنا حلمت باللحظة دي من وأنا صغير... وأخيراً حققتها!"
+            text_en: "I dreamed of this moment since I was a kid... and I finally achieved it!"
+            emotion: happy
+
+  # Episode metadata
+  metadata:
+    total_scenes: 8
+    total_shots: 17
+    estimated_duration_seconds: 720
+    characters_in_episode:
+      - hamza
+      - ragheb_tayeb
+      - hossam
+      - abu_salah
+    locations:
+      - commentary_booth
+      - stadium_tunnel
+      - presidents_box
+      - coaches_bench
+      - pitch
+    emotions_used:
+      - excited
+      - nervous
+      - smug
+      - skeptical
+      - determined
+      - angry
+      - focused
+      - ecstatic
+      - shocked
+      - happy
