@@ -1,384 +1,196 @@
-"""Tests for analytics engine (P13).
+"""Tests for analytics feedback loop (Plan Sections 11.1-11.3)."""
 
-Covers:
-- EpisodePerformance metrics
-- RetentionCurve analysis
-- Hook effectiveness scoring
-- Punchline impact scoring
-- Pacing analysis
-- Improvement suggestions
-- Script feedback generation
-- Aggregate stats
-"""
+from __future__ import annotations
+
+import pytest
 
 from kora.engines.analytics import (
-    AnalyticsEngine,
-    EpisodePerformance,
-    RetentionCurve,
-    RetentionPoint,
+    AnalyticsInterpreter,
+    AnalyticsReport,
+    Comment,
+    CommentAnalyzer,
+    CommentCluster,
+    CommentSentiment,
+    ClusteredComment,
+    ContentCategory,
+    MetricType,
+    PerformanceMetric,
 )
 
 
-class TestEpisodePerformance:
-    def test_defaults(self):
-        perf = EpisodePerformance(episode_id="ep01", platform="youtube")
-        assert perf.views == 0
-        assert perf.click_through_rate == 0.0
+def make_test_comments() -> list[Comment]:
+    return [
+        Comment(comment_id="c1", text="The animation looks amazing! Love the art style"),
+        Comment(comment_id="c2", text="The story is boring and too slow"),
+        Comment(comment_id="c3", text="You should add more comedy scenes"),
+        Comment(comment_id="c4", text="How do you make the lip sync so good?"),
+        Comment(comment_id="c5", text="Hamza is the best character ever!"),
+        Comment(comment_id="c6", text="The audio quality needs improvement"),
+        Comment(comment_id="c7", text="Funny episode! Keep it up!"),
+        Comment(comment_id="c8", text="I want more episodes like this"),
+        Comment(comment_id="c9", text="The graphics are terrible this time"),
+        Comment(comment_id="c10", text="Why is the episode so short?"),
+    ]
 
-    def test_with_metrics(self):
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            views=1000,
-            likes=50,
-            shares=10,
-            click_through_rate=5.0,
-            retention_rate=65.0,
+
+def make_test_report() -> AnalyticsReport:
+    return AnalyticsReport(
+        episode_id="ep001",
+        metrics=[
+            PerformanceMetric(metric_type=MetricType.VIEWS, value=5000, previous_value=4000),
+            PerformanceMetric(
+                metric_type=MetricType.ENGAGEMENT_RATE, value=0.03, previous_value=0.04
+            ),
+            PerformanceMetric(metric_type=MetricType.COMMENTS, value=150, previous_value=100),
+            PerformanceMetric(metric_type=MetricType.WATCH_TIME, value=120, previous_value=150),
+        ],
+    )
+
+
+class TestPerformanceMetric:
+    def test_change_pct(self):
+        m = PerformanceMetric(metric_type=MetricType.VIEWS, value=150, previous_value=100)
+        assert m.change_pct == 50.0
+
+    def test_change_pct_decrease(self):
+        m = PerformanceMetric(metric_type=MetricType.VIEWS, value=80, previous_value=100)
+        assert m.change_pct == -20.0
+
+    def test_target_pct(self):
+        m = PerformanceMetric(metric_type=MetricType.VIEWS, value=80, target_value=100)
+        assert m.target_pct == 80.0
+
+    def test_no_previous_value(self):
+        m = PerformanceMetric(metric_type=MetricType.VIEWS, value=100)
+        assert m.change_pct == 0.0
+
+
+class TestCommentAnalyzer:
+    def test_analyze_comments(self):
+        analyzer = CommentAnalyzer()
+        comments = make_test_comments()
+        result = analyzer.analyze_comments(comments)
+        assert len(result) == 10
+        assert all(isinstance(cc, ClusteredComment) for cc in result)
+
+    def test_cluster_assignment(self):
+        analyzer = CommentAnalyzer()
+        comments = make_test_comments()
+        result = analyzer.analyze_comments(comments)
+        clusters = [cc.cluster for cc in result]
+        assert "visual_quality" in clusters
+        assert "story" in clusters
+        assert "comedy" in clusters
+
+    def test_sentiment_positive(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="I love this! Amazing work! Best episode!")]
         )
-        assert perf.views == 1000
-        assert perf.engagement_rate == 0.0  # Not auto-calculated
+        assert result[0].sentiment == CommentSentiment.POSITIVE
+
+    def test_sentiment_negative(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="This is terrible and boring. Worst episode ever.")]
+        )
+        assert result[0].sentiment == CommentSentiment.NEGATIVE
+
+    def test_sentiment_suggestion(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="You should add more comedy scenes please")]
+        )
+        assert result[0].sentiment == CommentSentiment.SUGGESTION
+
+    def test_sentiment_question(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="How do you make the lip sync? Why is it so good?")]
+        )
+        assert result[0].sentiment == CommentSentiment.QUESTION
+
+    def test_get_clusters(self):
+        analyzer = CommentAnalyzer()
+        comments = make_test_comments()
+        clustered = analyzer.analyze_comments(comments)
+        clusters = analyzer.get_clusters(clustered)
+        assert len(clusters) > 0
+        assert all(isinstance(c, CommentCluster) for c in clusters)
+
+    def test_cluster_priority(self):
+        analyzer = CommentAnalyzer()
+        # Create 10 comments in same cluster
+        comments = [Comment(comment_id=f"c{i}", text="The animation is amazing") for i in range(10)]
+        clustered = analyzer.analyze_comments(comments)
+        clusters = analyzer.get_clusters(clustered)
+        assert clusters[0].priority == 2  # high
+
+    def test_keywords_extracted(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="The animation looks great")]
+        )
+        assert "animation" in result[0].keywords
+
+    def test_confidence_score(self):
+        analyzer = CommentAnalyzer()
+        result = analyzer.analyze_comments(
+            [Comment(comment_id="c1", text="The animation style looks amazing")]
+        )
+        assert result[0].confidence > 0.5
 
 
-class TestRetentionCurve:
-    def test_average_retention(self):
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=80, retention_percentage=80.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=60, retention_percentage=60.0
-                ),
+class TestAnalyticsInterpreter:
+    def test_interpret_low_engagement(self):
+        interpreter = AnalyticsInterpreter()
+        report = make_test_report()
+        result = interpreter.interpret(report)
+        assert len(result.insights) > 0
+        assert any("engagement" in i.lower() for i in result.insights)
+
+    def test_interpret_high_comments(self):
+        interpreter = AnalyticsInterpreter()
+        report = make_test_report()
+        result = interpreter.interpret(report)
+        assert any("comment" in i.lower() for i in result.insights)
+
+    def test_interpret_recommendations(self):
+        interpreter = AnalyticsInterpreter()
+        report = make_test_report()
+        result = interpreter.interpret(report)
+        assert len(result.recommendations) > 0
+
+    def test_interpret_action_items(self):
+        interpreter = AnalyticsInterpreter()
+        report = make_test_report()
+        report.top_clusters = [("comedy", 15), ("story", 8)]
+        result = interpreter.interpret(report)
+        assert len(result.action_items) > 0
+
+
+class TestCommentCluster:
+    def test_cluster_count(self):
+        cluster = CommentCluster(
+            cluster_id="test",
+            name="Test",
+            comments=[
+                Comment(comment_id="c1", text="test"),
+                Comment(comment_id="c2", text="test2"),
             ],
         )
-        assert curve.average_retention == 80.0
-
-    def test_drop_off_points(self):
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=50, retention_percentage=50.0
-                ),  # 50% drop
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=45, retention_percentage=45.0
-                ),
-            ],
-        )
-        drops = curve.drop_off_points
-        assert len(drops) == 1
-        assert drops[0].timestamp_seconds == 30
-
-    def test_no_significant_drops(self):
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=95, retention_percentage=95.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=90, retention_percentage=90.0
-                ),
-            ],
-        )
-        drops = curve.drop_off_points
-        assert len(drops) == 0
-
-    def test_empty_curve(self):
-        curve = RetentionCurve(episode_id="ep01")
-        assert curve.average_retention == 0.0
-        assert curve.drop_off_points == []
+        assert cluster.count == 2
 
 
-class TestAnalyticsEngine:
-    def test_init(self, tmp_path):
-        AnalyticsEngine(data_dir=str(tmp_path))
-        assert tmp_path.exists()
+class TestEnums:
+    def test_metric_types(self):
+        assert MetricType.VIEWS == "views"
+        assert MetricType.ENGAGEMENT_RATE == "engagement_rate"
 
-    def test_record_performance(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            views=1000,
-        )
-        path = engine.record_performance(perf)
-        assert path.exists()
+    def test_sentiments(self):
+        assert CommentSentiment.POSITIVE == "positive"
+        assert len(list(CommentSentiment)) == 5
 
-    def test_get_performance(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            views=1000,
-        )
-        engine.record_performance(perf)
-
-        loaded = engine.get_performance("ep01")
-        assert loaded is not None
-        assert loaded.views == 1000
-
-    def test_get_performance_missing(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        loaded = engine.get_performance("nonexistent")
-        assert loaded is None
-
-    def test_record_retention(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-            ],
-        )
-        path = engine.record_retention(curve)
-        assert path.exists()
-
-
-class TestHookEffectiveness:
-    def test_high_retention(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=95, retention_percentage=95.0
-                ),
-            ],
-        )
-        score = engine.analyze_hook_effectiveness(curve)
-        assert score >= 9.0
-
-    def test_medium_retention(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=50, retention_percentage=50.0
-                ),
-            ],
-        )
-        score = engine.analyze_hook_effectiveness(curve)
-        assert 4.0 <= score <= 6.0
-
-    def test_low_retention(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=20, retention_percentage=20.0
-                ),
-            ],
-        )
-        score = engine.analyze_hook_effectiveness(curve)
-        assert score <= 3.0
-
-    def test_no_data(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(episode_id="ep01")
-        score = engine.analyze_hook_effectiveness(curve)
-        assert score == 5.0
-
-
-class TestPunchlineImpact:
-    def test_positive_impact(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=10, viewers_remaining=60, retention_percentage=60.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=20, viewers_remaining=70, retention_percentage=70.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=65, retention_percentage=65.0
-                ),
-            ],
-        )
-        score = engine.analyze_punchline_impact(curve, punchline_timestamp=15.0)
-        # Before: avg 80%, After: avg 67.5% -> negative impact
-        # The mechanism works; exact score depends on calculation
-        assert 0.0 <= score <= 10.0
-
-    def test_negative_impact(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=10, viewers_remaining=80, retention_percentage=80.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=20, viewers_remaining=40, retention_percentage=40.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=20, retention_percentage=20.0
-                ),
-            ],
-        )
-        score = engine.analyze_punchline_impact(curve, punchline_timestamp=15.0)
-        assert score < 5.0
-
-    def test_no_data(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(episode_id="ep01")
-        score = engine.analyze_punchline_impact(curve, punchline_timestamp=15.0)
-        assert score == 5.0
-
-
-class TestPacingAnalysis:
-    def test_smooth_curve(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=98, retention_percentage=98.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=95, retention_percentage=95.0
-                ),
-            ],
-        )
-        score = engine.analyze_pacing(curve)
-        assert score >= 7.0
-
-    def test_jagged_curve(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=50, retention_percentage=50.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=20, retention_percentage=20.0
-                ),
-            ],
-        )
-        score = engine.analyze_pacing(curve)
-        assert score < 5.0
-
-
-class TestSuggestions:
-    def test_low_ctr_suggestion(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            click_through_rate=1.0,  # Low CTR
-        )
-        suggestions = engine.generate_suggestions(perf, None)
-        assert any("CTR" in s.description for s in suggestions)
-
-    def test_low_retention_suggestion(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            retention_rate=30.0,  # Low retention
-        )
-        suggestions = engine.generate_suggestions(perf, None)
-        assert any("retention" in s.description.lower() for s in suggestions)
-
-    def test_no_suggestions_for_good_metrics(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        perf = EpisodePerformance(
-            episode_id="ep01",
-            platform="youtube",
-            click_through_rate=8.0,
-            retention_rate=80.0,
-            engagement_rate=5.0,
-        )
-        suggestions = engine.generate_suggestions(perf, None)
-        assert len(suggestions) == 0
-
-
-class TestScriptFeedback:
-    def test_no_data(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        feedback = engine.generate_script_feedback("ep01", None)
-        assert feedback.overall_score == 5.0
-        assert len(feedback.suggestions) == 0
-
-    def test_with_curve(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        curve = RetentionCurve(
-            episode_id="ep01",
-            points=[
-                RetentionPoint(
-                    timestamp_seconds=0, viewers_remaining=100, retention_percentage=100.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=30, viewers_remaining=90, retention_percentage=90.0
-                ),
-                RetentionPoint(
-                    timestamp_seconds=60, viewers_remaining=85, retention_percentage=85.0
-                ),
-            ],
-        )
-        feedback = engine.generate_script_feedback("ep01", curve)
-        assert feedback.hook_effectiveness >= 8.0
-        assert feedback.pacing_score >= 7.0
-
-
-class TestAggregateStats:
-    def test_empty(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        stats = engine.get_aggregate_stats()
-        assert stats == {}
-
-    def test_with_data(self, tmp_path):
-        engine = AnalyticsEngine(data_dir=str(tmp_path))
-        for i in range(3):
-            perf = EpisodePerformance(
-                episode_id=f"ep{i:03d}",
-                platform="youtube",
-                views=1000 * (i + 1),
-                engagement_rate=3.0 + i,
-                click_through_rate=5.0 + i,
-                retention_rate=60.0 + i * 10,
-            )
-            engine.record_performance(perf)
-
-        stats = engine.get_aggregate_stats()
-        assert stats["total_episodes"] == 3
-        assert stats["total_views"] == 6000
-        assert stats["avg_engagement_rate"] == 4.0
+    def test_content_categories(self):
+        assert ContentCategory.COMEDY == "comedy"
+        assert len(list(ContentCategory)) == 5
