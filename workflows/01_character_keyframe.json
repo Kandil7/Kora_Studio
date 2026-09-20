@@ -1,11 +1,13 @@
 {
-  "description": "Character master portrait / keyframe generation. Uses SDXL or FLUX for consistent character images.",
+  "description": "Character master portrait / keyframe generation using FLUX.1 dev FP8.",
   "purpose": "Generate approved keyframe images for characters. This is the SOURCE OF TRUTH for visual identity.",
   "settings": {
     "resolution": "1024x1024",
-    "steps": 28,
-    "cfg": 5.5,
-    "sampler": "dpmpp_2m_karras",
+    "steps": 20,
+    "cfg": 3.5,
+    "guidance": 3.5,
+    "sampler": "euler",
+    "scheduler": "normal",
     "batch_size": 1,
     "output_format": "png"
   },
@@ -13,36 +15,38 @@
     "1": {
       "class_type": "UNETLoader",
       "inputs": {
-        "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+        "unet_name": "flux1-dev-fp8.safetensors",
         "weight_dtype": "default"
       }
     },
     "2": {
-      "class_type": "CLIPLoader",
+      "class_type": "DualCLIPLoader",
       "inputs": {
-        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
-        "type": "wan",
-        "device": "default"
+        "clip_name1": "clip_l.safetensors",
+        "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+        "type": "flux"
       }
     },
     "3": {
       "class_type": "VAELoader",
       "inputs": {
-        "vae_name": "wan2.2_vae.safetensors"
+        "vae_name": "ae.safetensors"
       }
     },
     "4": {
-      "class_type": "CLIPTextEncode",
+      "class_type": "CLIPTextEncodeFlux",
       "inputs": {
-        "text": "{{prompt_prefix}}, {{expression}} expression, {{scene_description}}, premium stylized 2D Arabic football motion-comic, clean bold line art, cinematic sports lighting, 16:9",
-        "clip": ["2", 0]
+        "clip": ["2", 0],
+        "clip_l": "{{prompt}}",
+        "t5xxl": "{{prompt}}",
+        "guidance": 3.5
       }
     },
     "5": {
-      "class_type": "CLIPTextEncode",
+      "class_type": "FluxGuidance",
       "inputs": {
-        "text": "{{negative_prompt}}",
-        "clip": ["2", 0]
+        "conditioning": ["4", 0],
+        "guidance": 3.5
       }
     },
     "6": {
@@ -57,14 +61,14 @@
       "class_type": "KSampler",
       "inputs": {
         "model": ["1", 0],
-        "positive": ["4", 0],
+        "positive": ["5", 0],
         "negative": ["5", 0],
         "latent_image": ["6", 0],
         "seed": "{{seed}}",
-        "steps": 28,
-        "cfg": 5.5,
-        "sampler_name": "dpmpp_2m",
-        "scheduler": "karras",
+        "steps": 20,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "normal",
         "denoise": 1.0
       }
     },
