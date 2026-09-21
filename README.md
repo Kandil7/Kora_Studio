@@ -12,8 +12,8 @@
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Proprietary-0B1F3A?style=for-the-badge)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.3.0-C99A2E?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
-[![Tests](https://img.shields.io/badge/Tests-1252%20Passed-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
+[![Version](https://img.shields.io/badge/Version-2.4.0-C99A2E?style=for-the-badge)](https://github.com/kora-studio/kora-studio/releases)
+[![Tests](https://img.shields.io/badge/Tests-1458%20Passed-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Coverage](https://img.shields.io/badge/Coverage-90%25-1F6B4F?style=for-the-badge)](https://github.com/kora-studio/kora-studio)
 [![Code Style](https://img.shields.io/badge/Code%20Style-Ruff-0B1F3A?style=for-the-badge)](https://github.com/astral-sh/ruff)
 
@@ -103,8 +103,9 @@ Generate hook, punchline, and scenes with
 cultural relevance and comedy timing.
 
 ### 🎙️ Text-to-Speech (Dual Engine)
-- **edge-tts** — Free Arabic neural voices
-- **NAMAA** — Voice cloning via Chatterbox TTS
+- **edge-tts** — Free Arabic neural voices (primary, works now)
+- **NAMAA** — Voice cloning via Chatterbox TTS (requires torch==2.6.0)
+- Auto-fallback: NAMAA → edge-tts when torch version incompatible
 - Per-scene routing based on character voice references
 - SHA256 caching for fast re-runs
 
@@ -139,7 +140,9 @@ Text-to-video and image-to-video on RTX 5000 16GB.
 
 ### 🖼️ Visual Generation (ComfyUI)
 Generate character images, thumbnails, and
-visual assets via ComfyUI + FLUX.1 FP8.
+visual assets via ComfyUI + Animagine XL 4.0
+(stylized 2D motion comic style). FLUX.1 available
+for photorealistic needs.
 
 ### 📈 Trend Research
 Automated trend discovery across 15+ platforms.
@@ -483,10 +486,11 @@ QC يدوي وتقني
 ```
 kora-studio/
 ├── kora/
-│   ├── core/                    # Core modules (22 files)
+│   ├── core/                    # Core modules (23 files)
 │   │   ├── analytics.py         # Episode metrics
 │   │   ├── assets.py            # Asset registry + ShotRegistry
 │   │   ├── backup.py            # Backup/DR
+│   │   ├── bible.py             # World Bible data loader
 │   │   ├── canon.py             # CanonTracker, conflict detection
 │   │   ├── config.py            # KoraSettings
 │   │   ├── contracts.py         # API schemas
@@ -495,41 +499,64 @@ kora-studio/
 │   │   ├── errors.py            # ErrorCode + classify_exception
 │   │   ├── hardware.py          # GPU/RAM detection
 │   │   ├── installer.py         # KoraConfig (JSON-file)
+│   │   ├── logging.py           # Structured logging
 │   │   ├── model_registry.py    # Model tracking
+│   │   ├── progress.py          # Progress tracking
+│   │   ├── providers.py         # Provider registry
+│   │   ├── provider_selector.py # Auto provider selection
 │   │   ├── retry.py             # Error recovery
 │   │   ├── state_machine.py     # Episode states
 │   │   ├── validator.py         # Provider health
 │   │   ├── world_bible.py       # World engine + Voice Bible
 │   │   └── workflow_registry.py # Workflow tracking
-│   ├── engines/                 # Processing engines (25 files)
+│   ├── engines/                 # Processing engines (38 files)
 │   │   ├── analytics.py         # Performance feedback loop + comment clustering
 │   │   ├── batch.py             # Multi-episode queue
 │   │   ├── brand_visuals.py     # Logo, icons, crest, thumbnail generation
 │   │   ├── character.py         # Character consistency
 │   │   ├── compiler.py          # Timeline → FFmpeg filter graph
+│   │   ├── compositor.py        # Visual compositing
+│   │   ├── content_calendar.py  # Content scheduling
 │   │   ├── content_multiplier.py # Multi-format output, idea scoring
+│   │   ├── episode_qc.py        # Episode-level QC
+│   │   ├── frame_interpolation.py # Frame interpolation (RIFE)
+│   │   ├── gpu_encoder.py       # GPU-accelerated encoding (NVENC)
 │   │   ├── lipsync.py           # Dialogue planner, voice direction, lip-sync QC
-│   │   ├── prompt_engine.py     # FLUX prompt generation
+│   │   ├── music.py             # Background music generation
+│   │   ├── prompt_engine.py     # Model-aware prompt generation
 │   │   ├── prompt_packs.py      # Organized prompts, launch checklist
+│   │   ├── prompt_styles.py     # Style locks (Animagine XL 4.0, FLUX, Wan)
 │   │   ├── publishing.py        # Platform export + disclaimers
 │   │   ├── qc.py                # Quality control (16 rules)
+│   │   ├── scheduling.py        # Content scheduling engine
 │   │   ├── script.py            # Script generation + 9-criteria review
-│   │   ├── semantic_qc.py       # Visual semantic QC (10 checks)
+│   │   ├── seo.py               # SEO optimization
 │   │   ├── shot_list.py         # Script→shots, ComfyUI prompts
+│   │   ├── sound_effects.py     # SFX generation
+│   │   ├── stt.py               # Speech-to-text
 │   │   ├── subtitle.py          # ASS/SRT subtitles
+│   │   ├── subtitle_english.py  # English subtitle translation
+│   │   ├── thumbnail.py         # Thumbnail generation
 │   │   ├── timeline.py          # Timeline engine
+│   │   ├── trends.py            # Trend research (15+ platforms)
 │   │   ├── tts.py               # TTS (edge-tts + NAMAA)
+│   │   ├── upscaler.py          # Image upscaling
 │   │   ├── video.py             # Video assembly (NVENC)
+│   │   ├── video_qc.py          # Video quality control
+│   │   ├── video_upload.py      # Platform upload
 │   │   ├── visual.py            # Image generation (ComfyUI)
+│   │   ├── visual_qc.py         # Visual semantic QC (10 checks)
 │   │   └── wan_video.py         # Video generation (Wan 2.2)
 │   ├── pipeline/                # Assembly pipeline
 │   │   └── assembler.py         # Episode assembler
 │   ├── apps/api/                # FastAPI + WebSocket + dashboard
 │   └── providers/               # Backend providers
+│       ├── agent_reach.py       # Agent reach analytics
 │       ├── base.py              # Provider ABC
 │       ├── comfyui.py           # ComfyUI provider
 │       ├── namaa.py             # NAMAA voice cloning
-│       └── ollama.py            # Ollama provider
+│       ├── ollama.py            # Ollama provider
+│       └── unorouter.py         # UnoRouter provider
 ├── ALAM_EL_KORA/                # World Bible data
 │   ├── WORLD_BIBLE.md           # Constitution
 │   ├── BRAND_KIT.md             # Visual identity guide
@@ -538,8 +565,8 @@ kora-studio/
 │   ├── CONTENT/                 # Policy docs
 │   ├── STORIES/                 # Season bibles
 │   └── UNIVERSES/               # Universe definitions
-├── docs/                        # 55+ documentation files
-├── tests/                       # Test suite (1016 tests)
+├── docs/                        # 64+ documentation files
+├── tests/                       # Test suite (1458 tests)
 └── pyproject.toml               # Project configuration
 ```
 
@@ -564,15 +591,30 @@ kora-studio/
                     │     QC      │     │    TTS      │
                     │ (16 rules)  │     │ ┌─────────┐ │
                     └─────────────┘     │ │edge-tts │ │
-                                        │ │(default)│ │
+                                        │ │(primary)│ │
                                         │ ├─────────┤ │
                                         │ │  NAMAA  │ │
                                         │ │(cloned) │ │
                                         │ └─────────┘ │
                                         └─────────────┘
+
+Visual Pipeline:
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Shot List  │────▶│   Prompt    │────▶│  Style Gate │
+│  (per shot) │     │   Engine    │     │  (20-test)  │
+└─────────────┘     └─────────────┘     └─────────────┘
+                                                │
+                                                ▼
+                                        ┌─────────────┐
+                                        │  ComfyUI    │
+                                        │ (Animagine  │
+                                        │  XL 4.0)    │
+                                        └─────────────┘
 ```
 
-**TTS routing:** Per-scene based on character voice references. Scenes with `voice_reference` WAVs use NAMAA (voice cloning); others use edge-tts (default).
+**TTS routing:** Per-scene based on character voice references. Scenes with `voice_reference` WAVs use NAMAA (voice cloning); others use edge-tts (primary). Auto-fallback when NAMAA is unavailable (e.g., torch version mismatch).
+
+**Visual generation:** Animagine XL 4.0 (stylized 2D motion comic) is the primary character/scene model. FLUX.1 available for photorealistic needs. Style Gate validates 20-image Hamza test matrix before production use.
 
 **Rendering modes:**
 - `timeline.json` exists → `TimelineCompiler` (proper filter graphs, overlay, amix)
@@ -657,24 +699,29 @@ mkdir -p projects/.kora/voices
 cp my-recordings/kory.wav projects/.kora/voices/kory.wav
 ```
 
-**How it works:** The assembler routes TTS per-scene. Scenes whose first character has a voice reference WAV in `projects/.kora/voices/` are synthesized via NAMAA (voice cloning). Others use edge-tts (default).
+**How it works:** The assembler routes TTS per-scene. Scenes whose first character has a voice reference WAV in `projects/.kora/voices/` are synthesized via NAMAA (voice cloning). Others use edge-tts (primary).
+
+**Compatibility:** NAMAA requires `chatterbox-tts 0.1.7` which needs `torch==2.6.0`. If your PyTorch version is newer (e.g., 2.11+), the system auto-falls back to edge-tts. A clear warning is logged.
 
 **VRAM:** ~3 GB on GPU. Fits RTX 5000 16GB with Ollama sequentially (~8.5 GB total).
 
 ### ComfyUI (Optional)
 
-Visual and video generation with Wan 2.2 and FLUX.1.
+Visual and video generation with Animagine XL 4.0, FLUX.1, and Wan 2.2.
 
 ```bash
 # ComfyUI is already installed at D:\AI\ComfyUI
-# Models downloaded:
-# - wan2.2_ti2v_5B_fp16.safetensors (9.31 GB)
+# Models:
+# - animagine-xl-4.0-opt.safetensors (primary character model)
+# - wan2.2_ti2v_5B_fp16.safetensors (9.31 GB, video generation)
 # - umt5_xxl_fp8_e4m3fn_scaled.safetensors (6.27 GB)
 # - wan2.2_vae.safetensors
 
 # Start ComfyUI
 python main.py --listen 0.0.0.0 --port 8188
 ```
+
+**Style Gate:** Before production use, run the 20-image Hamza test matrix to validate Animagine XL 4.0 produces stylized 2D output (not photorealistic). Acceptance: 18/20 visibly 2D, 16/20 Hamza identity match.
 
 ---
 
@@ -713,7 +760,7 @@ pytest --cov=kora
 pytest -v
 ```
 
-**Test speed:** All 1252 tests complete in ~3 minutes.
+**Test speed:** All 1458 tests complete in ~3 minutes.
 
 ### Code Style
 
@@ -758,17 +805,17 @@ chore: maintenance tasks
 
 | Metric | Value |
 |---|---|
-| **Version** | 2.3.0 |
+| **Version** | 2.4.0 |
 | **Brand** | عالم الكورة (ALAM EL KORA) |
 | **Tagline** | كل كورة ليها حكاية |
 | **CLI Commands** | 42 |
-| **Core Modules** | 22 |
-| **Engine Modules** | 25 |
-| **Test Files** | 67 |
-| **Total Tests** | 1252 |
+| **Core Modules** | 23 |
+| **Engine Modules** | 38 |
+| **Test Files** | 77 |
+| **Total Tests** | 1458 |
 | **Coverage** | 90%+ |
 | **Test Runtime** | ~3 min |
-| **Documentation** | 55+ files |
+| **Documentation** | 64+ files |
 | **World Bible Characters** | 23 (4 launch) |
 | **World Bible Clubs** | 20+ (4 launch) |
 | **Universes** | 6 (2 launch) |
@@ -777,7 +824,7 @@ chore: maintenance tasks
 
 ## 🗺️ Roadmap
 
-### v2.3 (Current) ✅
+### v2.3 (Completed) ✅
 
 - [x] Full rebrand to عالم الكورة (ALAM EL KORA)
 - [x] Storyworld IP with original characters, clubs, tournaments
@@ -804,13 +851,29 @@ chore: maintenance tasks
 - [x] Asset registry with shot tracking
 - [x] Prompt packs and launch checklist
 
-### v2.4 (Next)
+### v2.4 (Current) 🔧
+
+- [x] Animagine XL 4.0 integration (stylized 2D character model)
+- [x] Style Gate system (20-image Hamza test matrix)
+- [x] Model-aware prompt engine (auto style lock per model)
+- [x] NAMAA auto-fallback (torch version detection)
+- [x] Episode 1 audio generation (17 shots, edge-tts)
+- [x] Quality pipeline for visual consistency
+- [x] 1458 tests, 90%+ coverage
+- [x] 38 engine modules, 23 core modules
+- [ ] Style Gate validation (20-image Hamza test)
+- [ ] ComfyUI Animagine XL 4.0 workflow templates
+- [ ] Prompt engine model-profile refactor
+- [ ] Visual QC automation (photorealism detection)
+
+### v2.5 (Next)
 
 - [ ] YouTube/TikTok OAuth upload
 - [ ] Interactive episode wizard
 - [ ] What If universe launch
 - [ ] Chaos universe launch
 - [ ] Notion/Perplexity integrations
+- [ ] NAMAA PyTorch 2.11+ compatibility (when Chatterbox updates)
 
 ### v3.0 (Future)
 

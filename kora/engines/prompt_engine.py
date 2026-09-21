@@ -1,14 +1,12 @@
-"""Prompt engine for ALAM EL KORA — generates FLUX-optimized prompts.
+"""Prompt engine for ALAM EL KORA — model-aware prompt generation.
 
-FLUX uses T5XXL which processes natural language better than keywords.
-Prompt strategy: SHORT, FOCUSED, SPECIFIC — not long generic descriptions.
+Supports multiple visual generation models:
+- Animagine XL 4.0 (default) — stylized 2D motion comic
+- FLUX.1 dev FP8 — photorealistic (fallback)
 
-Key rules for FLUX:
-1. 50-100 words max per prompt
-2. Art style prefix, not suffix
-3. Specific character details, not generic adjectives
-4. One clear scene description
-5. No redundant modifiers
+Prompt strategy varies by model:
+- Animagine XL 4.0: SDXL-style, negative prompts, cfg=5
+- FLUX: Natural language, no negatives, cfg=1.0
 """
 
 from __future__ import annotations
@@ -19,12 +17,12 @@ from typing import Any
 
 import yaml
 
+from kora.engines.model_profiles import ModelProfile, get_model
 from kora.engines.prompt_styles import (
     CLUB_COLORS,
     COMPOSITION_PRESETS,
     ENVIRONMENT_PRESETS,
     EXPRESSION_MODIFIERS,
-    FLUX_STYLE_LOCK,
     LIGHTING_PRESETS,
     MOTION_PRESETS,
     NEGATIVE_PROMPT_I2V,
@@ -37,10 +35,6 @@ from kora.engines.prompt_styles import (
 )
 
 WORLD_BIBLE_DIR = Path(__file__).parent.parent.parent / "ALAM_EL_KORA"
-
-# ── FLUX Art Style Prefix ──────────────────────────────────────────────────
-# Put this at the START of every prompt for consistent style.
-FLUX_ART_PREFIX = "2D anime-style Arabic football comic illustration,"
 
 
 class CharacterVisual:
@@ -87,13 +81,30 @@ class PromptEngine:
     """Central prompt generation engine for ALAM EL KORA.
 
     Loads character YAMLs from ALAM_EL_KORA/CHARACTERS/ and generates
-    short, focused prompts for FLUX and Wan workflows.
+    prompts for the configured model (Animagine XL 4.0 by default).
     """
 
-    def __init__(self, base_dir: Path | None = None) -> None:
+    def __init__(
+        self,
+        base_dir: Path | None = None,
+        model_id: str | None = None,
+    ) -> None:
         self._base_dir = base_dir or WORLD_BIBLE_DIR
+        self._model = get_model(model_id)
         self._characters: dict[str, CharacterVisual] = {}
         self._load_characters()
+
+    @property
+    def model(self) -> ModelProfile:
+        return self._model
+
+    @property
+    def style_lock(self) -> str:
+        return self._model.style_lock
+
+    @property
+    def negative_prompt(self) -> str:
+        return self._model.negative_prompt
 
     def _load_characters(self) -> None:
         """Load all character YAML files."""
@@ -183,14 +194,14 @@ class PromptEngine:
         composition: str = "full_body",
         lighting: str | None = None,
     ) -> str:
-        """Generate SHORT FLUX prompt for character keyframe.
+        """Generate prompt for character keyframe.
 
-        Structure: art_prefix + character_desc + expression + outfit + background.
-        Target: 50-80 words.
+        Structure: style_lock + character_desc + expression + outfit + background.
+        Target: 50-100 words depending on model.
         """
         char = self._characters.get(character_id)
         if char is None:
-            return f"{FLUX_ART_PREFIX} {character_id} character portrait"
+            return f"{self.style_lock}, {character_id} character portrait"
 
         # Character description (short)
         char_desc = self._build_character_desc(character_id)
@@ -210,9 +221,9 @@ class PromptEngine:
         # Take only first phrase of environment
         env_short = env_desc.split(",")[0] if env_desc else ""
 
-        # Build SHORT prompt
+        # Build prompt
         parts = [
-            FLUX_ART_PREFIX,
+            f"{self.style_lock},",
             char_desc + ",",
         ]
 
@@ -273,10 +284,10 @@ class PromptEngine:
         character_id: str,
         expressions: list[str] | None = None,
     ) -> dict[str, str]:
-        """Generate SHORT prompts for expression sheet.
+        """Generate prompts for expression sheet.
 
-        Each prompt: art_prefix + character_desc + expression + "portrait"
-        Target: 30-50 words per expression.
+        Each prompt: style_lock + character_desc + expression + "portrait"
+        Target: 30-60 words per expression.
         """
         if expressions is None:
             char = self._characters.get(character_id)
@@ -293,7 +304,7 @@ class PromptEngine:
             expr_short = expr_desc.split(",")[0] if expr_desc else expr
 
             prompt = (
-                f"{FLUX_ART_PREFIX} "
+                f"{self.style_lock}, "
                 f"{char_desc}, "
                 f"{expr_short}, "
                 f"upper body portrait, neutral background, "
@@ -315,9 +326,9 @@ class PromptEngine:
         universe: str = "prime",
         composition: str = "medium_shot",
     ) -> str:
-        """Generate SHORT prompt for scene still.
+        """Generate prompt for scene still.
 
-        Structure: art_prefix + scene_description + characters + environment.
+        Structure: style_lock + scene_description + characters + environment.
         Target: 60-100 words.
         """
         # Build character descriptions (very short — just names + key features)
@@ -344,9 +355,9 @@ class PromptEngine:
         time_desc = TIME_MODIFIERS.get(time_of_day, "")
         time_short = time_desc.split(",")[0] if time_desc else ""
 
-        # Build SHORT prompt
+        # Build prompt
         parts = [
-            FLUX_ART_PREFIX,
+            f"{self.style_lock},",
             f"{scene_description},",
             char_desc + ",",
             f"in {env_short},",
@@ -401,6 +412,156 @@ class PromptEngine:
         )
 
     # ── ComfyUI Workflow Builders ─────────────────────────────────────────
+
+    def build_keyframe_workflow(
+        self,
+        character_id: str,
+        expression: str = "neutral",
+        width: int = 832,
+        height: int = 480,
+        steps: int | None = None,
+        guidance: float | None = None,
+        seed: int | None = None,
+        filename_prefix: str = "",
+    ) -> dict[str, Any]:
+        """Build ComfyUI API workflow for character keyframe generation.
+
+        Automatically selects the correct workflow based on model architecture.
+        """
+        if steps is None:
+            steps = self._model.default_steps
+        if guidance is None:
+            guidance = self._model.default_cfg
+        if seed is None:
+            seed = random.randint(0, 2**32)
+
+        if not filename_prefix:
+            filename_prefix = f"{character_id}_keyframe"
+
+        prompt = self.generate_keyframe_prompt(character_id, expression=expression)
+
+        if self._model.architecture == "sdxl":
+            return self._build_sdxl_workflow(
+                prompt, width, height, steps, guidance, seed, filename_prefix
+            )
+        else:
+            return self._build_flux_workflow(
+                prompt, width, height, steps, guidance, seed, filename_prefix
+            )
+
+    def build_expression_sheet_workflow(
+        self,
+        character_id: str,
+        expressions: list[str] | None = None,
+        width: int = 832,
+        height: int = 480,
+        steps: int | None = None,
+        guidance: float | None = None,
+        seed: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Build workflows for expression sheet — one workflow per expression."""
+        prompts = self.generate_expression_prompts(character_id, expressions)
+
+        if steps is None:
+            steps = self._model.default_steps
+        if guidance is None:
+            guidance = self._model.default_cfg
+        if seed is None:
+            seed = random.randint(0, 2**32)
+
+        results = []
+        for i, (expr, prompt) in enumerate(prompts.items()):
+            if self._model.architecture == "sdxl":
+                workflow = self._build_sdxl_workflow(
+                    prompt, width, height, steps, guidance, seed + i, f"{character_id}_{expr}"
+                )
+            else:
+                workflow = self._build_flux_workflow(
+                    prompt, width, height, steps, guidance, seed + i, f"{character_id}_{expr}"
+                )
+            results.append((expr, workflow))
+
+        return results
+
+    def _build_sdxl_workflow(
+        self,
+        prompt: str,
+        width: int,
+        height: int,
+        steps: int,
+        guidance: float,
+        seed: int,
+        filename_prefix: str,
+    ) -> dict[str, Any]:
+        """Build a standard SDXL ComfyUI workflow (for Animagine XL 4.0)."""
+        clip_skip = self._model.extra_settings.get("clip_skip", 2)
+
+        return {
+            "1": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {
+                    "ckpt_name": self._model.checkpoint_filename,
+                },
+            },
+            "2": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                    "text": prompt,
+                    "clip": ["1", 1],
+                },
+            },
+            "3": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                    "text": self._model.negative_prompt,
+                    "clip": ["1", 1],
+                },
+            },
+            "4": {
+                "class_type": "CLIPSetLastLayer",
+                "inputs": {
+                    "clip": ["1", 1],
+                    "stop_at_clip_layer": -clip_skip,
+                },
+            },
+            "5": {
+                "class_type": "EmptyLatentImage",
+                "inputs": {
+                    "width": width,
+                    "height": height,
+                    "batch_size": 1,
+                },
+            },
+            "6": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["1", 0],
+                    "positive": ["2", 0],
+                    "negative": ["3", 0],
+                    "latent_image": ["5", 0],
+                    "seed": seed,
+                    "steps": steps,
+                    "cfg": guidance,
+                    "sampler_name": self._model.default_sampler,
+                    "scheduler": self._model.default_scheduler,
+                    "denoise": 1.0,
+                },
+            },
+            "7": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                    "samples": ["6", 0],
+                    "vae": ["1", 2],
+                },
+            },
+            "8": {
+                "class_type": "SaveImage",
+                "inputs": {
+                    "images": ["7", 0],
+                    "filename_prefix": filename_prefix,
+                },
+            },
+        }
 
     def build_flux_keyframe_workflow(
         self,
@@ -462,22 +623,26 @@ class PromptEngine:
         filename_prefix: str,
     ) -> dict[str, Any]:
         """Build a standard FLUX ComfyUI workflow."""
+        extra = self._model.extra_settings
         return {
             "1": {
                 "class_type": "UNETLoader",
-                "inputs": {"unet_name": "flux1-dev-fp8.safetensors", "weight_dtype": "default"},
+                "inputs": {
+                    "unet_name": self._model.checkpoint_filename,
+                    "weight_dtype": extra.get("unet_weight_dtype", "default"),
+                },
             },
             "2": {
                 "class_type": "DualCLIPLoader",
                 "inputs": {
-                    "clip_name1": "clip_l.safetensors",
-                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
-                    "type": "flux",
+                    "clip_name1": extra.get("clip_name1", "clip_l.safetensors"),
+                    "clip_name2": extra.get("clip_name2", "t5xxl_fp8_e4m3fn.safetensors"),
+                    "type": extra.get("clip_type", "flux"),
                 },
             },
             "3": {
                 "class_type": "VAELoader",
-                "inputs": {"vae_name": "ae.safetensors"},
+                "inputs": {"vae_name": extra.get("vae_name", "ae.safetensors")},
             },
             "4": {
                 "class_type": "CLIPTextEncodeFlux",
@@ -506,8 +671,8 @@ class PromptEngine:
                     "seed": seed,
                     "steps": steps,
                     "cfg": 1.0,
-                    "sampler_name": "euler",
-                    "scheduler": "normal",
+                    "sampler_name": self._model.default_sampler,
+                    "scheduler": self._model.default_scheduler,
                     "denoise": 1.0,
                 },
             },
@@ -545,7 +710,7 @@ class PromptEngine:
         return "football kit"
 
     def validate_prompt(self, prompt: str, max_tokens: int = 480) -> tuple[bool, int]:
-        """Validate prompt length for T5XXL context window."""
+        """Validate prompt length for model context window."""
         estimated_tokens = len(prompt) // 4
         return estimated_tokens <= max_tokens, estimated_tokens
 
@@ -554,3 +719,10 @@ class PromptEngine:
         if len(prompt) <= max_chars:
             return prompt
         return prompt[:max_chars] + "..."
+
+    def get_negative_prompt(self) -> str:
+        """Get the negative prompt for the current model.
+
+        Returns empty string for FLUX (which ignores negatives).
+        """
+        return self._model.negative_prompt

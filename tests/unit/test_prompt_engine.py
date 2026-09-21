@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from kora.engines.prompt_engine import CharacterVisual, PromptEngine, FLUX_ART_PREFIX
+from kora.engines.prompt_engine import CharacterVisual, PromptEngine
 from kora.engines.prompt_styles import (
     EXPRESSION_MODIFIERS,
     FLUX_STYLE_LOCK,
@@ -80,10 +80,10 @@ class TestKeyframePrompt:
     def test_basic_keyframe(self, engine: PromptEngine) -> None:
         prompt = engine.generate_keyframe_prompt("hamza")
         assert "Hamza Abdel Karim" in prompt
-        assert FLUX_ART_PREFIX in prompt
+        assert engine.style_lock in prompt
         assert len(prompt) > 50
-        # Should be SHORT — under 400 chars
-        assert len(prompt) < 400
+        # Should be reasonable length — under 600 chars
+        assert len(prompt) < 600
 
     def test_keyframe_with_expression(self, engine: PromptEngine) -> None:
         prompt = engine.generate_keyframe_prompt("hamza", expression="angry")
@@ -102,7 +102,7 @@ class TestKeyframePrompt:
     def test_keyframe_unknown_character(self, engine: PromptEngine) -> None:
         prompt = engine.generate_keyframe_prompt("unknown")
         assert "unknown" in prompt
-        assert FLUX_ART_PREFIX in prompt
+        assert engine.style_lock in prompt
 
     def test_keyframe_expression_changes_prompt(self, engine: PromptEngine) -> None:
         """Different expressions should produce different prompts."""
@@ -120,7 +120,7 @@ class TestExpressionPrompts:
         assert len(prompts) >= 4
         for expr, prompt in prompts.items():
             assert "Hamza Abdel Karim" in prompt
-            assert FLUX_ART_PREFIX in prompt
+            assert engine.style_lock in prompt
 
     def test_expression_sheet_custom(self, engine: PromptEngine) -> None:
         prompts = engine.generate_expression_prompts("hamza", expressions=["angry", "happy"])
@@ -145,7 +145,7 @@ class TestScenePrompt:
         )
         assert "Hamza Abdel Karim" in prompt
         assert "celebrating a goal" in prompt
-        assert FLUX_ART_PREFIX in prompt
+        assert engine.style_lock in prompt
 
     def test_multi_character_scene(self, engine: PromptEngine) -> None:
         prompt = engine.generate_scene_prompt(
@@ -163,7 +163,7 @@ class TestScenePrompt:
         prompt = engine.generate_scene_prompt(
             "test scene", [{"id": "hamza"}], environment="stadium"
         )
-        assert len(prompt) < 350
+        assert len(prompt) < 500
 
     def test_time_of_day(self, engine: PromptEngine) -> None:
         prompt = engine.generate_scene_prompt("test scene", [{"id": "hamza"}], time_of_day="night")
@@ -219,7 +219,10 @@ class TestFluxWorkflow:
         assert ksampler["inputs"]["cfg"] == 1.0
 
     def test_workflow_model_files(self, engine: PromptEngine) -> None:
-        wf = engine.build_flux_keyframe_workflow("hamza")
+        from kora.engines.prompt_engine import PromptEngine as PE
+
+        flux_engine = PE(model_id="flux-1-dev-fp8")
+        wf = flux_engine.build_flux_keyframe_workflow("hamza")
         assert wf["1"]["inputs"]["unet_name"] == "flux1-dev-fp8.safetensors"
         assert wf["2"]["inputs"]["clip_name1"] == "clip_l.safetensors"
         assert wf["2"]["inputs"]["clip_name2"] == "t5xxl_fp8_e4m3fn.safetensors"
@@ -275,9 +278,10 @@ class TestStyleConstants:
         assert "illustration" in FLUX_STYLE_LOCK
 
     def test_flux_art_prefix(self) -> None:
-        assert "2D" in FLUX_ART_PREFIX
-        assert "Arabic" in FLUX_ART_PREFIX
-        assert "football" in FLUX_ART_PREFIX
+        from kora.engines.model_profiles import ANIMAGINE_XL_4
+
+        assert "2D" in ANIMAGINE_XL_4.style_lock
+        assert "football" in ANIMAGINE_XL_4.style_lock
 
     def test_all_universes_have_modifiers(self) -> None:
         for universe in ["prime", "trendverse", "what_if", "chaos", "legends", "mockumentary"]:

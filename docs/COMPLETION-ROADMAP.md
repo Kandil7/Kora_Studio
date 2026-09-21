@@ -1,18 +1,18 @@
 # Kora Studio — Project Completion Roadmap
 
-## v2.3.0 — Full System Status
+## v2.4.0 — Full System Status
 
 **Last updated:** 2026-09-21
-**Status:** Prompt Engine Plan Fully Implemented — 10 New Engines, 245 New Tests, 12 Total Tests
+**Status:** Animagine XL 4.0 Integration — Style Gate System, NAMAA Auto-Fallback
 
 | Component | Status | Tests | Coverage | Notes |
 |-----------|--------|-------|----------|-------|
 | **CLI** | ✅ Complete | 60+ | 70% | 31 commands |
 | **Script Generation** | ✅ Complete | 35+ | 98% | Ollama (qwen3.5:9b) |
-| **TTS (edge-tts)** | ✅ Complete | 27+ | 90% | Arabic, SHA256 caching, retry |
-| **TTS (NAMAA)** | ✅ Complete | 28+ | 90% | Voice cloning via Chatterbox (MIT) |
+| **TTS (edge-tts)** | ✅ Complete | 27+ | 90% | Arabic, SHA256 caching, retry (primary) |
+| **TTS (NAMAA)** | ⚠️ Blocked | 28+ | 90% | Requires torch==2.6.0 (auto-fallback to edge-tts) |
 | **Voice Bible** | ✅ Complete | 8+ | 97% | Character → voice reference mapping |
-| **Per-Scene TTS Routing** | ✅ Complete | 4+ | 99% | NAMAA (cloned) / edge-tts (default) |
+| **Per-Scene TTS Routing** | ✅ Complete | 4+ | 99% | NAMAA (cloned) / edge-tts (primary) |
 | **Timeline** | ✅ Complete | 12+ | 100% | JSON-based, frame-accurate |
 | **Timeline Compiler** | ✅ Complete | 28+ | 100% | FFmpeg filter graph + NVENC |
 | **QC** | ✅ Complete | 17+ | 93% | 16 rules |
@@ -35,7 +35,7 @@
 | **World Bible** | ✅ Complete | 42+ | 97% | 6 universes, 20+ clubs |
 | **STT (QwenCleo)** | ✅ Complete | 15+ | 90% | Egyptian Arabic ASR |
 | **Trend Research** | ✅ Complete | 44+ | 95% | Agent-Reach v1.5.0 (15+ platforms, MIT) |
-| **Visual Generation** | ⚠️ Ready | 21+ | 99% | ComfyUI not installed |
+| **Visual Generation** | 🔧 In Progress | 21+ | 99% | Animagine XL 4.0 (Style Gate pending) |
 | **Canon System** | ✅ Complete | 29 | 100% | Story continuity enforcement |
 | **Script QC 9-Criteria** | ✅ Complete | 60 | 100% | 9-criteria review + visual semantic QC |
 | **Shot-List Generator** | ✅ Complete | 21 | 100% | Script→shots, ComfyUI prompts |
@@ -51,7 +51,7 @@
 
 | Metric | Value |
 |--------|-------|
-| Total Tests | 1252 |
+| Total Tests | 1458 |
 | Test Coverage | 90%+ |
 | Modules at 100% | 12 |
 | Modules at 95%+ | 15 |

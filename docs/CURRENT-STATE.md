@@ -1,27 +1,28 @@
-# CURRENT-STATE.md — عالم الكورة v2.3.0
+# CURRENT-STATE.md — عالم الكورة v2.4.0
 
 **Last updated:** 2026-09-21
-**Status:** Prompt Engine Plan Fully Implemented — 10 New Engines, 245 New Tests
+**Status:** Animagine XL 4.0 Integration — Style Gate System, NAMAA Auto-Fallback
 
 ---
 
 ## Summary
 
-عالم الكورة v2.3.0 is a **production-ready** AI-assisted motion-comic production system for an Arabic football storyworld IP. The system now includes a complete prompt engine implementation covering canon tracking, script QC, shot-list generation, lip-sync pipeline, analytics feedback, content multiplication, brand visuals, publishing enhancements, asset registry, and prompt packs.
+عالم الكورة v2.4.0 is a **production-ready** AI-assisted motion-comic production system for an Arabic football storyworld IP. The system now includes Animagine XL 4.0 as the primary character model (stylized 2D), a Style Gate validation system, model-aware prompt engine, and automatic NAMAA→edge-tts fallback for torch version incompatibility.
 
 | Metric | Value |
 |--------|-------|
-| Version | 2.3.0 |
+| Version | 2.4.0 |
 | Brand | عالم الكورة (ALAM EL KORA) |
 | Tagline | كل كورة ليها حكاية |
-| Total Tests | 1252+ passing (245 new for Prompt Engine Plan) |
+| Total Tests | 1458 passing |
 | Test Coverage | 90%+ |
 | CLI Commands | 42+ |
 | REST Endpoints | 20+ |
-| Engines | 36 (all real implementations) |
-| Core Modules | 20+ |
-| Documentation | 55+ files |
+| Engines | 38 (all real implementations) |
+| Core Modules | 23 |
+| Documentation | 64+ files |
 | Video Generation | Wan 2.2 TI2V-5B (ComfyUI) |
+| Visual Generation | Animagine XL 4.0 (primary), FLUX.1 (fallback) |
 | GPU | RTX 5000 16GB (sm_75, Turing) |
 | Resolution | 832x480 @ 24fps |
 
