@@ -31,16 +31,35 @@ _NAMAA_OK: bool | None = None
 
 
 def _is_chatterbox_available() -> bool:
-    """Check whether chatterbox_tts is importable."""
+    """Check whether chatterbox_tts is importable AND compatible with current torch."""
     global _NAMAA_OK
     if _NAMAA_OK is not None:
         return _NAMAA_OK
     try:
         import chatterbox  # noqa: F401
-
-        _NAMAA_OK = True
     except ImportError:
         _NAMAA_OK = False
+        return _NAMAA_OK
+
+    # chatterbox-tts 0.1.7 requires torch==2.6.0; native torchcodec DLLs
+    # won't load with newer PyTorch.  Detect early and report clearly.
+    try:
+        import torch
+        from packaging.version import Version
+
+        torch_ver = Version(torch.__version__)
+        required_ver = Version("2.6.0")
+        if torch_ver > required_ver:
+            logger.warning(
+                "chatterbox-tts 0.1.7 requires torch==2.6.0 but torch %s is installed. "
+                "AudioEncoder (torchcodec) will fail at synthesis time. "
+                "Falling back to edge-tts recommended.",
+                torch_ver,
+            )
+    except Exception:
+        pass  # packaging not installed; let it fail at runtime
+
+    _NAMAA_OK = True
     return _NAMAA_OK
 
 

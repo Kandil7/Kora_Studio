@@ -54,11 +54,31 @@ def generate_episode_audio_namma() -> None:
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Try NAMAA first
+    # Try NAMAA first, but skip if torch version is incompatible
     use_namaa = True
     try:
-        engine = NamaaTTSEngine(device="cuda")
-        print("Using NAMAA TTS (Chatterbox Multilingual)")
+        import torch
+        from packaging.version import Version
+
+        if Version(torch.__version__) > Version("2.6.0"):
+            print(
+                f"Skipping NAMAA TTS: torch {torch.__version__} incompatible "
+                f"with chatterbox-tts 0.1.7 (needs torch==2.6.0). Using edge-tts."
+            )
+            use_namaa = False
+            engine = EdgeTTSEngine()
+        else:
+            engine = NamaaTTSEngine(device="cuda")
+            print("Using NAMAA TTS (Chatterbox Multilingual)")
+    except ImportError:
+        print("NAMAA TTS unavailable (packaging not installed), trying anyway...")
+        try:
+            engine = NamaaTTSEngine(device="cuda")
+            print("Using NAMAA TTS (Chatterbox Multilingual)")
+        except Exception as e:
+            print(f"NAMAA TTS unavailable ({e}), falling back to edge-tts")
+            use_namaa = False
+            engine = EdgeTTSEngine()
     except Exception as e:
         print(f"NAMAA TTS unavailable ({e}), falling back to edge-tts")
         use_namaa = False
