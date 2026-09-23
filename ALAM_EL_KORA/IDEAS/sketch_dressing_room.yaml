@@ -1,0 +1,75 @@
+# Dressing Room Idea — غرفة خلع الملابس
+# Sketch: Dressing room celebration after a win
+
+idea_id: sketch_dressing_room
+universe: PRIME
+format: sketch
+priority: medium
+turnaround: 1 week
+
+# Concept
+title: "غرفة خلع الملابس بعد الفوز"
+title_en: "Dressing Room After the Win"
+description: "بعد فوز صعب 2-1، يدخل رجب غرفة خلع الملابس لتهنئة اللاعبين. لكنه يكتشف أن hamza نسي قميصه في الملعب."
+description_en: "After a hard-fought 2-1 win, Ragab enters the dressing room to congratulate the players. But he discovers Hamza forgot his shirt on the pitch."
+
+# Characters involved
+characters:
+  primary:
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 40%
+    - id: hamza
+      role: player
+      screen_time: 35%
+  supporting:
+    - id: hossam
+      role: coach
+      screen_time: 25%
+
+# Story structure
+setup: "فوز نادي النيل 2-1 في مباراة صعبة"
+confrontation: "رجب يريد الاحتفال لكن hamza نسي قميصه"
+punchline: "رجب يذهب لاسترجاع القميص فيكتشف أن حارس المرمى أعطاه لابن جاره"
+resolution: "hamza يلعب المباراة القادمة بقميص مختلف"
+
+# Comedy elements
+comedy_type: situation_comedy
+humor_style: misunderstanding, absurdity
+running_gag: "القميص يختفي ويظهر بطرق مختلفة"
+escalation: "كل محاولة لاسترجاع القميص تؤدي لموقف أغرب"
+
+# Content pieces
+content_pieces:
+  - format: sketch
+    duration: "2-4 min"
+    platform: YouTube
+    title_template: "الموقف الغريب في غرفة خلع الملابس"
+    description_template: "ماذا حدث بعد فوز نادي النيل؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "قميص hamza المفقود"
+    description_template: "لما القميص يختفي بعد المباراة"
+
+# Assets needed
+assets:
+  - dressing_room_background
+  - character_portraits (all involved)
+  - celebration_sounds
+  - confused_sounds
+  - shirt_template
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  Medium priority — good for character dynamics.
+  Simple production requirements.

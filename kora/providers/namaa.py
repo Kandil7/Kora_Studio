@@ -25,22 +25,41 @@ logger = logging.getLogger(__name__)
 
 NAMAA_REPO_ID = "NAMAA-Space/NAMAA-Egyptian-TTS"
 NAMAA_T3_WEIGHTS = "t3_mtl23ls_v2.safetensors"
-NAMAA_DEFAULT_CACHE = Path("models/namaa")
+NAMAA_DEFAULT_CACHE = Path("D:/AI/models/namaa-tts")
 
 _NAMAA_OK: bool | None = None
 
 
 def _is_chatterbox_available() -> bool:
-    """Check whether chatterbox_tts is importable."""
+    """Check whether chatterbox_tts is importable AND compatible with current torch."""
     global _NAMAA_OK
     if _NAMAA_OK is not None:
         return _NAMAA_OK
     try:
         import chatterbox  # noqa: F401
-
-        _NAMAA_OK = True
     except ImportError:
         _NAMAA_OK = False
+        return _NAMAA_OK
+
+    # chatterbox-tts 0.1.7 requires torch==2.6.0; native torchcodec DLLs
+    # won't load with newer PyTorch.  Detect early and report clearly.
+    try:
+        import torch
+        from packaging.version import Version
+
+        torch_ver = Version(torch.__version__)
+        required_ver = Version("2.6.0")
+        if torch_ver > required_ver:
+            logger.warning(
+                "chatterbox-tts 0.1.7 requires torch==2.6.0 but torch %s is installed. "
+                "AudioEncoder (torchcodec) will fail at synthesis time. "
+                "Falling back to edge-tts recommended.",
+                torch_ver,
+            )
+    except Exception:
+        pass  # packaging not installed; let it fail at runtime
+
+    _NAMAA_OK = True
     return _NAMAA_OK
 
 
@@ -98,6 +117,9 @@ class NamaaTTSProvider(BaseProvider):
         """Lazy-load and cache the ChatterboxMultilingualTTS model.
 
         Returns the loaded model on first call, same instance thereafter.
+        Supports two layouts:
+        1. Local directory with weights directly (e.g., --local-dir download)
+        2. HF cache layout (snapshot_download)
         """
         if self._engine is not None:
             return self._engine
@@ -109,24 +131,32 @@ class NamaaTTSProvider(BaseProvider):
 
         import torch
         from chatterbox import mtl_tts
-        from huggingface_hub import snapshot_download
         from safetensors.torch import load_file as load_safetensors
-
-        os.environ.setdefault("HF_HOME", str(self._cache_dir))
-        os.environ.setdefault("HUGGINGFACE_HUB_CACHE", str(self._cache_dir))
-
-        logger.info("Downloading NAMAA-Egyptian-TTS weights (cached at %s)", self._cache_dir)
-        ckpt_dir = snapshot_download(
-            repo_id=NAMAA_REPO_ID,
-            repo_type="model",
-            revision="main",
-            cache_dir=str(self._cache_dir),
-        )
 
         device = self._device
         if device == "cuda" and not torch.cuda.is_available():
             logger.warning("CUDA unavailable; falling back to CPU (slower)")
             device = "cpu"
+
+        # Check if weights exist directly in cache_dir (local --local-dir download)
+        local_t3_path = self._cache_dir / NAMAA_T3_WEIGHTS
+        if local_t3_path.exists():
+            logger.info("Loading NAMAA weights from local directory: %s", self._cache_dir)
+            ckpt_dir = str(self._cache_dir)
+        else:
+            # Download via HF snapshot_download
+            from huggingface_hub import snapshot_download
+
+            os.environ.setdefault("HF_HOME", str(self._cache_dir))
+            os.environ.setdefault("HUGGINGFACE_HUB_CACHE", str(self._cache_dir))
+
+            logger.info("Downloading NAMAA-Egyptian-TTS weights (cached at %s)", self._cache_dir)
+            ckpt_dir = snapshot_download(
+                repo_id=NAMAA_REPO_ID,
+                repo_type="model",
+                revision="main",
+                cache_dir=str(self._cache_dir),
+            )
 
         logger.info("Loading ChatterboxMultilingualTTS on %s", device)
         model = mtl_tts.ChatterboxMultilingualTTS.from_pretrained(device=device)

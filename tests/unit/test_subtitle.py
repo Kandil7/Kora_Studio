@@ -6,7 +6,11 @@ Covers:
 - SRT export
 - Arabic line wrapping
 - Edge cases: empty dialogue, long text, mixed scripts
+- Audio-based subtitle generation via STT
 """
+
+from pathlib import Path
+from unittest.mock import MagicMock
 
 from kora.engines.script import EpisodeScript
 from kora.engines.subtitle import (
@@ -15,6 +19,7 @@ from kora.engines.subtitle import (
     SubtitleTrack,
     TimedSubtitle,
 )
+from kora.engines.tts import STTResult
 
 
 class TestSubtitleConfig:
@@ -306,3 +311,119 @@ class TestArabicEdgeCases:
         )
         track = gen.generate_from_script(script)
         assert "بِسْمِ" in track.subtitles[0].text
+
+
+class TestGenerateFromAudio:
+    """Tests for SubtitleGenerator.generate_from_audio()."""
+
+    def test_generate_from_audio_with_segments(self):
+        """Test subtitle generation from audio with STT segments."""
+        mock_stt = MagicMock()
+        mock_stt.transcribe_with_timestamps.return_value = STTResult(
+            text="مرحبا بالعالم",
+            language="ar",
+            duration=3.0,
+            segments=[
+                {"start": 0.0, "end": 1.5, "text": "مرحبا"},
+                {"start": 1.5, "end": 3.0, "text": "بالعالم"},
+            ],
+        )
+
+        gen = SubtitleGenerator()
+        track = gen.generate_from_audio(
+            audio_path=Path("test.wav"),
+            stt_engine=mock_stt,
+            episode_id="ep01",
+        )
+
+        assert isinstance(track, SubtitleTrack)
+        assert track.episode_id == "ep01"
+        assert track.language == "ar"
+        assert len(track.subtitles) == 2
+        assert track.subtitles[0].text == "مرحبا"
+        assert track.subtitles[0].start_seconds == 0.0
+        assert track.subtitles[0].end_seconds == 1.5
+        assert track.subtitles[1].text == "بالعالم"
+
+    def test_generate_from_audio_empty_segments(self):
+        """Test subtitle generation when STT returns no segments."""
+        mock_stt = MagicMock()
+        mock_stt.transcribe_with_timestamps.return_value = STTResult(
+            text="مرحبا",
+            language="ar",
+            duration=2.0,
+            segments=[],
+        )
+
+        gen = SubtitleGenerator()
+        track = gen.generate_from_audio(
+            audio_path=Path("test.wav"),
+            stt_engine=mock_stt,
+        )
+
+        # Should create a single subtitle for the full text
+        assert len(track.subtitles) == 1
+        assert track.subtitles[0].text == "مرحبا"
+        assert track.subtitles[0].start_seconds == 0.0
+        assert track.subtitles[0].end_seconds == 2.0
+
+    def test_generate_from_audio_filters_short_segments(self):
+        """Test that very short segments (< 0.1s) are filtered out."""
+        mock_stt = MagicMock()
+        mock_stt.transcribe_with_timestamps.return_value = STTResult(
+            text="مرحبا",
+            language="ar",
+            duration=2.0,
+            segments=[
+                {"start": 0.0, "end": 0.05, "text": "م"},  # Too short
+                {"start": 0.0, "end": 2.0, "text": "مرحبا"},  # Valid
+            ],
+        )
+
+        gen = SubtitleGenerator()
+        track = gen.generate_from_audio(
+            audio_path=Path("test.wav"),
+            stt_engine=mock_stt,
+        )
+
+        # Only the valid segment should be included
+        assert len(track.subtitles) == 1
+        assert track.subtitles[0].text == "مرحبا"
+
+    def test_generate_from_audio_empty_text(self):
+        """Test subtitle generation when STT returns empty text."""
+        mock_stt = MagicMock()
+        mock_stt.transcribe_with_timestamps.return_value = STTResult(
+            text="",
+            language="ar",
+            duration=0.0,
+            segments=[],
+        )
+
+        gen = SubtitleGenerator()
+        track = gen.generate_from_audio(
+            audio_path=Path("test.wav"),
+            stt_engine=mock_stt,
+        )
+
+        assert len(track.subtitles) == 0
+
+    def test_generate_from_audio_preserves_config(self):
+        """Test that subtitle config is preserved from generator."""
+        mock_stt = MagicMock()
+        mock_stt.transcribe_with_timestamps.return_value = STTResult(
+            text="test",
+            language="en",
+            duration=1.0,
+            segments=[{"start": 0.0, "end": 1.0, "text": "test"}],
+        )
+
+        cfg = SubtitleConfig(font_size=36, rtl=False)
+        gen = SubtitleGenerator(config=cfg)
+        track = gen.generate_from_audio(
+            audio_path=Path("test.wav"),
+            stt_engine=mock_stt,
+        )
+
+        assert track.config.font_size == 36
+        assert track.config.rtl is False

@@ -1,55 +1,59 @@
 {
-  "description": "Scene still image with character + background. Primary production image workflow.",
-  "purpose": "Generate keyframe for each shot. 80% of episode shots use this workflow.",
+  "description": "Scene still generation using FLUX.1 dev FP8 — multi-character scenes.",
+  "purpose": "Generate scene stills for episode shots with multiple characters.",
   "settings": {
-    "resolution": "1920x1080",
-    "steps": 28,
-    "cfg": 5.5,
+    "resolution": "832x480",
+    "steps": 20,
+    "cfg": 3.5,
+    "guidance": 3.5,
+    "sampler": "euler",
+    "scheduler": "normal",
     "batch_size": 1,
     "output_format": "png"
   },
-  "notes": "This is the workhorse workflow. Generate approved stills, then apply camera motion in FFmpeg/DaVinci montage.",
   "nodes": {
     "1": {
       "class_type": "UNETLoader",
       "inputs": {
-        "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
+        "unet_name": "flux1-dev-fp8.safetensors",
         "weight_dtype": "default"
       }
     },
     "2": {
-      "class_type": "CLIPLoader",
+      "class_type": "DualCLIPLoader",
       "inputs": {
-        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
-        "type": "wan",
-        "device": "default"
+        "clip_name1": "clip_l.safetensors",
+        "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+        "type": "flux"
       }
     },
     "3": {
       "class_type": "VAELoader",
       "inputs": {
-        "vae_name": "wan2.2_vae.safetensors"
+        "vae_name": "ae.safetensors"
       }
     },
     "4": {
-      "class_type": "CLIPTextEncode",
+      "class_type": "CLIPTextEncodeFlux",
       "inputs": {
-        "text": "{{scene_prompt}}, {{character_prompt}}, {{location_prompt}}, leave empty space at the bottom for Arabic subtitles, 16:9 composition",
-        "clip": ["2", 0]
+        "clip": ["2", 0],
+        "clip_l": "{{prompt}}",
+        "t5xxl": "{{prompt}}",
+        "guidance": 3.5
       }
     },
     "5": {
-      "class_type": "CLIPTextEncode",
+      "class_type": "FluxGuidance",
       "inputs": {
-        "text": "real person, celebrity, real football logo, watermark, distorted face, extra fingers, blurry, photorealistic",
-        "clip": ["2", 0]
+        "conditioning": ["4", 0],
+        "guidance": 3.5
       }
     },
     "6": {
       "class_type": "EmptyLatentImage",
       "inputs": {
-        "width": 1920,
-        "height": 1080,
+        "width": 832,
+        "height": 480,
         "batch_size": 1
       }
     },
@@ -57,14 +61,14 @@
       "class_type": "KSampler",
       "inputs": {
         "model": ["1", 0],
-        "positive": ["4", 0],
+        "positive": ["5", 0],
         "negative": ["5", 0],
         "latent_image": ["6", 0],
         "seed": "{{seed}}",
-        "steps": 28,
-        "cfg": 5.5,
-        "sampler_name": "dpmpp_2m",
-        "scheduler": "karras",
+        "steps": 20,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "normal",
         "denoise": 1.0
       }
     },
@@ -79,7 +83,7 @@
       "class_type": "SaveImage",
       "inputs": {
         "images": ["8", 0],
-        "filename_prefix": "{{shot_id}}_still"
+        "filename_prefix": "{{scene_id}}_{{shot_id}}"
       }
     }
   }

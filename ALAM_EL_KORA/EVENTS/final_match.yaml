@@ -1,0 +1,57 @@
+# Final Match Event — مباراة نهائي
+# Used during tournament finals
+
+event_type: final_match
+category: tournament
+priority: high
+
+# Trigger conditions
+triggers:
+  - final_match
+  - final_pre_match
+  - final_post_match
+  - final_penalty_shootout
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: episode
+    title_template: "النهائي: {home_club} ضد {away_club}"
+    description_template: "اللحظة الحاسمة: من سيتوج بطل {tournament_name}؟"
+    characters_involved: [players, coaches, presidents, commentator, fans]
+    conflict_type: club_vs_club
+    comedy_angle: final_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على نهائي {tournament_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع النهائي؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_excitement
+
+  - universe: LEGENDS
+    format: episode
+    title_template: "النهائي الأسطوري: {home_club} ضد {away_club}"
+    description_template: "كيف سيبدو هذا النهائي في عالم الأساطير؟"
+    characters_involved: [legendary_players, narrator]
+    conflict_type: club_vs_club
+    comedy_angle: mythic_final
+
+# Required assets
+assets:
+  - final_template
+  - club_crests
+  - trophy_template
+  - confetti_effects
+  - championship_music
+  - crowd_cheering_sounds
+  - fireworks_sounds
+
+# Quality checklist
+qc_checks:
+  - club_names_correct
+  - tournament_name_correct
+  - final_logic_correct
+  - no_real_clubs
+  - brand_compliance

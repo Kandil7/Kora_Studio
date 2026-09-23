@@ -1,0 +1,82 @@
+# Legends: Pharaoh Hamza — حمزة الفرعوني
+# Legends: Hamza as a pharaoh-like figure
+
+idea_id: legends_pharaoh_hamza
+universe: LEGENDS
+format: episode
+priority: medium
+turnaround: 1 week
+
+# Concept
+title: "حمزة الفرعوني"
+title_en: "Pharaoh Hamza"
+description: "في عالم الأساطير، يصبح hamza فرعوناً يحكم كرة القدم. يواجه تحديات من ملوك آخرين ويثبت أنه يستحق العرش."
+description_en: "In the legends world, Hamza becomes a pharaoh who rules football. He faces challenges from other kings and proves he deserves the throne."
+
+# Characters involved
+characters:
+  primary:
+    - id: hamza
+      role: pharaoh
+      screen_time: 40%
+    - id: ragheb_tayeb
+      role: grand vizier
+      screen_time: 25%
+    - id: hossam
+      role: royal advisor
+      screen_time: 20%
+  supporting:
+    - id: abu_salah
+      role: royal commentator
+      screen_time: 15%
+
+# Story structure
+setup: "حمزة يصبح فرعوناً لمصرfootball"
+rising_action:
+  - "يواجه تحديات من ملوك آخرين"
+  - "يثبت مهاراته في مباريات أسطورية"
+  - "يجمع حلفاء من دول أخرى"
+climax: "مباراة نهائية ضد ملك أوروبي"
+resolution: "حمزة يثبت أنه الفرعون الحقيقي لكرة القدم"
+
+# Comedy elements
+comedy_type: epic_comedy
+humor_style: anachronism, exaggeration
+running_gag: "كل شخص يتحدث بطريقة فرعونية"
+emotional_beat: "الإثبات الذاتي"
+
+# Content pieces
+content_pieces:
+  - format: episode
+    duration: "8-12 min"
+    platform: YouTube
+    title_template: "حمزة الفرعوني — الأسطورة"
+    description_template: "كيف أصبح hamza فرعوناً لكرة القدم؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "لحظة تتويج hamza كفرعون"
+    description_template: "من لاعب إلى فرعون"
+
+# Assets needed
+assets:
+  - pyramid_background
+  - ancient_egypt_background
+  - character_portraits (hamza as pharaoh)
+  - epic_music
+  - crowd_cheering_sounds
+  - crown_template
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency (LEGENDS rules)
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  Medium priority — good for brand mythology.
+  Requires more visual effects but has high production value.

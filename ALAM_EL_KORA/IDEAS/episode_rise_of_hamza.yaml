@@ -1,0 +1,95 @@
+# Rise of Hamza Idea — صعود حمزة
+# Episode: Hamza's rise from unknown to star
+
+idea_id: episode_rise_of_hamza
+universe: PRIME
+format: episode
+priority: high
+turnaround: 2 weeks
+
+# Concept
+title: "صعود حمزة"
+title_en: "The Rise of Hamza"
+description: "قصة hamza من لاعب مجهول في نادي النيل إلى نجم الدوري. يمر بعقبات كثيرة — إصابة، خلاف مع المدرب، ضغوط جماهيرية."
+description_en: "Hamza's story from an unknown player at Nile FC to league star. He faces many obstacles — injury, conflict with the coach, fan pressure."
+
+# Characters involved
+characters:
+  primary:
+    - id: hamza
+      role: protagonist
+      screen_time: 40%
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 25%
+    - id: hossam
+      role: coach
+      screen_time: 20%
+  supporting:
+    - id: abu_salah
+      role: commentator
+      screen_time: 15%
+
+# Story structure
+setup: "hamza لاعب صغير في نادي النيل — لا أحد يعرفه"
+rising_action:
+  - "hamza يحصل على فرصة اللعب في مباراة مهمة"
+  - "يسجل هدفاً حاسماً"
+  - "يصبح نجم الفريق"
+  - "يصاب في مباراة حاسمة"
+  - "يعود أقوى من قبل"
+climax: "hamza يسجل هدف الفوز في نهائي الدوري"
+resolution: "hamza يصبح نجم الدوري ونادي النيل يفوز بالبطولة"
+
+# Comedy elements
+comedy_type: character_comedy
+humor_style: underdog_story, physical comedy
+running_gag: "hamza يتعثر في كل مرة يحاول التألق"
+emotional_beat: "hamza ي证明 himself"
+
+# Content pieces
+content_pieces:
+  - format: episode
+    duration: "10-15 min"
+    platform: YouTube
+    title_template: "صعود hamza — من المجهول إلى النجم"
+    description_template: "كيف تطور hamza من لاعب صغير إلى نجم الدوري؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "لحظة تغيير hamza"
+    description_template: "من اللاعب المجهول إلى نجم الفريق"
+
+  - format: short
+    duration: "30-60s"
+    platform: Instagram Reels
+    title_template: "hamza — الهدف الذي غيّر كل شيء"
+    description_template: "الهدف الذي جعل hamza نجماً"
+
+# Assets needed
+assets:
+  - stadium_background
+  - training_ground_background
+  - hospital_background
+  - character_portraits (all involved)
+  - match_graphics
+  - crowd_sounds
+  - goal_sounds
+  - injury_sounds
+  - comeback_music
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency
+  - character_voice_match
+  - character_arc_complete
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  High priority — this is the protagonist's origin story.
+  Sets up the entire Season 1 arc.
+  Requires more visual assets but has high emotional impact.

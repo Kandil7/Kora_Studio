@@ -62,6 +62,15 @@ class Asset(BaseModel):
     shot_id: str | None = None  # which shot this belongs to
     qc_status: str = "pending"  # pending, passed, rejected
     qc_notes: str = ""
+    # Plan Section 12: missing fields
+    project: str = ""  # project name (e.g., "alam_el_kora")
+    location: str = ""  # location reference
+    outfit: str = ""  # approved outfit key for character
+    universe: str = "alam_el_kora"  # universe identifier
+    canon_status: str = "approved"  # approved, pending, rejected
+    controls: dict[str, str] = Field(default_factory=dict)  # ComfyUI control mappings
+    dimensions: str = ""  # e.g., "1024x1024"
+    fps: float = 24.0  # frames per second
 
 
 def compute_checksum(path: Path, algorithm: str = "sha256") -> str:
@@ -176,3 +185,66 @@ class AssetRegistry:
 
     def count(self) -> int:
         return len(self._assets)
+
+
+class ShotRegistry:
+    """Registry for shot-to-asset mappings (Plan Section 12.2).
+
+    Maps shot IDs to their required and generated assets.
+    """
+
+    def __init__(self) -> None:
+        self._shots: dict[str, dict[str, list[str]]] = {}
+
+    def register_shot(
+        self,
+        shot_id: str,
+        required_assets: list[str] | None = None,
+        generated_assets: list[str] | None = None,
+    ) -> None:
+        """Register a shot with its asset requirements."""
+        self._shots[shot_id] = {
+            "required": required_assets or [],
+            "generated": generated_assets or [],
+        }
+
+    def add_generated_asset(self, shot_id: str, asset_id: str) -> None:
+        """Add a generated asset to a shot."""
+        if shot_id not in self._shots:
+            self._shots[shot_id] = {"required": [], "generated": []}
+        if asset_id not in self._shots[shot_id]["generated"]:
+            self._shots[shot_id]["generated"].append(asset_id)
+
+    def get_shot_assets(self, shot_id: str) -> dict[str, list[str]]:
+        """Get all assets for a shot."""
+        return self._shots.get(shot_id, {"required": [], "generated": []})
+
+    def get_missing_assets(self, shot_id: str) -> list[str]:
+        """Get required assets that haven't been generated yet."""
+        shot = self._shots.get(shot_id, {})
+        required = set(shot.get("required", []))
+        generated = set(shot.get("generated", []))
+        return sorted(required - generated)
+
+    def is_shot_complete(self, shot_id: str) -> bool:
+        """Check if all required assets for a shot have been generated."""
+        return len(self.get_missing_assets(shot_id)) == 0
+
+    def list_incomplete_shots(self) -> list[str]:
+        """List all shots with missing assets."""
+        return [sid for sid in self._shots if not self.is_shot_complete(sid)]
+
+    def list_complete_shots(self) -> list[str]:
+        """List all complete shots."""
+        return [sid for sid in self._shots if self.is_shot_complete(sid)]
+
+    def get_completion_stats(self) -> dict[str, int]:
+        """Get completion statistics."""
+        total = len(self._shots)
+        complete = len(self.list_complete_shots())
+        return {
+            "total_shots": total,
+            "complete": complete,
+            "incomplete": total - complete,
+            "completion_pct": round(complete / total * 100, 1) if total > 0 else 0.0,
+        }

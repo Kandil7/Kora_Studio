@@ -36,11 +36,13 @@ class ShotType(str, Enum):
     OVER_SHOULDER = "over_shoulder"
     INSERT = "insert"
 
+
 class VisualMethod(str, Enum):
     STILL_PLUS_CAMERA = "still_plus_camera"  # 80% of shots
-    WAN_I2V = "wan_i2v"                      # 20% hero shots
-    LIP_SYNC = "lip_sync"                    # Dialogue shots
-    OVERLAY = "overlay"                       # Graphics/text
+    WAN_I2V = "wan_i2v"  # 20% hero shots
+    LIP_SYNC = "lip_sync"  # Dialogue shots
+    OVERLAY = "overlay"  # Graphics/text
+
 
 class ShotStatus(str, Enum):
     DRAFT = "draft"
@@ -48,6 +50,7 @@ class ShotStatus(str, Enum):
     MOTION_RENDERED = "motion_rendered"
     LIP_SYNC_RENDERED = "lip_sync_rendered"
     QC_PASSED = "qc_passed"
+
 
 class Shot(BaseModel):
     id: str
@@ -79,20 +82,63 @@ def _build_i2v_workflow(self, request: VideoGenRequest) -> dict[str, Any]:
     """Build ComfyUI workflow for Wan 2.2 Image-to-Video generation."""
     # Upload reference image to ComfyUI
     image_filename = self._upload_image(request.input_image)
-    
+
     return {
         "100": {"class_type": "LoadImage", "inputs": {"image": image_filename}},
-        "37": {"class_type": "UNETLoader", "inputs": {"unet_name": "wan2.2_ti2v_5B_fp16.safetensors", "weight_dtype": "default"}},
-        "38": {"class_type": "CLIPLoader", "inputs": {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan", "device": "default"}},
+        "37": {
+            "class_type": "UNETLoader",
+            "inputs": {"unet_name": "wan2.2_ti2v_5B_fp16.safetensors", "weight_dtype": "default"},
+        },
+        "38": {
+            "class_type": "CLIPLoader",
+            "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default",
+            },
+        },
         "39": {"class_type": "VAELoader", "inputs": {"vae_name": "wan2.2_vae.safetensors"}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": request.prompt, "clip": ["38", 0]}},
-        "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "low quality, blurry, distorted", "clip": ["38", 0]}},
-        "55": {"class_type": "Wan22ImageToVideoLatent", "inputs": {"vae": ["39", 0], "image": ["100", 0], "width": request.width, "height": request.height, "length": request.num_frames, "batch_size": 1}},
+        "6": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": request.prompt, "clip": ["38", 0]},
+        },
+        "7": {
+            "class_type": "CLIPTextEncode",
+            "inputs": {"text": "low quality, blurry, distorted", "clip": ["38", 0]},
+        },
+        "55": {
+            "class_type": "Wan22ImageToVideoLatent",
+            "inputs": {
+                "vae": ["39", 0],
+                "image": ["100", 0],
+                "width": request.width,
+                "height": request.height,
+                "length": request.num_frames,
+                "batch_size": 1,
+            },
+        },
         "48": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["37", 0], "shift": 8.0}},
-        "3": {"class_type": "KSampler", "inputs": {"model": ["48", 0], "positive": ["6", 0], "negative": ["7", 0], "latent_image": ["55", 0], "seed": request.seed, "steps": request.num_inference_steps, "cfg": request.cfg_scale, "sampler_name": "uni_pc", "scheduler": "simple", "denoise": 1.0}},
+        "3": {
+            "class_type": "KSampler",
+            "inputs": {
+                "model": ["48", 0],
+                "positive": ["6", 0],
+                "negative": ["7", 0],
+                "latent_image": ["55", 0],
+                "seed": request.seed,
+                "steps": request.num_inference_steps,
+                "cfg": request.cfg_scale,
+                "sampler_name": "uni_pc",
+                "scheduler": "simple",
+                "denoise": 1.0,
+            },
+        },
         "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["39", 0]}},
         "29": {"class_type": "CreateVideo", "inputs": {"images": ["8", 0], "fps": request.fps}},
-        "30": {"class_type": "SaveVideo", "inputs": {"video": ["29", 0], "filename_prefix": f"{request.id}_i2v", "format": "mp4"}}
+        "30": {
+            "class_type": "SaveVideo",
+            "inputs": {"video": ["29", 0], "filename_prefix": f"{request.id}_i2v", "format": "mp4"},
+        },
     }
 ```
 

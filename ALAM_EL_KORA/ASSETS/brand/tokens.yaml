@@ -1,0 +1,259 @@
+# عالم الكورة — Brand Tokens
+# This file defines all visual identity tokens for the brand.
+# Used by ComfyUI prompts, CSS, and asset generation scripts.
+
+brand:
+  name_ar: "عالم الكورة"
+  name_en: "ALAM EL KORA"
+  tagline: "كل كورة ليها حكاية"
+  tagline_en: "Every ball has a story"
+  type: "Storyworld IP"
+  logo_concept: "بوابة المدرج — geometric arch representing stadium entrance"
+
+colors:
+  primary:
+    name_ar: "كحلي ليلي"
+    name_en: "Navy"
+    hex: "#0B1F3A"
+    rgb: [11, 31, 58]
+    usage: "Backgrounds, headers, logo, titles"
+    ratio: 60
+
+  accent:
+    name_ar: "ذهبي معتّق"
+    name_en: "Antique Gold"
+    hex: "#C99A2E"
+    rgb: [201, 154, 46]
+    usage: "Logo highlights, gold accents, championship elements"
+    ratio: 10
+
+  neutral:
+    name_ar: "عاجي فاتح"
+    name_en: "Ivory"
+    hex: "#F4F1EA"
+    rgb: [244, 241, 234]
+    usage: "Body text, comfortable backgrounds"
+    ratio: 20
+
+  secondary:
+    name_ar: "أخضر ملعب"
+    name_en: "Pitch Green"
+    hex: "#1F6B4F"
+    rgb: [31, 107, 79]
+    usage: "Football indicators, stat boards, pitch elements"
+    ratio: 7
+
+  urgent:
+    name_ar: "برتقالي حماسي"
+    name_en: "Urgent Orange"
+    hex: "#E56B2F"
+    rgb: [229, 107, 47]
+    usage: "Breaking news, trend cards, CTAs"
+    ratio: 3
+
+typography:
+  display:
+    family: "Cairo"
+    weight: "ExtraBold"
+    usage: "Titles, headlines, thumbnails"
+    fallback: "Arial, sans-serif"
+
+  body:
+    family: "Tajawal"
+    weight: "Regular"
+    usage: "Body text, dialogue, subtitles"
+    fallback: "Arial, sans-serif"
+
+  data:
+    family: "IBM Plex Sans Arabic"
+    weight: "Medium"
+    usage: "Statistics, tables, data overlays"
+    fallback: "monospace"
+
+  english:
+    family: "Space Grotesk"
+    weight: "Medium"
+    usage: "English text when needed"
+    fallback: "sans-serif"
+
+logo:
+  concept: "بوابة المدرج"
+  description: "Geometric arch shape representing a stadium entrance or players tunnel. Inside the arch: a subtle circular element suggesting a football."
+  variants:
+    - name: "primary"
+      file: "aek_logo_primary.svg"
+      usage: "Website, banners, presentations"
+    - name: "mark"
+      file: "aek_logo_mark.svg"
+      usage: "Account icons, watermark"
+    - name: "monochrome_light"
+      file: "aek_logo_monochrome_light.svg"
+      usage: "Navy/dark backgrounds"
+    - name: "monochrome_dark"
+      file: "aek_logo_monochrome_dark.svg"
+      usage: "Light backgrounds"
+    - name: "horizontal"
+      file: "aek_logo_horizontal.svg"
+      usage: "Video intros, YouTube banner"
+    - name: "stacked"
+      file: "aek_logo_stacked.svg"
+      usage: "Profile pictures, posts"
+    - name: "watermark"
+      file: "aek_watermark.png"
+      usage: "Video corner, 35-50% opacity"
+
+universes:
+  prime:
+    name_ar: "الكون الأساسي"
+    name_en: "PRIME"
+    icon: "stadium_arch_with_football"
+    color_primary: "#0B1F3A"
+    color_accent: "#C99A2E"
+    description: "Foundation reality — Canon episodes"
+
+  trendverse:
+    name_ar: "كون التريندات"
+    name_en: "TRENDVERSE"
+    icon: "lightning_bolt_in_circle"
+    color_primary: "#E56B2F"
+    color_accent: "#0B1F3A"
+    description: "Real-time trend reactions — Shorts"
+
+  what_if:
+    name_ar: "كون ماذا لو؟"
+    name_en: "WHAT IF"
+    icon: "branching_path_question_mark"
+    color_primary: "#6B21A8"
+    color_accent: "#C99A2E"
+    description: "Speculative scenarios — Post-launch"
+
+  chaos:
+    name_ar: "كون الفوضى"
+    name_en: "CHAOS"
+    icon: "broken_whistle"
+    color_primary: "#DC2626"
+    color_accent: "#F97316"
+    description: "Pure comedy — Post-launch"
+
+  legends:
+    name_ar: "كون الأساطير"
+    name_en: "LEGENDS"
+    icon: "crowned_flame"
+    color_primary: "#C99A2E"
+    color_accent: "#0B1F3A"
+    description: "Mythic versions — Post-launch"
+
+  mockumentary:
+    name_ar: "وثائقيات خيالية"
+    name_en: "MOCKUMENTARY"
+    icon: "documentary_camera_film"
+    color_primary: "#6B7280"
+    color_accent: "#F4F1EA"
+    description: "Fake documentaries — Post-launch"
+
+clubs:
+  nile_fc:
+    name_ar: "نادي النيل"
+    name_en: "Nile FC"
+    colors:
+      primary: "#D32F2F"
+      secondary: "#FFD700"
+      tertiary: "#FFFFFF"
+    region: "egypt"
+    dramatic_flaw: "الإدارة تريد البطولات الآن ولو أضرت بالمستقبل"
+
+  fortress_fc:
+    name_ar: "نادي القلعة"
+    name_en: "Fortress FC"
+    colors:
+      primary: "#FFFFFF"
+      secondary: "#000000"
+      tertiary: "#FFD700"
+    region: "egypt"
+    dramatic_flaw: "لا يثق في المواهب الجديدة"
+
+  sky_hilal_fc:
+    name_ar: "الهلال السماوي"
+    name_en: "Sky Hilal FC"
+    colors:
+      primary: "#1E40AF"
+      secondary: "#FFFFFF"
+      tertiary: "#C99A2E"
+    region: "gulf"
+    dramatic_flaw: "ضغط الفوز المستمر يقتل الهدوء"
+
+  madrid_royal_fc:
+    name_ar: "مدريد الملكي"
+    name_en: "Madrid Royal FC"
+    colors:
+      primary: "#FFFFFF"
+      secondary: "#1E3A5F"
+      tertiary: "#C99A2E"
+    region: "europe"
+    dramatic_flaw: "يبتلع المواهب قبل أن تنضج"
+
+broadcast:
+  scoreboard:
+    dimensions:
+      landscape: [1920, 1080]
+      vertical: [1080, 1920]
+    elements:
+      - "club_name_ar"
+      - "club_crest"
+      - "score"
+      - "match_minute"
+      - "tournament_name"
+
+  breaking_news:
+    dimensions:
+      lower_third: [1920, 200]
+      fullscreen: [1920, 1080]
+    elements:
+      - "trendverse_icon"
+      - "headline_text"
+      - "source_label"
+
+  lower_thirds:
+    dimensions: [1920, 150]
+    elements:
+      - "character_name"
+      - "character_role"
+      - "club_affiliation"
+
+social:
+  youtube_thumbnail:
+    dimensions: [1280, 720]
+    safe_area: "center"
+    max_text_words: 4
+    elements:
+      - "logo_mark_top_left"
+      - "character_face_large"
+      - "headline_text"
+      - "conflict_element"
+
+  tiktok_cover:
+    dimensions: [1080, 1920]
+    safe_area: "center_vertical"
+    max_text_words: 5
+    elements:
+      - "character_face"
+      - "headline_text"
+      - "universe_icon"
+    bottom_safe_zone: "20%"
+
+  instagram_post:
+    dimensions: [1080, 1080]
+    elements:
+      - "logo_mark"
+      - "content_image"
+      - "caption_overlay"
+
+subtitles:
+  font: "Cairo ExtraBold"
+  color_primary: "#F4F1EA"
+  color_highlight: "#C99A2E"
+  color_urgent: "#E56B2F"
+  outline_color: "#0B1F3A"
+  outline_width: 3
+  position: "bottom_center"
+  safe_zone_above: "15%"

@@ -1,131 +1,176 @@
-# STT Integration — QwenCleo-ASR
+# STT Integration — CohereX (Primary) + QwenCleo (Fallback)
 
-**Added:** v1.1.0
-**Engine:** `QwenCleoSTTEngine` in `kora/engines/tts.py`
-**Model:** `mohammedaly22/QwenCleo-ASR` (1.7B params, Apache-2.0)
-**Status:** Production-ready
+**Added:** v1.1.0 (QwenCleo), v2.2.0 (CohereX)
+**Primary Engine:** `CohereXSTTEngine` in `kora/engines/stt.py`
+**Fallback Engine:** `QwenCleoSTTEngine` in `kora/engines/tts.py`
+**Status:** CohereX wired, model download gated (requires HF terms acceptance)
 
 ---
 
 ## Overview
 
-QwenCleo-ASR is the speech-to-text engine for Kora Studio, replacing the earlier Whisper placeholder. It is purpose-built for Egyptian Arabic and Arabic/English code-switching — the exact dialect mix used in Kora's comedy scripts.
+Kora Studio's STT pipeline uses **CohereX** (Cohere Transcribe Arabic) as the primary speech-to-text engine, with **QwenCleo-ASR** as fallback. CohereX outperforms Whisper Large v3 on Arabic and provides VAD-chunked transcription + forced alignment + diarization.
 
-### Why QwenCleo-ASR
+### Why CohereX
 
-| Model | WER (overall) | WER (code-switching) | Egyptian Arabic | License |
-|-------|--------------|---------------------|----------------|---------|
-| **QwenCleo-ASR** | **19.85%** | **20.75%** | **Purpose-built** | Apache-2.0 |
-| Metro-ASR Small | 28.15% | 28.71% | Arabic general | Apache-2.0 |
-| Whisper Medium | 63.94% | 50.54% | Poor dialect handling | MIT |
-| whisper-large-v3-turbo | — | — | MSA-leaning | MIT |
+| Model | Avg WER (Arabic) | VAD | Forced Alignment | Diarization | License |
+|-------|-----------------|-----|-----------------|-------------|---------|
+| **CohereX (cohere-transcribe-arabic)** | **25.87** | ✅ Built-in | ✅ Word-level | ✅ Speaker IDs | Apache-2.0 |
+| QwenCleo-ASR | 19.85 (Egyptian) | ❌ External | ✅ Word-level | ❌ No | Apache-2.0 |
+| Whisper Large v3 | 36.86 | ❌ External | ❌ Segment-only | ❌ No | MIT |
 
-QwenCleo-ASR achieves the lowest WER on Egyptian Arabic benchmarks and handles code-switching (Arabic ↔ English) naturally — critical for Kora's comedy scripts that mix dialects.
+**Decision (ADR-013 updated):** CohereX as primary because:
+1. **VAD built-in** — no external VAD dependency, handles silence/noise detection natively
+2. **Forced alignment** — word-level timestamps via `coherex.align()` with wav2vec2 models
+3. **Diarization** — speaker identification for multi-speaker episodes (future use)
+4. **Pipeline simplicity** — single package (`coherex`) handles VAD + ASR + alignment + diarization
+5. **WER 25.87** — acceptable for Arabic; QwenCleo (19.85) retained as fallback for Egyptian-specific tasks
 
 ### Key Features
 
-- **Egyptian-aware normalization** — handles dialect-specific text normalization
-- **Code-switching** — seamless Arabic ↔ English transcription
-- **Word-level timestamps** — forced alignment for subtitle timing
+- **VAD-chunked transcription** — audio split into speech segments, transcribed in batches
+- **Forced alignment** — word-level timestamps via wav2vec2 alignment models
+- **Arabic-optimized** — supports `ar` language code with Arabic wav2vec2 alignment model
 - **Lazy model loading** — GPU memory only allocated on first `transcribe()` call
-- **Falls back gracefully** — timestamp extraction failures fall back to basic transcription
+- **Graceful fallback** — alignment failures fall back to VAD segment timestamps
 
 ---
 
 ## Installation
 
 ```bash
-# Install the STT dependency
-pip install qwencleo-asr
+# Install CohereX (primary STT)
+pip install coherex
 
-# Or via Kora's optional dependency
-pip install -e ".[stt]"
+# QwenCleo (fallback) — already installed
+pip install qwencleo-asr
 ```
 
 ### Requirements
 
-- **GPU:** NVIDIA CUDA GPU with ≥4 GB VRAM (RTX 5000 16GB recommended)
-- **CUDA:** 11.8+ (tested with CUDA 13.0)
-- **PyTorch:** 2.0+ (tested with 2.11.0+cu128)
-- **Disk:** ~3.5 GB for model weights (downloaded on first use)
+| Requirement | CohereX | QwenCleo |
+|-------------|---------|----------|
+| GPU | NVIDIA CUDA ≥4 GB VRAM | NVIDIA CUDA ≥4 GB VRAM |
+| CUDA | 11.8+ (tested 13.0) | 11.8+ (tested 13.0) |
+| PyTorch | 2.8+ (tested 2.11.0+cu128) | 2.0+ (tested 2.11.0+cu128) |
+| Disk | ~2 GB (VAD + alignment models) | ~4.1 GB (model weights) |
+| HF Token | Required for gated model | Not required |
 
 ---
 
 ## Usage
 
-### Basic Transcription
+### CohereX (Primary)
+
+```python
+from pathlib import Path
+from kora.engines.stt import CohereXSTTEngine, CohereXConfig
+
+# Default config (Arabic, CUDA, bfloat16)
+engine = CohereXSTTEngine()
+
+# Custom config
+config = CohereXConfig(
+    model_name="CohereLabs/cohere-transcribe-arabic-07-2026",
+    device="cuda:0",
+    compute_type="bfloat16",
+    language="ar",
+    batch_size=8,
+    chunk_size=30,
+    vad_method="pyannote",
+)
+engine = CohereXSTTEngine(config)
+
+# Basic transcription
+result = engine.transcribe(Path("audio.wav"), language="ar")
+print(result.text)  # Transcribed text
+print(result.language)  # "ar"
+print(result.duration)  # 3.0 (seconds)
+
+# With timestamps (forced alignment)
+result = engine.transcribe_with_timestamps(Path("audio.wav"), language="ar")
+for seg in result.segments:
+    print(f"{seg['start']:.2f}s - {seg['end']:.2f}s: {seg['text']}")
+```
+
+### QwenCleo (Fallback)
 
 ```python
 from pathlib import Path
 from kora.engines.tts import QwenCleoSTTEngine
 
 engine = QwenCleoSTTEngine(device="cuda:0")
-result = engine.transcribe(Path("audio.wav"))
-
-print(result.text)  # Transcribed text
-print(result.language)  # Detected language ("Arabic", "English")
+result = engine.transcribe(Path("audio.wav"), language="ar")
+print(result.text)
 ```
 
-### With Timestamps
+### Audio-Based Subtitle Generation
 
 ```python
-result = engine.transcribe_with_timestamps(Path("audio.wav"))
+from pathlib import Path
+from kora.engines.subtitle import SubtitleGenerator
+from kora.engines.stt import CohereXSTTEngine
 
-for segment in result.segments:
-    print(f"{segment['start']:.2f}s - {segment['end']:.2f}s: {segment['text']}")
-```
+# Transcribe audio → create timed subtitles
+stt = CohereXSTTEngine()
+gen = SubtitleGenerator()
+track = gen.generate_from_audio(
+    audio_path=Path("episode_audio.wav"),
+    stt_engine=stt,
+    episode_id="ep01",
+    language="ar",
+)
 
-### Language Hints
-
-```python
-# Arabic (default)
-result = engine.transcribe(audio, language="ar")
-
-# English
-result = engine.transcribe(audio, language="en")
-
-# MSA (maps to Arabic internally)
-result = engine.transcribe(audio, language="msa")
-
-# Auto-detect (pass None)
-result = engine.transcribe(audio, language=None)
+# Save as ASS or SRT
+gen.save_ass(track, Path("subtitles.ass"))
+gen.save_srt(track, Path("subtitles.srt"))
 ```
 
 ---
 
 ## Configuration
 
-### Constructor Parameters
+### CohereXConfig
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `model_id` | `"mohammedaly22/QwenCleo-ASR"` | HuggingFace model identifier |
-| `device` | `"cuda:0"` | PyTorch device (GPU) |
-| `dtype` | `"bfloat16"` | Model precision (bfloat16 recommended for Turing+) |
-| `max_new_tokens` | `256` | Maximum tokens to generate per transcription |
+| `model_name` | `"CohereLabs/cohere-transcribe-arabic-07-2026"` | HuggingFace model ID |
+| `device` | `"cuda:0"` | PyTorch device |
+| `compute_type` | `"bfloat16"` | Precision (`bfloat16`, `float16`, `float32`) |
+| `language` | `"ar"` | Default language code |
+| `batch_size` | `8` | VAD chunks per generate() call |
+| `chunk_size` | `30` | Max seconds per chunk (Cohere limit: 35s) |
+| `vad_method` | `"pyannote"` | VAD backend (`pyannote` or `silero`) |
+| `download_root` | `None` | Cache directory for model files |
+| `use_auth_token` | `None` | HuggingFace token for gated model |
+| `max_new_tokens` | `256` | Max tokens per transcription |
+| `punctuation` | `True` | Add punctuation to output |
 
 ### RTX 5000 Profile
 
 ```python
-engine = QwenCleoSTTEngine(
-    model_id="mohammedaly22/QwenCleo-ASR",
+config = CohereXConfig(
     device="cuda:0",
-    dtype="bfloat16",  # Turing sm_75 supports bf16
-    max_new_tokens=512,  # Increase for longer segments
+    compute_type="bfloat16",  # Turing sm_75 supports bf16
+    batch_size=8,
+    chunk_size=30,
+    vad_method="pyannote",  # Better accuracy than silero
 )
+engine = CohereXSTTEngine(config)
 ```
 
 ### VRAM Budget
 
-| Component | Estimated |
-|-----------|-----------|
-| Model weights | ~3.4 GB |
-| KV cache | ~0.5 GB |
-| Audio embeddings | ~0.1 GB |
-| Runtime overhead | ~0.5 GB |
-| **Total** | **~4.5 GB** |
+| Component | CohereX | QwenCleo |
+|-----------|---------|----------|
+| Model weights | ~1.5 GB | ~4.08 GB |
+| VAD model (Pyannote) | ~0.5 GB | N/A |
+| Alignment model (wav2vec2) | ~1.2 GB | N/A |
+| KV cache | ~0.3 GB | ~0.3 GB |
+| CUDA overhead | ~0.5 GB | ~0.3 GB |
+| **Total** | **~4.0 GB** | **~4.7 GB** |
 
-Fits comfortably on RTX 5000 (16 GB). Leaves ~11.5 GB for other engines.
+Both fit comfortably on RTX 5000 (16 GB). CohereX uses less VRAM despite more features.
 
 ---
 
@@ -135,8 +180,9 @@ Fits comfortably on RTX 5000 (16 GB). Leaves ~11.5 GB for other engines.
 
 ```
 BaseSTTEngine (ABC)
-├── QwenCleoSTTEngine    ← production (Egyptian Arabic)
-└── PlaceholderSTTEngine ← test double
+├── CohereXSTTEngine       ← primary (Cohere Transcribe Arabic)
+├── QwenCleoSTTEngine     ← fallback (Egyptian Arabic)
+└── PlaceholderSTTEngine  ← test double
 ```
 
 ### Interface
@@ -163,31 +209,47 @@ class STTResult(BaseModel):
     confidence: float = 0.0  # Confidence score (0-1)
 ```
 
-### Data Flow
+### CohereX Data Flow
 
 ```
-Audio File → QwenCleoSTTEngine._ensure_model()
+Audio File → CohereXSTTEngine._ensure_model()
   ↓ (lazy load)
-QwenCleoASR(model_id, device, dtype)
+coherex.load_model(model_name, device, compute_type, vad_method)
   ↓
-asr.transcribe(audio, language, normalize)
+CohereAsrPipeline (model + VAD + processor)
   ↓
-STTResult(text, language, duration, confidence)
+pipeline.transcribe(audio, language, chunk_size)
+  ↓ (VAD segmentation)
+vad_segments → merge_chunks(chunk_size) → batch transcribe
+  ↓
+TranscriptionResult(segments[{start, end, text}], language)
   ↓ (if timestamps requested)
-Qwen3ASRModel.transcribe(return_time_stamps=True)
+coherex.align(segments, align_model, align_metadata, audio, device)
+  ↓ (forced alignment via wav2vec2)
+AlignedTranscriptionResult(segments[{start, end, text, words[]}])
   ↓
-ForcedAlignResult → segments[{start, end, text}]
+STTResult(text, language, segments, duration)
+```
+
+### Module Structure
+
+```
+kora/engines/stt.py          ← CohereXSTTEngine (primary)
+kora/engines/tts.py          ← QwenCleoSTTEngine (fallback), BaseSTTEngine, STTResult
+kora/engines/subtitle.py     ← SubtitleGenerator.generate_from_audio()
+tests/unit/test_stt.py       ← 11 tests for CohereXSTTEngine
+tests/unit/test_subtitle.py  ← 5 tests for generate_from_audio
 ```
 
 ---
 
 ## Lazy Loading
 
-QwenCleoSTTEngine does **not** load the model on instantiation. The model is loaded on the first call to `transcribe()` or `transcribe_with_timestamps()`.
+Both engines do **not** load the model on instantiation:
 
 ```python
-# This does NOT load the model
-engine = QwenCleoSTTEngine()
+# This does NOT load any model
+engine = CohereXSTTEngine()
 
 # Model loads here (first transcribe call)
 result = engine.transcribe(audio)
@@ -196,7 +258,7 @@ result = engine.transcribe(audio)
 result = engine.transcribe(audio2)
 ```
 
-This means:
+Benefits:
 - No GPU memory used until actually needed
 - Safe to create engines in configuration/setup code
 - Model stays loaded for the engine's lifetime (no repeated load/unload)
@@ -205,58 +267,84 @@ This means:
 
 ## Timestamp Extraction
 
-`transcribe_with_timestamps()` uses the underlying `Qwen3ASRModel` with forced alignment:
+### CohereX (Forced Alignment)
 
-1. Calls `model.transcribe(return_time_stamps=True)`
-2. Extracts word-level `start`/`end` times from `ForcedAlignResult.words`
-3. Returns segments as `[{start, end, text}, ...]`
-4. Falls back to basic `transcribe()` if timestamp extraction fails
+`transcribe_with_timestamps()` uses CohereX's VAD + forced alignment:
+
+1. VAD segments audio into speech chunks
+2. Each chunk transcribed via `pipeline.transcribe()`
+3. `coherex.align()` applies wav2vec2 forced alignment
+4. Returns word-level `{start, end, text, score}` per word
+5. Falls back to VAD segment timestamps on alignment failure
 
 ```python
 result = engine.transcribe_with_timestamps(audio)
 # result.segments = [
 #   {"start": 0.0, "end": 0.52, "text": "مرحبا"},
-#   {"start": 0.52, "end": 1.10, "text": "بيك"},
+#   {"start": 0.52, "end": 1.10, "text": "بالعالم"},
 # ]
-# result.duration = 1.10  # From last segment's end time
+# result.duration = 1.10
 ```
+
+### QwenCleo (Forced Alignment)
+
+`transcribe_with_timestamps()` uses the underlying `Qwen3ASRModel`:
+
+1. Calls `model.transcribe(return_time_stamps=True)`
+2. Extracts word-level `start`/`end` times from `ForcedAlignResult.words`
+3. Falls back to basic `transcribe()` if timestamp extraction fails
 
 ---
 
 ## Language Mapping
 
-| Input Code | Mapped To | Notes |
-|-----------|-----------|-------|
-| `"ar"` | `"Arabic"` | Egyptian Arabic (primary) |
-| `"en"` | `"English"` | English segments |
-| `"msa"` | `"Arabic"` | Modern Standard Arabic |
-| `None` | `None` | Auto-detect by model |
-| other | passed through | Model handles unknown codes |
+| Input Code | CohereX | QwenCleo | Notes |
+|-----------|---------|----------|-------|
+| `"ar"` | `"ar"` (passed through) | `"Arabic"` | Egyptian Arabic (primary) |
+| `"en"` | `"en"` (passed through) | `"English"` | English segments |
+| `"msa"` | `"ar"` | `"Arabic"` | Modern Standard Arabic |
+| `None` | Error (requires explicit) | `None` (auto-detect) | CohereX requires language |
+
+**Important:** CohereX does not perform language detection — always pass an explicit language code.
 
 ---
 
 ## Error Handling
 
-### ImportError
-
-If `qwencleo-asr` is not installed:
+### ImportError (coherex not installed)
 
 ```python
-engine = QwenCleoSTTEngine()
+engine = CohereXSTTEngine()
 engine.transcribe(audio)
-# ImportError: qwencleo-asr is required for QwenCleoSTTEngine.
-# Install with: pip install qwencleo-asr
+# ImportError: coherex is required for CohereXSTTEngine.
+# Install with: pip install coherex
 ```
 
-### Timestamp Fallback
+### ImportError (qwen-asr transformers conflict)
 
-If forced alignment fails:
+CohereX requires `transformers>=5.4.0`. If `qwen-asr` is installed with `transformers==4.57.6`, there will be a dependency conflict. Resolution:
+
+```bash
+pip install transformers>=5.4.0  # Upgrade transformers
+# qwen-asr may need reinstall: pip install --force-reinstall qwen-asr
+```
+
+### Alignment Fallback
+
+If forced alignment fails (e.g., short audio, no alignable characters):
 
 ```python
 result = engine.transcribe_with_timestamps(audio)
-# WARNING: Timestamp extraction failed, falling back to basic: <error>
-# result.segments = []  # Empty — no timestamps
-# result.text still contains the transcription
+# WARNING: Forced alignment failed, falling back to VAD segments: <error>
+# result.segments = [{start, end, text}]  # VAD-level timestamps (less precise)
+# result.text still contains the full transcription
+```
+
+### Unsupported Language
+
+```python
+result = engine.transcribe(audio, language="fr")
+# ValueError: Unsupported language 'fr'. Cohere Transcribe supports: en, fr, de, es, ...
 ```
 
 ---
@@ -265,30 +353,26 @@ result = engine.transcribe_with_timestamps(audio)
 
 ### Unit Tests
 
-11 tests in `tests/unit/test_tts.py::TestQwenCleoSTTEngine`:
-
-| Test | What it verifies |
-|------|-----------------|
-| `test_init_defaults` | Default constructor parameters |
-| `test_init_custom` | Custom constructor parameters |
-| `test_transcribe_calls_model` | Basic transcription flow |
-| `test_transcribe_language_mapping` | Language code mapping (ar, en, msa) |
-| `test_transcribe_import_error` | ImportError when package missing |
-| `test_transcribe_with_timestamps` | Word-level timestamp extraction |
-| `test_transcribe_with_timestamps_fallback` | Graceful fallback on timestamp failure |
-| `test_transcribe_returns_stt_result` | Returns correct STTResult type |
-| `test_lazy_model_loading` | Model not loaded until transcribe() |
-| `test_model_loaded_once` | Single instantiation across calls |
-| `test_implements_base_stt` | Implements BaseSTTEngine interface |
+| File | Tests | Coverage |
+|------|-------|----------|
+| `tests/unit/test_stt.py` | 11 | CohereXSTTEngine (config, lazy load, transcribe, timestamps, fallback) |
+| `tests/unit/test_subtitle.py` | 5 | generate_from_audio (segments, empty, short filter, config) |
+| `tests/unit/test_tts.py` | 11 | QwenCleoSTTEngine (existing) |
 
 ### Running Tests
 
 ```bash
-# STT-specific tests
+# CohereX STT tests
+pytest tests/unit/test_stt.py -v
+
+# Subtitle audio tests
+pytest tests/unit/test_subtitle.py::TestGenerateFromAudio -v
+
+# QwenCleo tests
 pytest tests/unit/test_tts.py::TestQwenCleoSTTEngine -v
 
-# Full test suite
-pytest tests/unit/ -v
+# All STT-related tests
+pytest tests/unit/test_stt.py tests/unit/test_subtitle.py tests/unit/test_tts.py -v
 ```
 
 ---
@@ -297,20 +381,19 @@ pytest tests/unit/ -v
 
 ### Subtitle Generation
 
-STT timestamps feed into subtitle timing:
-
 ```
-Audio → QwenCleoSTTEngine.transcribe_with_timestamps()
-  → segments[{start, end, text}]
-  → SubtitleEngine (ASS/SRT generation)
+Audio → CohereXSTTEngine.transcribe_with_timestamps()
+  → STTResult.segments[{start, end, text}]
+  → SubtitleGenerator.generate_from_audio()
+  → SubtitleTrack
+  → ASS/SRT export
+  → FFmpeg burn-in
 ```
 
 ### Script Verification (QC)
 
-Transcription compared against approved script:
-
 ```
-Approved Script → QwenCleoSTTEngine.transcribe()
+Approved Script → CohereXSTTEngine.transcribe()
   → STTResult.text
   → compare with script
   → QC Rule: major mismatch → BLOCKER
@@ -322,17 +405,19 @@ After video rendering, audio can be re-transcribed to verify TTS output matches 
 
 ---
 
-## Comparison with Previous Approach
+## Comparison: CohereX vs QwenCleo vs Whisper
 
-| Aspect | Whisper (Placeholder) | QwenCleo-ASR |
-|--------|----------------------|---------------|
-| Status | Placeholder only | Production-ready |
-| Egyptian WER | ~64% | 19.85% |
-| Code-switching | Poor | 20.75% WER |
-| Timestamps | None | Word-level forced alignment |
-| VRAM | ~3 GB | ~4.5 GB |
-| License | MIT | Apache-2.0 |
-| Normalization | None | Egyptian-aware |
+| Aspect | CohereX | QwenCleo-ASR | Whisper Large v3 |
+|--------|---------|---------------|-----------------|
+| Status | **Primary** | Fallback | Not used |
+| Arabic WER | 25.87 | 19.85 (Egyptian) | 36.86 |
+| VAD | Built-in (Pyannote/Silero) | External | External |
+| Forced Alignment | ✅ (wav2vec2) | ✅ (internal) | ❌ |
+| Diarization | ✅ (pyannote) | ❌ | ❌ |
+| VRAM | ~4.0 GB | ~4.7 GB | ~3 GB |
+| License | Apache-2.0 | Apache-2.0 | MIT |
+| Language Detection | ❌ (requires explicit) | ✅ (auto-detect) | ✅ (auto-detect) |
+| Package | `coherex` | `qwencleo-asr` | `openai-whisper` |
 
 ---
 
@@ -344,3 +429,5 @@ After video rendering, audio can be re-transcribed to verify TTS output matches 
 | Batch transcription | Low | Multiple files in parallel |
 | Custom vocabulary | Low | Football terms, character names |
 | Confidence-based QC | Medium | Flag low-confidence segments |
+| Diarization for multi-speaker | Low | Use CohereX's pyannote diarization |
+| Egyptian dialect fine-tune | Low | Fine-tune CohereX on Egyptian data |

@@ -1,0 +1,59 @@
+# Penalty Drama Event — دراما ركلات الجزاء
+# Used when a penalty shootout or dramatic penalty occurs
+
+event_type: penalty_drama
+category: match
+priority: high
+
+# Trigger conditions
+triggers:
+  - penalty_awarded
+  - penalty_shootout_start
+  - penalty_saved
+  - penalty_missed
+  - penalty_scored
+  - shootout_won
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "ركلة جزاء: {player_name} يواجه {goalkeeper_name}"
+    description_template: "لحظة الحقيقة؟ {player_name} من أمام المرمى"
+    characters_involved: [player, goalkeeper, coach, commentator]
+    conflict_type: player_vs_player
+    comedy_angle: psychological_duel
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على ركلة جزاء {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع ركلة الحسم؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_nervousness
+
+  - universe: CHAOS
+    format: short
+    title_template: "ركلة جزاء بدون حارس"
+    description_template: "ماذا لو اختفى الحارس تماماً؟"
+    characters_involved: [trickster, goalkeeper]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_penalty
+
+# Required assets
+assets:
+  - penalty_template
+  - player_portrait
+  - goalkeeper_portrait
+  - match_graphics
+  - crowd_sounds
+  - heartbeat_sound
+  - whistle_sound
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - goalkeeper_name_correct
+  - penalty_rules_correct
+  - no_real_players
+  - brand_compliance

@@ -1,18 +1,18 @@
 # Kora Studio — Project Completion Roadmap
 
-## v1.1.0 — Full System Status
+## v2.4.0 — Full System Status
 
-**Last updated:** 2026-09-18
-**Status:** Code-Complete, Golden Episode Validated, NAMAA Voice Cloning Integrated, Trend Research Integrated, 1007 Tests Passing
+**Last updated:** 2026-09-21
+**Status:** Animagine XL 4.0 Integration — Style Gate System, NAMAA Auto-Fallback
 
 | Component | Status | Tests | Coverage | Notes |
 |-----------|--------|-------|----------|-------|
 | **CLI** | ✅ Complete | 60+ | 70% | 31 commands |
 | **Script Generation** | ✅ Complete | 35+ | 98% | Ollama (qwen3.5:9b) |
-| **TTS (edge-tts)** | ✅ Complete | 27+ | 90% | Arabic, SHA256 caching, retry |
-| **TTS (NAMAA)** | ✅ Complete | 28+ | 90% | Voice cloning via Chatterbox (MIT) |
+| **TTS (edge-tts)** | ✅ Complete | 27+ | 90% | Arabic, SHA256 caching, retry (primary) |
+| **TTS (NAMAA)** | ⚠️ Blocked | 28+ | 90% | Requires torch==2.6.0 (auto-fallback to edge-tts) |
 | **Voice Bible** | ✅ Complete | 8+ | 97% | Character → voice reference mapping |
-| **Per-Scene TTS Routing** | ✅ Complete | 4+ | 99% | NAMAA (cloned) / edge-tts (default) |
+| **Per-Scene TTS Routing** | ✅ Complete | 4+ | 99% | NAMAA (cloned) / edge-tts (primary) |
 | **Timeline** | ✅ Complete | 12+ | 100% | JSON-based, frame-accurate |
 | **Timeline Compiler** | ✅ Complete | 28+ | 100% | FFmpeg filter graph + NVENC |
 | **QC** | ✅ Complete | 17+ | 93% | 16 rules |
@@ -35,17 +35,27 @@
 | **World Bible** | ✅ Complete | 42+ | 97% | 6 universes, 20+ clubs |
 | **STT (QwenCleo)** | ✅ Complete | 15+ | 90% | Egyptian Arabic ASR |
 | **Trend Research** | ✅ Complete | 44+ | 95% | Agent-Reach v1.5.0 (15+ platforms, MIT) |
-| **Visual Generation** | ⚠️ Ready | 21+ | 99% | ComfyUI not installed |
+| **Visual Generation** | 🔧 In Progress | 21+ | 99% | Animagine XL 4.0 (Style Gate pending) |
+| **Canon System** | ✅ Complete | 29 | 100% | Story continuity enforcement |
+| **Script QC 9-Criteria** | ✅ Complete | 60 | 100% | 9-criteria review + visual semantic QC |
+| **Shot-List Generator** | ✅ Complete | 21 | 100% | Script→shots, ComfyUI prompts |
+| **Lip-Sync Pipeline** | ✅ Complete | 19 | 100% | Dialogue planner, voice direction |
+| **Analytics Feedback** | ✅ Complete | 22 | 100% | Comment clustering, sentiment |
+| **Content Multiplier** | ✅ Complete | 20 | 100% | Multi-format, idea scoring |
+| **Brand Visual Prompts** | ✅ Complete | 19 | 100% | Logo, icons, crest, thumbnails |
+| **Publishing Enhancements** | ✅ Complete | 20 | 100% | Disclaimers, metadata optimization |
+| **Asset Registry Enhanced** | ✅ Complete | 14 | 100% | Missing fields, ShotRegistry |
+| **Prompt Packs** | ✅ Complete | 21 | 100% | Organized prompts, launch checklist |
 
 ## Test Coverage Summary
 
 | Metric | Value |
 |--------|-------|
-| Total Tests | 1007 |
-| Test Coverage | 90.21% |
-| Modules at 100% | 7 |
-| Modules at 95%+ | 12 |
-| Modules at 90%+ | 18 |
+| Total Tests | 1458 |
+| Test Coverage | 90%+ |
+| Modules at 100% | 12 |
+| Modules at 95%+ | 15 |
+| Modules at 90%+ | 20 |
 
 ## Completion Phases
 
@@ -142,7 +152,34 @@ kora validate
 kora system test-providers
 ```
 
-### Phase 4: Publishing OAuth (v2.0)
+### Phase 4: Prompt Engine Implementation (Complete)
+
+**Goal:** Implement the full `alam_el_kora_prompt_engine_v1.md` plan across 10 phases
+
+**Status:** ✅ All 10 phases complete — 10 new engines, 245 new tests
+
+**Phases:**
+1. **Canon System** — CanonTracker, conflict detection, YAML persistence (29 tests)
+2. **Script QC Upgrade** — 9-criteria review, visual semantic QC, episode QC (60 tests)
+3. **Shot-List Generator** — Script→shots, visual method assignment, ComfyUI prompts (21 tests)
+4. **Lip-Sync Pipeline** — Dialogue planner, voice direction map, lip-sync QC (19 tests)
+5. **Analytics Feedback Loop** — Comment clustering, sentiment analysis, insights (22 tests)
+6. **Content Multiplier** — Multi-format output, idea scoring, trend triage (20 tests)
+7. **Brand Visual Prompts** — Logo, icons, crest, thumbnail director (19 tests)
+8. **Publishing Enhancements** — Disclaimer system, metadata, platform optimization (20 tests)
+9. **Asset Registry Completion** — Missing fields, ShotRegistry (14 tests)
+10. **Prompt Packs + Launch Checklist** — Organized prompts, pre-flight checklist (21 tests)
+
+**Commands:**
+```bash
+# Run all new tests
+python -m pytest tests/unit/test_canon.py tests/unit/test_script_qc_upgrade.py tests/unit/test_semantic_qc.py tests/unit/test_shot_list.py tests/unit/test_lipsync.py tests/unit/test_analytics.py tests/unit/test_content_multiplier.py tests/unit/test_brand_visuals.py tests/unit/test_publishing.py tests/unit/test_asset_registry_enhanced.py tests/unit/test_prompt_packs.py -v
+
+# Run full test suite
+python -m pytest tests/unit/ -q
+```
+
+### Phase 5: Publishing OAuth (v2.0)
 
 **Goal:** Automated upload to YouTube/TikTok
 

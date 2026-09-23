@@ -1,0 +1,57 @@
+# Stadium Incident Event — حادث ملعب
+# Used when something happens at the stadium
+
+event_type: stadium_incident
+category: club
+priority: medium
+
+# Trigger conditions
+triggers:
+  - stadium_incident
+  - fan_trouble
+  - pitch_invasion
+  - stadium_damage
+  - weather_delay
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "حادث في ملعب {stadium_name}"
+    description_template: "ماذا حدث في {stadium_name} وأثناء مباراة {club_name}؟"
+    characters_involved: [fans, security, president, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: stadium_chaos
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على حادث {stadium_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع الحادث؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_reaction
+
+  - universe: CHAOS
+    format: short
+    title_template: "الملعب يختفي"
+    description_template: "ماذا لو اختفى الملعب تماماً أثناء المباراة؟"
+    characters_involved: [trickster, players]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_stadium
+
+# Required assets
+assets:
+  - stadium_background
+  - crowd_sounds
+  - alarm_sounds
+  - security_sounds
+  - weather_sounds
+
+# Quality checklist
+qc_checks:
+  - stadium_name_correct
+  - club_name_correct
+  - incident_description_appropriate
+  - no_real_stadiums
+  - no_real_clubs
+  - brand_compliance

@@ -1,0 +1,56 @@
+# Transfer News Event — خبر انتقال
+# Used when a player transfer is announced
+
+event_type: transfer_news
+category: match
+priority: high
+
+# Trigger conditions
+triggers:
+  - transfer_announced
+  - transfer_rumor
+  - transfer_completed
+  - transfer_deadline_day
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "انتقال: {player_name} من {from_club} إلى {to_club}"
+    description_template: "صفقة القرن؟ {player_name} ينتقل إلى {to_club}"
+    characters_involved: [player, president_from, president_to, agent, commentator]
+    conflict_type: player_vs_club
+    comedy_angle: transfer_melodrama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على انتقال {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع صفقة {player_name}؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_shock
+
+  - universe: CHAOS
+    format: short
+    title_template: "الانتقال العكسي: {player_name}"
+    description_template: "ماذا لو عكسنا الصفقة تماماً؟"
+    characters_involved: [trickster, player]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_transfer
+
+# Required assets
+assets:
+  - transfer_card_template
+  - player_portrait
+  - club_crests
+  - press_conference_background
+  - signature_sound
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - club_names_correct
+  - no_real_players
+  - no_real_clubs
+  - transfer_logic_make_sense
+  - brand_compliance

@@ -1,0 +1,57 @@
+# Trophy Ceremony Event — حفل التتويج
+# Used during trophy presentations
+
+event_type: trophy_ceremony
+category: tournament
+priority: medium
+
+# Trigger conditions
+triggers:
+  - trophy_presentation
+  - trophy_celebration
+  - trophy_speech
+  - trophy_parade
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "تتويج: {club_name} يرفع الكأس"
+    description_template: "لحظة المجد: {club_name} يرفع كأس {tournament_name}"
+    characters_involved: [players, coach, president, fans]
+    conflict_type: none
+    comedy_angle: celebration_chaos
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على تتويج {club_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع تتويج البطل؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_celebration
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "تاريخ التتويجات في {club_name}"
+    description_template: "كيف تطورت لحظات التتويج عبر التاريخ"
+    characters_involved: [historians, players, fans]
+    conflict_type: none
+    comedy_angle: documentary_celebration
+
+# Required assets
+assets:
+  - trophy_template
+  - club_crest
+  - confetti_effects
+  - championship_music
+  - crowd_cheering_sounds
+  - fireworks_sounds
+  - podium_background
+
+# Quality checklist
+qc_checks:
+  - club_name_correct
+  - tournament_name_correct
+  - celebration_content_appropriate
+  - no_real_clubs
+  - brand_compliance

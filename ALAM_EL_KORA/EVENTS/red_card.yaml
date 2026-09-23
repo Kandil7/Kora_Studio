@@ -1,0 +1,56 @@
+# Red Card Event — بطاقة حمراء
+# Used when a player receives a red card
+
+event_type: red_card
+category: match
+priority: high
+
+# Trigger conditions
+triggers:
+  - red_card_given
+  - second_yellow_card
+  - violent_conduct
+  - denial_of_goal_scoring_opportunity
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "بطاقة حمراء: {player_name} يُطرد"
+    description_template: "ماذا فعل {player_name} ليحصل على البطاقة الحمراء؟"
+    characters_involved: [player, referee, coach, commentator]
+    conflict_type: player_vs_player
+    comedy_angle: dramatic_expulsion
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على طرد {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع البطاقة الحمراء؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_anger
+
+  - universe: CHAOS
+    format: short
+    title_template: "البطاقة الحمراء العكسية"
+    description_template: "ماذا لو حصل الحكم على البطاقة الحمراء بدلاً من اللاعب؟"
+    characters_involved: [trickster, referee]
+    conflict_type: chaos_vs_order
+    comedy_angle: role_reversal
+
+# Required assets
+assets:
+  - red_card_template
+  - player_portrait
+  - referee_portrait
+  - match_graphics
+  - whistle_sound
+  - crowd_reaction_sounds
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - reason_for_red_card_clear
+  - no_real_players
+  - no_real_referees
+  - brand_compliance

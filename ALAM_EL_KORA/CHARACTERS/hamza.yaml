@@ -89,6 +89,7 @@ character:
       happy: "wide grin, thumbs up"
       sad: "looking down, shoulders slumped"
       shocked: "eyes wide, hands on head"
+      nervous: "biting lip, fidgeting hands"
     animation_rules:
       idle: "shift weight, occasional stretch"
       run: "dynamic sprint, jersey flowing"

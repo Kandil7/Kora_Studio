@@ -1,4 +1,4 @@
-"""عالم الكورة API — FastAPI backend for web dashboard.
+"""Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API â€” FastAPI backend for web dashboard.
 
 Provides:
 - Episode management (list, get, assemble, render)
@@ -23,7 +23,7 @@ from kora import __version__
 from kora.apps.api.brand_routes import router as brand_router
 from kora.apps.api.world_routes import router as world_router
 
-# ── Response Models ───────────────────────────────────────────────────────────
+# â”€â”€ Response Models â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 class HealthResponse(BaseModel):
@@ -86,26 +86,26 @@ class BatchSummary(BaseModel):
     progress: str = "0%"
 
 
-# ── App Setup ─────────────────────────────────────────────────────────────────
+# â”€â”€ App Setup â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """App lifespan — startup/shutdown events."""
+    """App lifespan â€” startup/shutdown events."""
     # Startup
     yield
     # Shutdown
 
 
 app = FastAPI(
-    title="عالم الكورة API",
+    title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API",
     description="Arabic comedy episode production system",
     version=__version__,
     lifespan=lifespan,
 )
 
 
-# ── Static Files ──────────────────────────────────────────────────────────────
+# â”€â”€ Static Files â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -120,13 +120,13 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-# ── Routers ──────────────────────────────────────────────────────────────────
+# â”€â”€ Routers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 app.include_router(brand_router)
 app.include_router(world_router)
 
 
-# ── Health Endpoints ──────────────────────────────────────────────────────────
+# â”€â”€ Health Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -163,13 +163,13 @@ async def health_check() -> HealthResponse:
 async def root() -> dict[str, str]:
     """Root endpoint."""
     return {
-        "name": "عالم الكورة API",
+        "name": "Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API",
         "version": __version__,
         "docs": "/docs",
     }
 
 
-# ── Episode Endpoints ─────────────────────────────────────────────────────────
+# â”€â”€ Episode Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/api/episodes", response_model=list[EpisodeSummary])
@@ -262,7 +262,7 @@ async def delete_episode(episode_id: str) -> dict[str, str]:
     return {"status": "deleted", "episode_id": episode_id}
 
 
-# ── Character Endpoints ───────────────────────────────────────────────────────
+# â”€â”€ Character Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/api/characters", response_model=list[CharacterSummary])
@@ -327,7 +327,7 @@ async def validate_character(character_id: str) -> dict[str, str | list[str] | b
     }
 
 
-# ── Analytics Endpoints ───────────────────────────────────────────────────────
+# â”€â”€ Analytics Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/api/analytics", response_model=AnalyticsSummary)
@@ -347,7 +347,7 @@ async def get_analytics() -> AnalyticsSummary:
     )
 
 
-# ── Batch Endpoints ───────────────────────────────────────────────────────────
+# â”€â”€ Batch Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/api/batches", response_model=list[BatchSummary])
@@ -371,7 +371,7 @@ async def list_batches() -> list[BatchSummary]:
     ]
 
 
-# ── System Endpoints ──────────────────────────────────────────────────────────
+# â”€â”€ System Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.get("/api/system/status")
@@ -421,7 +421,7 @@ async def test_providers() -> dict[str, dict]:
         results["comfyui"] = {
             "available": healthy,
             "url": engine._base_url,
-            "error": "" if healthy else "Not reachable — ComfyUI not installed",
+            "error": "" if healthy else "Not reachable â€” ComfyUI not installed",
         }
     except Exception as e:
         results["comfyui"] = {
@@ -462,7 +462,7 @@ async def test_providers() -> dict[str, dict]:
     return results
 
 
-# ── WebSocket Endpoints ───────────────────────────────────────────────────────
+# â”€â”€ WebSocket Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 @app.websocket("/ws")
@@ -475,7 +475,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         # Send welcome
         welcome = WSMessage(
             type=MessageType.PONG,
-            data={"connection_id": conn_id, "message": "Connected to عالم الكورة"},
+            data={"connection_id": conn_id, "message": "Connected to Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø©"},
         )
         await websocket.send_text(welcome.to_json())
 
@@ -494,3 +494,274 @@ async def ws_stats() -> dict[str, int]:
     from kora.apps.api.websocket import ws_manager
 
     return ws_manager.get_stats()
+
+
+# â”€â”€ Music API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+@app.get("/api/music/tracks")
+async def list_music_tracks(mood: str | None = None) -> list[dict]:
+    """List music tracks in the library."""
+    from kora.engines.music import MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    tracks = lib.search(mood=MusicMood(mood) if mood else None)
+    return [t.model_dump() for t in tracks]
+
+
+@app.post("/api/music/tracks")
+async def add_music_track(file_path: str, title: str, mood: str = "neutral") -> dict:
+    """Add a music track to the library."""
+    from kora.engines.music import MusicLibrary, MusicMood
+
+    lib = MusicLibrary("projects/.kora/music")
+    track = lib.add_track(file_path, title, mood=MusicMood(mood))
+    return track.model_dump()
+
+
+@app.delete("/api/music/tracks/{track_id}")
+async def remove_music_track(track_id: str) -> dict:
+    """Remove a music track from the library."""
+    from kora.engines.music import MusicLibrary
+
+    lib = MusicLibrary("projects/.kora/music")
+    if lib.remove_track(track_id):
+        return {"removed": track_id}
+    raise HTTPException(status_code=404, detail="Track not found")
+
+
+# â”€â”€ SFX API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+@app.get("/api/sfx/entries")
+async def list_sfx_entries(category: str | None = None) -> list[dict]:
+    """List sound effects in the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entries = lib.search(category=SFXCategory(category) if category else None)
+    return [e.model_dump() for e in entries]
+
+
+@app.post("/api/sfx/entries")
+async def add_sfx_entry(file_path: str, title: str, category: str = "ambient") -> dict:
+    """Add a sound effect to the library."""
+    from kora.engines.sound_effects import SFXCategory, SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    entry = lib.add_sfx(file_path, title, category=SFXCategory(category))
+    return entry.model_dump()
+
+
+@app.delete("/api/sfx/entries/{sfx_id}")
+async def remove_sfx_entry(sfx_id: str) -> dict:
+    """Remove a sound effect from the library."""
+    from kora.engines.sound_effects import SFXLibrary
+
+    lib = SFXLibrary("projects/.kora/sfx")
+    if lib.remove_sfx(sfx_id):
+        return {"removed": sfx_id}
+    raise HTTPException(status_code=404, detail="SFX not found")
+
+
+# â”€â”€ Thumbnail API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+@app.post("/api/thumbnails/generate")
+async def generate_thumbnail(episode_id: str, title: str, platform: str = "youtube") -> dict:
+    """Generate a thumbnail for an episode."""
+    from kora.engines.thumbnail import ThumbnailEngine, ThumbnailPlatform, ThumbnailRequest
+
+    engine = ThumbnailEngine("projects/.kora/thumbnails")
+    req = ThumbnailRequest(
+        episode_id=episode_id,
+        title_arabic=title,
+        platform=ThumbnailPlatform(platform),
+    )
+    result = engine.generate(req)
+    return result.model_dump()
+
+
+# â”€â”€ Calendar API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+@app.get("/api/calendar/pieces")
+async def list_calendar_pieces(status: str | None = None) -> list[dict]:
+    """List content pieces in the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentStatus
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    pieces = cal.all_pieces
+    if status:
+        pieces = [p for p in pieces if p.status == ContentStatus(status)]
+    return [p.model_dump() for p in pieces]
+
+
+@app.post("/api/calendar/pieces")
+async def add_calendar_piece(
+    content_id: str, title: str, universe: str = "PRIME", fmt: str = "short"
+) -> dict:
+    """Add a content piece to the calendar."""
+    from kora.engines.content_calendar import ContentCalendar, ContentFormat
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    piece = cal.add_piece(content_id, title, universe=universe, format=ContentFormat(fmt))
+    return piece.model_dump()
+
+
+@app.get("/api/calendar/stats")
+async def calendar_stats() -> dict:
+    """Get calendar statistics."""
+    from kora.engines.content_calendar import ContentCalendar
+
+    cal = ContentCalendar("projects/.kora/calendar")
+    return cal.get_stats()
+
+
+# â”€â”€ Scheduling API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+
+@app.get("/api/schedule/episodes")
+async def list_episode_schedules() -> list[dict]:
+    """List all episode schedules."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    return [s.model_dump() for s in scheduler.all_schedules]
+
+
+@app.post("/api/schedule/episodes")
+async def create_episode_schedule(
+    episode_id: str, title: str, season: int = 1, episode: int = 0
+) -> dict:
+    """Create a new episode schedule."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    schedule = scheduler.create_schedule(episode_id, title, season=season, episode_number=episode)
+    return schedule.model_dump()
+
+
+@app.get("/api/schedule/conflicts")
+async def schedule_conflicts() -> list[dict]:
+    """Check for scheduling conflicts."""
+    from kora.engines.scheduling import EpisodeScheduler
+
+    scheduler = EpisodeScheduler("projects/.kora/schedules")
+    conflicts = scheduler.detect_conflicts()
+    return [c.model_dump() for c in conflicts]
+
+
+# ── Subtitle Endpoints ────────────────────────────────────────────────────────
+
+
+@app.get("/api/subtitles/{episode_id}")
+async def get_subtitles(episode_id: str) -> dict:
+    """Get English subtitle track for an episode."""
+    from kora.engines.subtitle_english import EnglishSubtitleTrack
+
+    track = EnglishSubtitleTrack(episode_id=episode_id)
+    return track.model_dump()
+
+
+@app.post("/api/subtitles/translate")
+async def translate_subtitles(episode_id: str, subtitles: list[dict]) -> dict:
+    """Translate Arabic subtitles to English."""
+    from kora.engines.subtitle_english import EnglishSubtitleEngine
+
+    engine = EnglishSubtitleEngine()
+    track = engine.translate_track(episode_id, subtitles)
+    return {
+        "episode_id": track.episode_id,
+        "total": len(track.subtitles),
+        "duration": track.total_duration,
+        "confidence": track.average_confidence,
+    }
+
+
+# ── Visual QC Endpoints ──────────────────────────────────────────────────────
+
+
+@app.get("/api/qc/check/{path:path}")
+async def qc_check_image(path: str) -> dict:
+    """Run QC checks on an image."""
+    from kora.engines.visual_qc import VisualQCEngine
+
+    engine = VisualQCEngine()
+    report = engine.check_image(path)
+    return report.model_dump()
+
+
+@app.get("/api/qc/check-dir/{path:path}")
+async def qc_check_directory(path: str) -> dict:
+    """Run QC checks on all images in a directory."""
+    from kora.engines.visual_qc import VisualQCEngine
+
+    engine = VisualQCEngine()
+    reports = engine.check_directory(path)
+    summary = engine.generate_summary(reports)
+    return summary
+
+
+# ── SEO Endpoints ─────────────────────────────────────────────────────────────
+
+
+@app.post("/api/seo/generate")
+async def seo_generate(
+    title_ar: str,
+    title_en: str,
+    episode: int = 0,
+    universe: str = "PRIME",
+    platform: str = "youtube",
+) -> dict:
+    """Generate SEO metadata for an episode."""
+    from kora.engines.seo import Platform as SEOPlatform
+    from kora.engines.seo import SEOEngine
+
+    engine = SEOEngine()
+    meta = engine.generate_metadata(
+        episode_title_ar=title_ar,
+        episode_title_en=title_en,
+        episode_number=episode if episode else None,
+        universe=universe,
+        platform=SEOPlatform(platform),
+    )
+    return meta.model_dump()
+
+
+@app.post("/api/seo/analyze")
+async def seo_analyze(
+    title_ar: str = "", title_en: str = "", tags: str = "", platform: str = "youtube"
+) -> list[dict]:
+    """Analyze SEO metadata and get recommendations."""
+    from kora.engines.seo import Platform as SEOPlatform
+    from kora.engines.seo import SEOEngine, SEOMetadata
+
+    engine = SEOEngine()
+    tag_list = [t.strip() for t in tags.split(",") if t.strip()] if tags else []
+    meta = SEOMetadata(title_ar=title_ar, title_en=title_en, tags=tag_list)
+    recs = engine.analyze_metadata(meta, SEOPlatform(platform))
+    return [r.model_dump() for r in recs]
+
+
+# ── Upload Endpoints ──────────────────────────────────────────────────────────
+
+
+@app.get("/api/upload/validate/{path:path}")
+async def upload_validate(path: str, platform: str = "youtube") -> dict:
+    """Validate a video file for upload."""
+    from kora.engines.video_upload import VideoUploadEngine
+
+    engine = VideoUploadEngine()
+    errors = engine.validate_video(path, platform)
+    return {"valid": len(errors) == 0, "errors": errors}
+
+
+@app.get("/api/upload/timing")
+async def upload_timing(platform: str = "youtube") -> dict:
+    """Get optimal upload times for a platform."""
+    from kora.engines.video_upload import VideoUploadEngine
+
+    engine = VideoUploadEngine()
+    timing = engine.calculate_optimal_upload_time(platform)
+    return timing

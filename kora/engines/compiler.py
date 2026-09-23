@@ -67,20 +67,26 @@ class TimelineCompiler:
         self._config = config or CompilerConfig()
 
     @staticmethod
-    def generate_ass(subtitles: list[SubtitleEntry], fps: int, output_path: Path) -> Path:
+    def generate_ass(
+        subtitles: list[SubtitleEntry],
+        fps: int,
+        output_path: Path,
+        resolution: tuple[int, int] = (1920, 1080),
+    ) -> Path:
         """Generate an ASS subtitle file from timeline SubtitleEntry list.
 
         Args:
             subtitles: List of SubtitleEntry from the timeline.
             fps: Timeline FPS for frame-to-time conversion.
             output_path: Path to write the ASS file.
+            resolution: Timeline resolution for PlayRes matching.
 
         Returns:
             Path to the generated ASS file.
         """
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
-        w, h = 1920, 1080  # ASS PlayRes matches timeline resolution
+        w, h = resolution
 
         header = f"""[Script Info]
 Title: عالم الكورة — Subtitles
@@ -282,25 +288,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 video_outputs.append(f"[{track_label}]")
 
             else:
-                # Multiple clips: concat with transitions
+                # Multiple clips: concat with optional transitions
                 clip_labels: list[str] = []
+                cumulative_duration = 0.0
+
                 for clip_idx, clip in enumerate(vtrack.clips):
                     input_label = f"video_{track_idx}_{clip_idx}"
                     duration_sec = clip.duration_frames / fps if clip.duration_frames > 0 else 5.0
 
+                    # Base scale/pad filter
+                    base_filter = (
+                        f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={self._config.background_color},"
+                        f"setsar=1,fps={fps}"
+                    )
+
+                    # Apply per-clip effects
+                    effect_filter = ""
+                    if clip.opacity < 1.0:
+                        effect_filter += f",colorchannelmixer=aa={clip.opacity}"
+                    if clip.scale != 1.0:
+                        sw = int(w * clip.scale)
+                        sh = int(h * clip.scale)
+                        effect_filter += f",scale={sw}:{sh}"
+
                     if clip.type == ClipType.IMAGE and clip.source_path:
                         cmd.extend(["-loop", "1", "-i", clip.source_path])
                         filter_parts.append(
-                            f"[{input_label}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
-                            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={self._config.background_color},"
-                            f"setsar=1,fps={fps},trim=duration={duration_sec},setpts=PTS-STARTPTS[{input_label}_trimmed]"
+                            f"[{input_label}:v]{base_filter}{effect_filter},"
+                            f"trim=duration={duration_sec},setpts=PTS-STARTPTS[{input_label}_trimmed]"
                         )
                     elif clip.type == ClipType.VIDEO and clip.source_path:
                         cmd.extend(["-i", clip.source_path])
                         filter_parts.append(
-                            f"[{input_label}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
-                            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color={self._config.background_color},"
-                            f"setsar=1,fps={fps},trim=duration={duration_sec},setpts=PTS-STARTPTS[{input_label}_trimmed]"
+                            f"[{input_label}:v]{base_filter}{effect_filter},"
+                            f"trim=duration={duration_sec},setpts=PTS-STARTPTS[{input_label}_trimmed]"
                         )
                     else:
                         cmd.extend(
@@ -311,15 +333,59 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                                 f"color=c={self._config.background_color}:s={w}x{h}:d={duration_sec}:r={fps}",
                             ]
                         )
-                        filter_parts.append(f"[{input_label}:v]null[{input_label}_trimmed]")
+                        if effect_filter:
+                            filter_parts.append(
+                                f"[{input_label}:v]{effect_filter}[{input_label}_trimmed]"
+                            )
+                        else:
+                            filter_parts.append(f"[{input_label}:v]null[{input_label}_trimmed]")
 
                     clip_labels.append(f"[{input_label}_trimmed]")
+                    cumulative_duration += duration_sec
 
-                # Concat all clips in this track
-                concat_inputs = "".join(clip_labels)
-                filter_parts.append(
-                    f"{concat_inputs}concat=n={len(clip_labels)}:v=1:a=0[{track_label}]"
-                )
+                # Apply transitions between clips using xfade
+                if len(clip_labels) == 1:
+                    filter_parts.append(f"{clip_labels[0]}null[{track_label}]")
+                else:
+                    # Chain xfade filters for transitions
+                    transition_duration = 0.5  # 0.5s crossfade default
+                    prev_label = clip_labels[0]
+
+                    for i in range(1, len(clip_labels)):
+                        next_label = clip_labels[i]
+                        out_label = f"xfade_{track_idx}_{i}"
+
+                        # Calculate offset: cumulative duration minus transition
+                        offset = cumulative_duration - (len(clip_labels) - i) * transition_duration
+                        if offset < 0:
+                            offset = 0
+
+                        # Get transition type from timeline
+                        transition_type = "fade"
+                        if timeline.transitions:
+                            for t in timeline.transitions:
+                                if t.clip_a_id and t.clip_b_id:
+                                    transition_type = t.type
+                                    break
+
+                        if transition_type == "crossfade":
+                            filter_parts.append(
+                                f"{prev_label}{next_label}xfade=transition=fade:duration={transition_duration}:offset={offset}[{out_label}]"
+                            )
+                        elif transition_type == "fade":
+                            filter_parts.append(
+                                f"{prev_label}{next_label}xfade=transition=fade:duration={transition_duration}:offset={offset}[{out_label}]"
+                            )
+                        else:
+                            # Cut: just concat
+                            filter_parts.append(
+                                f"{prev_label}{next_label}concat=n=2:v=1:a=0[{out_label}]"
+                            )
+
+                        prev_label = f"[{out_label}]"
+
+                    filter_parts.append(f"{prev_label}null[{track_label}]")
+
                 video_outputs.append(f"[{track_label}]")
 
         # ── Audio tracks ──────────────────────────────────────────────────

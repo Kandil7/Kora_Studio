@@ -279,7 +279,7 @@ class NamaaTTSEngine(BaseTTSEngine):
         from kora.providers.namaa import NamaaTTSProvider
 
         self._provider = NamaaTTSProvider(
-            cache_dir=cache_dir or Path("models/namaa"),
+            cache_dir=cache_dir or Path("D:/AI/models/namaa-tts"),
             device=device,
         )
         self._cache_dir = cache_dir

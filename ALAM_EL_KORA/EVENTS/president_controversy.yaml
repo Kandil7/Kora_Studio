@@ -1,0 +1,55 @@
+# President Controversy Event — جدل رئيس
+# Used when a club president is involved in controversy
+
+event_type: president_controversy
+category: club
+priority: medium
+
+# Trigger conditions
+triggers:
+  - president_controversy
+  - president_statement
+  - president_election
+  - president_resignation
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "جدل: رئيس {club_name} يثير الأزمة"
+    description_template: "ماذا قال رئيس {club_name} ولماذا أثار الجدل؟"
+    characters_involved: [president, coach, players, media]
+    conflict_type: player_vs_club
+    comedy_angle: political_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على جدل رئيس {club_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع أزمة الرئيس؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_politics
+
+  - universe: MOCKUMENTARY
+    format: mockumentary
+    title_template: "الرئيس: وثائقي عن {president_name}"
+    description_template: "قصة رئيس {club_name} وردود فعله المثيرة"
+    characters_involved: [president, coach, players, fans]
+    conflict_type: player_vs_club
+    comedy_angle: documentary_politics
+
+# Required assets
+assets:
+  - press_conference_background
+  - president_portrait
+  - club_crest
+  - news_ticker_sounds
+  - camera_flash_sounds
+
+# Quality checklist
+qc_checks:
+  - president_name_correct
+  - club_name_correct
+  - no_real_presidents
+  - no_real_clubs
+  - brand_compliance

@@ -1,0 +1,88 @@
+# Emergency Meeting Idea — اجتماع الطوارئ
+# Sketch: Emergency meeting after a devastating loss
+
+idea_id: sketch_emergency_meeting
+universe: PRIME
+format: sketch
+priority: high
+turnaround: 1 week
+
+# Concept
+title: "اجتماع الطوارئ بعد الخسارة"
+title_en: "Emergency Meeting After the Loss"
+description: "بعد خسارة مذلة 5-0، ي召集 رجب اجتماع طوارئ مع جميع اللاعبين والمدرب. كل شخص يلوم شخص آخر، والوضع يزداد سوءاً."
+description_en: "After a humiliating 5-0 loss, Ragab calls an emergency meeting with all players and staff. Everyone blames everyone else, and the situation spirals."
+
+# Characters involved
+characters:
+  primary:
+    - id: ragheb_tayeb
+      role: president
+      screen_time: 40%
+    - id: hossam
+      role: coach
+      screen_time: 30%
+    - id: hamza
+      role: player
+      screen_time: 20%
+  supporting:
+    - id: abu_salah
+      role: commentator
+      screen_time: 10%
+
+# Story structure
+setup: "خسارة نادي النيل 5-0 أمام نادي القلعة في الديربي"
+confrontation: "اجتماع طوارئ — الجميع يلوم الجميع"
+punchline: "الرئيس يلوم المدرب، المدرب يلوم اللاعبين، اللاعبين يلومون الحكم، الحكم يلوم الكرة"
+resolution: " يقررون أن المباراة كانت 'تمرين' وينسحبون"
+
+# Comedy elements
+comedy_type: situation_comedy
+humor_style: exaggeration, blame_game
+running_gag: "كل شخص يلوم شخص آخر"
+escalation: "اللوم يتصاعد من لاعبين إلى رئيس إلى حكم إلى كرة"
+
+# Content pieces
+content_pieces:
+  - format: sketch
+    duration: "3-5 min"
+    platform: YouTube
+    title_template: "اجتماع الطوارئ بعد خسارة 5-0"
+    description_template: "ماذا حدث في اجتماع الطوارئ بعد خسارة نادي النيل؟"
+
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "أغرب اجتماع طوارئ في تاريخ كرة القدم"
+    description_template: "لما الخسارة تبقى الجميع محتار"
+
+  - format: short
+    duration: "30-60s"
+    platform: Instagram Reels
+    title_template: "اجتماع الطوارئ — الجزء الأول"
+    description_template: "من يلوم من؟"
+
+# Assets needed
+assets:
+  - meeting_room_background
+  - character_portraits (all involved)
+  - whiteboard_template
+  - dramatic_music
+  - argument_sounds
+  - facepalm_sounds
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  This is a high-priority idea because:
+  1. It's a classic sports comedy trope
+  2. It introduces the main character dynamics
+  3. It can be produced quickly (minimal visual effects)
+  4. It's highly shareable on social media

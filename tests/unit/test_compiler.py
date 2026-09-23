@@ -141,7 +141,7 @@ class TestTimelineCompiler:
         cmd = compiler.build_command(timeline, "out.mp4")
         assert "img1.png" in cmd
         assert "img2.png" in cmd
-        assert "concat=" in " ".join(cmd) or "concat=n=" in " ".join(cmd)
+        assert "concat=" in " ".join(cmd) or "xfade=" in " ".join(cmd)
 
     def test_audio_track(self) -> None:
         compiler = TimelineCompiler()
@@ -591,7 +591,7 @@ class TestSubtitleBurnIn:
         assert "scene2.mp4" in cmd
         filter_idx = cmd.index("-filter_complex")
         filter_complex = cmd[filter_idx + 1]
-        assert "concat=" in filter_complex
+        assert "concat=" in filter_complex or "xfade=" in filter_complex
 
     def test_multiple_video_tracks_overlay(self) -> None:
         compiler = TimelineCompiler()

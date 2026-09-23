@@ -1,216 +1,196 @@
-"""Tests for publishing engine (P12).
+"""Tests for publishing enhancements (Plan Sections 8.1-8.3)."""
 
-Covers:
-- ExportFormat configuration per platform
-- Platform validation (file size, title, description, tags)
-- Metadata generation from episode data
-- Export result handling
-- Multi-platform export
-"""
+from __future__ import annotations
 
-from pathlib import Path
+import pytest
 
 from kora.engines.publishing import (
-    PLATFORM_FORMATS,
-    EpisodeMetadata,
-    ExportResult,
+    DisclaimerGenerator,
+    DisclaimerType,
     Platform,
-    PublishingEngine,
+    PlatformConfig,
+    PublishingMetadata,
+    PublishingOptimizer,
+    PublishingRequest,
+    PublishingResult,
 )
 
 
-class TestExportFormat:
-    def test_youtube_format(self):
-        fmt = PLATFORM_FORMATS[Platform.YOUTUBE]
-        assert fmt.max_duration_seconds == 43200
-        assert fmt.resolution == (1920, 1080)
-        assert fmt.max_tags == 500
-
-    def test_tiktok_format(self):
-        fmt = PLATFORM_FORMATS[Platform.TIKTOK]
-        assert fmt.max_duration_seconds == 600
-        assert fmt.resolution == (1080, 1920)  # Vertical
-        assert fmt.max_file_size_mb == 287
-
-    def test_instagram_format(self):
-        fmt = PLATFORM_FORMATS[Platform.INSTAGRAM]
-        assert fmt.max_duration_seconds == 90
-
-    def test_twitter_format(self):
-        fmt = PLATFORM_FORMATS[Platform.TWITTER]
-        assert fmt.max_duration_seconds == 140
-        assert fmt.resolution == (1280, 720)
+def make_test_request() -> PublishingRequest:
+    return PublishingRequest(
+        episode_id="ep001",
+        title="Hamza Scores the Winning Goal",
+        description="Episode 1 of Al Am El Kora",
+        characters=["hamza", "ragab"],
+        platforms=[Platform.YOUTUBE, Platform.TIKTOK],
+        episode_number=1,
+    )
 
 
-class TestEpisodeMetadata:
-    def test_defaults(self):
-        meta = EpisodeMetadata(title="Test", description="Desc")
-        assert meta.title == "Test"
+class TestPublishingOptimizer:
+    def test_generate_basic(self):
+        optimizer = PublishingOptimizer()
+        request = make_test_request()
+        result = optimizer.generate(request)
+        assert isinstance(result, PublishingResult)
+        assert result.episode_id == "ep001"
+        assert len(result.metadata) == 2
+
+    def test_youtube_metadata(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(
+            episode_id="ep001",
+            title="Test Episode",
+            platforms=[Platform.YOUTUBE],
+        )
+        result = optimizer.generate(request)
+        yt = [m for m in result.metadata if m.platform == Platform.YOUTUBE][0]
+        assert yt.platform == Platform.YOUTUBE
+        assert "Test Episode" in yt.title
+        assert len(yt.tags) > 0
+
+    def test_tiktok_metadata(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(
+            episode_id="ep001",
+            title="Test Episode",
+            platforms=[Platform.TIKTOK],
+        )
+        result = optimizer.generate(request)
+        tt = [m for m in result.metadata if m.platform == Platform.TIKTOK][0]
+        assert tt.platform == Platform.TIKTOK
+
+    def test_title_truncation(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(
+            episode_id="ep001",
+            title="A" * 200,
+            platforms=[Platform.YOUTUBE],
+        )
+        result = optimizer.generate(request)
+        assert len(result.metadata[0].title) <= 100
+
+    def test_disclaimers_generated(self):
+        optimizer = PublishingOptimizer()
+        request = make_test_request()
+        result = optimizer.generate(request)
+        assert len(result.disclaimers) > 0
+        assert "fictional" in result.disclaimers
+
+    def test_seo_keywords(self):
+        optimizer = PublishingOptimizer()
+        request = make_test_request()
+        result = optimizer.generate(request)
+        assert "arabic comedy" in result.seo_keywords
+        assert "hamza comedy" in result.seo_keywords
+
+    def test_posting_schedule(self):
+        optimizer = PublishingOptimizer()
+        request = make_test_request()
+        result = optimizer.generate(request)
+        assert "youtube" in result.posting_schedule
+        assert "tiktok" in result.posting_schedule
+
+    def test_characters_in_description(self):
+        optimizer = PublishingOptimizer()
+        request = make_test_request()
+        result = optimizer.generate(request)
+        yt = [m for m in result.metadata if m.platform == Platform.YOUTUBE][0]
+        assert "hamza" in yt.description.lower()
+
+    def test_hashtags_limited(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(
+            episode_id="ep001",
+            title="Test",
+            platforms=[Platform.YOUTUBE],
+        )
+        result = optimizer.generate(request)
+        config = PlatformConfig(platform=Platform.YOUTUBE)
+        assert len(result.metadata[0].hashtags) <= config.max_hashtags
+
+    def test_tags_limited(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(
+            episode_id="ep001",
+            title="Test",
+            platforms=[Platform.YOUTUBE],
+        )
+        result = optimizer.generate(request)
+        config = PlatformConfig(platform=Platform.YOUTUBE)
+        assert len(result.metadata[0].tags) <= config.max_tags
+
+    def test_default_platforms(self):
+        optimizer = PublishingOptimizer()
+        request = PublishingRequest(episode_id="ep001", title="Test")
+        result = optimizer.generate(request)
+        platforms = [m.platform for m in result.metadata]
+        assert Platform.YOUTUBE in platforms
+        assert Platform.TIKTOK in platforms
+
+
+class TestDisclaimerGenerator:
+    def test_generate_default(self):
+        gen = DisclaimerGenerator()
+        text = gen.generate_default()
+        assert "fictional" in text.lower()
+        assert "ai" in text.lower()
+
+    def test_generate_specific_types(self):
+        gen = DisclaimerGenerator()
+        result = gen.generate([DisclaimerType.FICTIONAL, DisclaimerType.PARODY])
+        assert DisclaimerType.FICTIONAL.value in result
+        assert DisclaimerType.PARODY.value in result
+        assert len(result) == 2
+
+    def test_all_disclaimer_types(self):
+        gen = DisclaimerGenerator()
+        for dtype in DisclaimerType:
+            texts = gen.generate([dtype])
+            assert dtype.value in texts
+            assert len(texts[dtype.value]) > 0
+
+
+class TestPlatformConfig:
+    def test_youtube_config(self):
+        from kora.engines.publishing import PLATFORM_CONFIGS
+
+        config = PLATFORM_CONFIGS[Platform.YOUTUBE]
+        assert config.max_title_length == 100
+        assert config.max_duration_seconds == 43200
+
+    def test_tiktok_config(self):
+        from kora.engines.publishing import PLATFORM_CONFIGS
+
+        config = PLATFORM_CONFIGS[Platform.TIKTOK]
+        assert config.max_duration_seconds == 600
+
+    def test_aspect_ratios(self):
+        from kora.engines.publishing import PLATFORM_CONFIGS
+
+        config = PLATFORM_CONFIGS[Platform.YOUTUBE]
+        assert "16:9" in config.aspect_ratios
+        assert "9:16" in config.aspect_ratios
+
+
+class TestPublishingMetadata:
+    def test_metadata_model(self):
+        meta = PublishingMetadata(
+            platform=Platform.YOUTUBE,
+            title="Test",
+            description="Description",
+            tags=["tag1"],
+            hashtags=["#tag1"],
+        )
         assert meta.language == "ar"
-        assert meta.is_kids_content is False
-
-    def test_with_tags(self):
-        meta = EpisodeMetadata(
-            title="Test",
-            description="Desc",
-            tags=["comedy", "arabic"],
-        )
-        assert len(meta.tags) == 2
+        assert meta.visibility == "public"
 
 
-class TestPublishingEngine:
-    def test_init(self, tmp_path):
-        PublishingEngine(output_dir=str(tmp_path / "publish"))
-        assert (tmp_path / "publish").exists()
+class TestEnums:
+    def test_platforms(self):
+        assert Platform.YOUTUBE == "youtube"
+        assert len(list(Platform)) == 7
 
-    def test_get_export_format(self):
-        engine = PublishingEngine()
-        fmt = engine.get_export_format(Platform.YOUTUBE)
-        assert fmt.platform == Platform.YOUTUBE
-        assert fmt.max_duration_seconds == 43200
-
-    def test_list_platforms(self):
-        engine = PublishingEngine()
-        platforms = engine.list_platforms()
-        assert len(platforms) == 5
-        assert any(p["platform"] == "youtube" for p in platforms)
-
-
-class TestValidation:
-    def test_validate_missing_file(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        meta = EpisodeMetadata(title="Test", description="Desc")
-        issues = engine.validate_for_platform(tmp_path / "nonexistent.mp4", Platform.YOUTUBE, meta)
-        assert any("File not found" in i for i in issues)
-
-    def test_validate_title_too_long(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        # Create dummy video file
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="x" * 200,  # Exceeds YouTube limit
-            description="Desc",
-        )
-        issues = engine.validate_for_platform(video, Platform.YOUTUBE, meta)
-        assert any("Title too long" in i for i in issues)
-
-    def test_validate_description_too_long(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="Test",
-            description="x" * 6000,  # Exceeds YouTube limit
-        )
-        issues = engine.validate_for_platform(video, Platform.YOUTUBE, meta)
-        assert any("Description too long" in i for i in issues)
-
-    def test_validate_too_many_tags(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="Test",
-            description="Desc",
-            tags=[f"tag{i}" for i in range(100)],  # Exceeds TikTok limit (30)
-        )
-        issues = engine.validate_for_platform(video, Platform.TIKTOK, meta)
-        assert any("Too many tags" in i for i in issues)
-
-    def test_validate_passes(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="Test Episode",
-            description="A funny Arabic comedy episode",
-            tags=["comedy"],
-        )
-        issues = engine.validate_for_platform(video, Platform.YOUTUBE, meta)
-        assert len(issues) == 0
-
-
-class TestMetadataGeneration:
-    def test_generate_metadata(self):
-        engine = PublishingEngine()
-        meta = engine.generate_metadata("ep001", "حلقة مضحكة")
-        assert meta.title == "حلقة مضحكة"
-        assert "كوميدي" in meta.tags
-        assert "عربي" in meta.tags
-
-    def test_generate_with_custom_tags(self):
-        engine = PublishingEngine()
-        meta = engine.generate_metadata("ep001", "Test", tags=["custom", "tags"])
-        assert "custom" in meta.tags
-        assert "tags" in meta.tags
-
-
-class TestExport:
-    def test_export_missing_file(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        meta = EpisodeMetadata(title="Test", description="Desc")
-        result = engine.export_for_platform(tmp_path / "nonexistent.mp4", Platform.YOUTUBE, meta)
-        assert result.success is False
-        assert result.error is not None
-
-    def test_export_success(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="Test Episode",
-            description="A funny episode",
-            tags=["comedy"],
-        )
-        result = engine.export_for_platform(
-            video, Platform.YOUTUBE, meta, output_name="test_export.mp4"
-        )
-        assert result.success is True
-        assert result.platform == Platform.YOUTUBE
-        assert result.file_size_bytes == 1024
-        assert result.output_path is not None
-
-        # Check output exists
-        assert Path(result.output_path).exists()
-
-        # Check metadata saved
-        meta_path = Path(result.output_path).parent / "test_export.mp4.metadata.json"
-        assert meta_path.exists()
-
-    def test_export_all_platforms(self, tmp_path):
-        engine = PublishingEngine(output_dir=str(tmp_path))
-        video = tmp_path / "test.mp4"
-        video.write_bytes(b"\x00" * 1024)
-
-        meta = EpisodeMetadata(
-            title="Test Episode",
-            description="A funny episode",
-            tags=["comedy"],
-        )
-        results = engine.export_all_platforms(video, meta)
-        assert len(results) == 5
-        # YouTube should succeed (file is tiny)
-        assert results[Platform.YOUTUBE].success is True
-        # TikTok should also succeed (file is tiny)
-        assert results[Platform.TIKTOK].success is True
-
-
-class TestExportResult:
-    def test_defaults(self):
-        result = ExportResult()
-        assert result.success is False
-        assert result.warnings == []
-
-    def test_with_warnings(self):
-        result = ExportResult(
-            success=True,
-            warnings=["Low quality video"],
-        )
-        assert result.success is True
-        assert len(result.warnings) == 1
+    def test_disclaimer_types(self):
+        assert DisclaimerType.FICTIONAL == "fictional"
+        assert len(list(DisclaimerType)) == 6

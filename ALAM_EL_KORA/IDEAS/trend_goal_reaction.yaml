@@ -1,0 +1,73 @@
+# Trendverse: Goal Reaction — رد فعل على هدف
+# Trendverse: Kory reacts to a goal
+
+idea_id: trend_goal_reaction
+universe: TRENDVERSE
+format: short
+priority: high
+turnaround: 1 day
+
+# Concept
+title: "رد فعل على هدف"
+title_en: "Goal Reaction"
+description: "kory يتفاعل مع هدف رائع. يحاول تقليد الهدف ولا ينجح."
+description_en: "Kory reacts to a spectacular goal. He tries to replicate the goal and fails hilariously."
+
+# Characters involved
+characters:
+  primary:
+    - id: kory
+      role: protagonist
+      screen_time: 60%
+    - id: abu_salah
+      role: commentator
+      screen_time: 40%
+
+# Story structure
+setup: "kory يشاهد هدفاً رائعاً في مباراة"
+reaction: "kory يصرخ وينفعل"
+attempt: "kory يحاول تقليد الهدف"
+failure: "kory يفشل بشكل محرج"
+punchline: "kory يقرر أنه 'أفضل من يعلق على الأهداف'"
+
+# Comedy elements
+comedy_type: reaction_comedy
+humor_style: exaggeration, physical_comedy
+running_gag: "kory يفشل في كل محاولة"
+escalation: "كل محاولة أ失败 أكثر"
+
+# Content pieces
+content_pieces:
+  - format: short
+    duration: "30-60s"
+    platform: TikTok
+    title_template: "kory ي reacts على أهداف"
+    description_template: "رد فعل kory على أهداف اليوم"
+
+  - format: short
+    duration: "30-60s"
+    platform: Instagram Reels
+    title_template: "رد فعل kory — محاولة تقليد الهدف"
+    description_template: "هل يمكن لـkory تقليد الأهداف؟"
+
+# Assets needed
+assets:
+  - match_replay_template
+  - kory_character
+  - football_field_background
+  - crowd_sounds
+  - goal_sounds
+  - funny_failure_sounds
+
+# Quality checks
+qc_checks:
+  - comedy_score >= 7.0
+  - universe_consistency (TRENDVERSE rules)
+  - character_voice_match
+  - red_line_check
+  - brand_compliance
+
+# Priority notes
+notes: |
+  High priority — quick turnaround, high engagement.
+  Can be produced in 1 day for trending topics.

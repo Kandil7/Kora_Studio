@@ -4,6 +4,30 @@ All notable changes to Kora Studio will be documented in this file.
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0] — 2026-09-21
+
+### Added
+
+- **Canon System** — `kora/core/canon.py`: CanonTracker, conflict detection (chronology, impossible knowledge, duplication, motivation, club history, production complexity), real-world club reference detection (IP protection), verdict system (APPROVE/APPROVE_WITH_CHANGES/REJECT), YAML persistence. 29 tests.
+- **Script QC 9-Criteria** — `kora/engines/script.py`: ScriptReview expanded from 3 to 9 criteria (hook, character_voice, comedy_density, clarity, canon, originality, cultural_safety, production, ending_hook), score_table dict, computed_total property, lines_to_cut/stronger_opening/stronger_punchline suggestions.
+- **Visual Semantic QC** — `kora/engines/visual_qc.py`: SemanticVisualQC class with 10 semantic checks (character identity, approved outfit, real crest/logo, text artifacts, body defects, art style, subtitle safe area, composition, unwanted objects, metadata completeness).
+- **Episode QC** — `kora/engines/episode_qc.py`: EpisodeQCEngine with 8 check categories (story, canon, audio, visuals, editorial, brand, platform, safety), blocking vs non-blocking classification, RELEASE/RELEASE_AFTER_FIXES/HOLD decisions.
+- **Shot-List Generator** — `kora/engines/shot_list.py`: Script-to-shotlist conversion, visual method assignment (still/lip_sync/wan_i2v), wan clip budget enforcement, required assets collection, production time estimation, risk identification. VisualPromptGenerator for ComfyUI prompts. AssetGenerationDecider with 6 methods and VRAM risk assessment. 21 tests.
+- **Lip-Sync Pipeline** — `kora/engines/lipsync.py`: DialoguePlanner with TTS parameter planning, VoiceDirectionMap with emotion-based speed/pitch, LipSyncQualityChecker with drift/coverage metrics. 19 tests.
+- **Analytics Feedback Loop** — `kora/engines/analytics.py`: AnalyticsInterpreter for insights/recommendations, CommentAnalyzer with 8 cluster types and sentiment analysis (positive/negative/suggestion/question), cluster priority scoring. 22 tests.
+- **Content Multiplier** — `kora/engines/content_multiplier.py`: Multi-format output generation (9 formats across 5 platforms), IdeaScorer with weighted scoring (virality/brand_alignment/effort/trend_relevance/audience_fit), TrendTriage with GO/MAYBE/NO classification. 20 tests.
+- **Brand Visual Prompts** — `kora/engines/brand_visuals.py`: BrandVisualGenerator for logo/icon/crest/thumbnail/end_card prompts with Nile FC brand style lock, ThumbnailDirector for A/B variant generation. 19 tests.
+- **Publishing Enhancements** — `kora/engines/publishing.py`: PublishingOptimizer with platform-specific metadata (7 platforms), DisclaimerGenerator with 6 disclaimer types, SEO keyword generation, posting schedule. 20 tests.
+- **Asset Registry Enhanced** — `kora/core/assets.py`: Added project, location, outfit, universe, canon_status, controls, dimensions, fps fields to Asset model. ShotRegistry for shot-to-asset mapping with completion tracking. 14 tests.
+- **Prompt Packs** — `kora/engines/prompt_packs.py`: PromptPackRegistry for organized prompt collections, LaunchChecklistManager with 12-item pre-flight checklist, approval workflow. 21 tests.
+
+### Changed
+
+- **Test suite**: 1007 → 1252 tests (+245 new tests across 10 new engines).
+- **Engines count**: 26 → 36 (10 new production engines).
+- **ScriptReview model**: Expanded from 3 to 9 criteria with backward compatibility.
+- **Asset model**: 8 new fields for production tracking (project, location, outfit, universe, canon_status, controls, dimensions, fps).
+
 ## [1.1.0] — 2026-09-18
 
 ### Added

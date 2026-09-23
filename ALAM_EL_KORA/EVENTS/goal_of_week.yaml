@@ -1,0 +1,57 @@
+# Goal of the Week Event — هدف الأسبوع
+# Used when a spectacular goal is scored
+
+event_type: goal_of_week
+category: player
+priority: medium
+
+# Trigger conditions
+triggers:
+  - spectacular_goal
+  - goal_of_week_nomination
+  - goal_of_week_winner
+  - bicycle_kick
+  - long_range_goal
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: short
+    title_template: "هدف الأسبوع: {player_name} يسجل هدفاً مذهلاً"
+    description_template: "هدف {player_name} يدخل تاريخ {club_name}"
+    characters_involved: [player, commentator, fans]
+    conflict_type: player_vs_self
+    comedy_angle: goal_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على هدف {player_name}"
+    description_template: "كيف يتفاعل عالم الكورة مع الهدف المذهل؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_amazement
+
+  - universe: LEGENDS
+    format: short
+    title_template: "الهدف الأسطوري: {player_name}"
+    description_template: "كيف سيبدو هذا الهدفي في عالم الأساطير؟"
+    characters_involved: [legendary_player, narrator]
+    conflict_type: none
+    comedy_angle: mythic_goal
+
+# Required assets
+assets:
+  - goal_replay_template
+  - player_portrait
+  - match_graphics
+  - crowd_cheering_sounds
+  - goal_net_sounds
+  - replay_whoosh_sounds
+
+# Quality checklist
+qc_checks:
+  - player_name_correct
+  - club_name_correct
+  - goal_description_accurate
+  - no_real_players
+  - brand_compliance

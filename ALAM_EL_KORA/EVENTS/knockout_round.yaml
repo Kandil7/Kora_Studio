@@ -1,0 +1,55 @@
+# Knockout Round Event — دور خروج المغلوب
+# Used during tournament knockout rounds
+
+event_type: knockout_round
+category: tournament
+priority: high
+
+# Trigger conditions
+triggers:
+  - knockout_match
+  - knockout_upset
+  - knockout_dramatic_ending
+  - knockout_penalty_shootout
+
+# Content generation pipeline
+pipeline:
+  - universe: PRIME
+    format: sketch
+    title_template: "خروج مغلوب: {home_club} ضد {away_club}"
+    description_template: "مباراة حاسمة: من يتأهل للدور التالي؟"
+    characters_involved: [players, coaches, presidents, commentator]
+    conflict_type: club_vs_club
+    comedy_angle: knockout_drama
+
+  - universe: TRENDVERSE
+    format: short
+    title_template: "رد فعل على خروج مغلوب"
+    description_template: "كيف يتفاعل عالم الكورة مع مباراة الحسم؟"
+    characters_involved: [kory, commentator]
+    conflict_type: none
+    comedy_angle: exaggerated_suspense
+
+  - universe: CHAOS
+    format: short
+    title_template: "الخروج المغلوب المستحيل"
+    description_template: "ماذا لو كان الخروج المغلوب مختلفاً تماماً؟"
+    characters_involved: [trickster, players]
+    conflict_type: chaos_vs_order
+    comedy_angle: absurd_knockout
+
+# Required assets
+assets:
+  - knockout_bracket_template
+  - club_crests
+  - match_graphics
+  - suspense_music
+  - whistle_sounds
+  - crowd_sounds
+
+# Quality checklist
+qc_checks:
+  - club_names_correct
+  - knockout_logic_correct
+  - no_real_clubs
+  - brand_compliance

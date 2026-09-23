@@ -57,9 +57,9 @@ class ShotType(str, Enum):
 ```python
 class VisualMethod(str, Enum):
     STILL_PLUS_CAMERA = "still_plus_camera"  # 80% of shots
-    WAN_I2V = "wan_i2v"                      # 20% hero shots
-    LIP_SYNC = "lip_sync"                    # Dialogue shots
-    OVERLAY = "overlay"                       # Graphics/text
+    WAN_I2V = "wan_i2v"  # 20% hero shots
+    LIP_SYNC = "lip_sync"  # Dialogue shots
+    OVERLAY = "overlay"  # Graphics/text
 ```
 
 ### 2. Character Engine (`kora/engines/character.py`)
@@ -180,15 +180,46 @@ def _generate_videos(self, script: EpisodeScript) -> list[VideoGenResult]:
             ...
 ```
 
+### 6. STT Engine (`kora/engines/stt.py`)
+
+**Purpose:** Speech-to-text for audio transcription, subtitle timing, and QC verification.
+
+**Primary:** `CohereXSTTEngine` — Cohere Transcribe Arabic via `coherex` package
+**Fallback:** `QwenCleoSTTEngine` — Egyptian Arabic via `qwencleo-asr` package
+
+**Key Models:**
+- `CohereXConfig`: Model name, device, compute type, VAD method, batch size
+- `CohereXSTTEngine`: Lazy-loaded `CohereAsrPipeline` with VAD + forced alignment
+- `STTResult`: Text, segments (word-level timestamps), language, duration
+
+**Data Flow:**
+```
+Audio → CohereXSTTEngine.transcribe()
+  → coherex.load_model() → CohereAsrPipeline
+  → pipeline.transcribe(audio, language, chunk_size)
+  → VAD segmentation → batch transcription
+  → STTResult(text, language, duration)
+
+Audio → CohereXSTTEngine.transcribe_with_timestamps()
+  → pipeline.transcribe() → VAD segments
+  → coherex.align() → wav2vec2 forced alignment
+  → STTResult(segments[{start, end, text, words[]}])
+```
+
+**Integration:**
+- `SubtitleGenerator.generate_from_audio()` — transcribes audio → timed subtitles
+- QC pipeline — verifies audio matches script text
+- Post-render verification — validates TTS output
+
 **Motion Prompt Building:**
 ```python
 def _build_motion_prompt(self, shot: Shot) -> str:
     parts = []
-    
+
     # Camera motion
     if shot.camera and shot.camera != "static":
         parts.append(f"{shot.camera} camera movement")
-    
+
     # Expression-based motion
     if shot.expression:
         for char, expr in shot.expression.items():
@@ -197,19 +228,21 @@ def _build_motion_prompt(self, shot: Shot) -> str:
             elif expr == "shocked":
                 parts.append("slight head pull back, eyes widen")
             # ... more expressions
-    
+
     # Stability constraints
-    parts.extend([
-        "stable character identity",
-        "stable outfit and appearance",
-        "static background",
-        "subtle blinking",
-        "no scene changes",
-        "no new people",
-        "no camera cuts",
-        "no text",
-    ])
-    
+    parts.extend(
+        [
+            "stable character identity",
+            "stable outfit and appearance",
+            "static background",
+            "subtle blinking",
+            "no scene changes",
+            "no new people",
+            "no camera cuts",
+            "no text",
+        ]
+    )
+
     return ", ".join(parts)
 ```
 
@@ -343,7 +376,9 @@ Kora_Studio/
 │   │   ├── character.py       # Character consistency, prompt_prefix
 │   │   ├── wan_video.py       # Wan 2.2 I2V/T2V via ComfyUI
 │   │   ├── compiler.py        # FFmpeg filter graph builder
-│   │   ├── tts.py             # Edge TTS + NAMAA
+│   │   ├── tts.py             # Edge TTS + NAMAA + QwenCleo STT
+│   │   ├── stt.py             # CohereX STT (primary)
+│   │   ├── subtitle.py        # ASS/SRT + audio-based generation
 │   │   └── ...
 │   ├── core/
 │   │   ├── assets.py          # YAML-persisted asset registry
@@ -365,6 +400,7 @@ Kora_Studio/
 │   └── monitor_vram.py        # VRAM monitoring
 ├── tests/
 │   └── unit/
+│       ├── test_stt.py        # 11 tests (CohereX STT)
 │       ├── test_wan_video.py  # 19 tests
 │       ├── test_assembler.py  # 22 tests
 │       ├── test_assets.py     # 10 tests
@@ -372,6 +408,8 @@ Kora_Studio/
 └── docs/
     ├── CURRENT-STATE.md
     ├── ARCHITECTURE.md
+    ├── STT-INTEGRATION.md     # STT provider docs
+    ├── MODEL-REGISTRY.md      # Model inventory
     ├── PROJECT-CHECKPOINT.auto.md
     └── ...
 ```
