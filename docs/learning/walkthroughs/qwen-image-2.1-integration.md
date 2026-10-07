@@ -13,3 +13,19 @@ Qwen-Image 2.1 (20B MMDiT) already runs natively on the local ComfyUI 0.39.0 wit
 Download the Lightning 4-step LoRA and add a draft preset; wire workflow 07 into the visual engine's workflow registry; add a logo-check to visual_qc for Qwen outputs; benchmark 1328x768 hero resolution before promoting past EXPERIMENTAL status.
 
 ---
+
+## Qwen engine API, MANIFEST registration, download-retry fix (2026-10-07)
+
+### Context
+
+Kora_Studio — continuation of the Qwen-Image 2.1 integration session (2026-10-07 evening). Goal: finish Path B (one-call engine API) and MANIFEST registration.
+
+### Explanation
+
+Completed the integration: (1) ComfyUIVisualEngine.build_qwen_workflow() static builder (kora/engines/visual.py) producing the 10-node Qwen-Image 2.1 API graph, and generate_qwen_image() which auto-applies the QWEN_IMAGE_21 style lock and negative prompt; (2) registered qwen_image_t2i (07_qwen_image_t2i.json) in workflows/MANIFEST.yaml stage 2-shot-production; (3) fixed a wrong return annotation in PromptEngine.build_flux_expression_sheet_workflow (returns tuples, was annotated list[dict]); (4) found and fixed a real phantom-success bug: _execute_workflow/generate_image/run_workflow ignored _download_image's return value, reporting success=True with a nonexistent output path. Root cause of download failures: ComfyUI /view intermittently returns HTTP 400 (empty body) right after job completion when other clients are using the server concurrently; the same request succeeds seconds later. Fix: _download_image now retries 5 times with linear backoff (~15s worst case) and callers return explicit failure 'Generation completed but image download failed'. Verified: retry logic (missing file -> False after 16.4s; real file -> True written), builder unit sanity, pytest test_visual_engine.py 31 passed with the same 4 pre-existing FLUX noise_seed failures on clean HEAD. End-to-end generate_qwen_image verified earlier (165s at 1024x576/24 steps). Note: engine timeout of 300s in _execute_workflow is too short when the ComfyUI queue is busy with interactive jobs; a later run failed explicitly with 'API error: 200' after the wait timed out.
+
+### Next Steps
+
+Raise _wait_for_completion timeout or make it queue-aware (check /queue position); download Lightning 4-step LoRA for fast drafts; add logo detection to visual_qc for Qwen outputs; benchmark against Golden Episode to promote past EXPERIMENTAL.
+
+---

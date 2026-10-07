@@ -51,3 +51,9 @@ workflows:
     purpose: "Hero-quality stills and crests — Qwen-Image 2.1 int8, Arabic-native prompts"
     stage: "2-shot-production"
     priority: "secondary"
+
+  - id: "qwen_image_crest"
+    file: "08_qwen_image_crest.json"
+    purpose: "Original fictional club crests and badges — Qwen-Image 2.1 int8"
+    stage: "1-character-lock"
+    priority: "secondary"
