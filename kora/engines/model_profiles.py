@@ -124,10 +124,52 @@ FLUX_1_DEV = ModelProfile(
 )
 
 
+# ── Qwen-Image 2.1 int8 Profile ─────────────────────────────────────────────
+QWEN_IMAGE_21 = ModelProfile(
+    model_id="qwen-image-2.1-int8",
+    display_name="Qwen-Image 2.1 int8",
+    checkpoint_filename="qwen_image_2.1_int8_convrot.safetensors",
+    architecture="qwen_image21",
+    vram_gb=8.0,
+    is_default=False,
+    checkpoint_loader="UNETLoader",
+    clip_loader="CLIPLoader",
+    vae_loader="VAELoader",
+    default_steps=50,
+    default_cfg=4.0,
+    default_sampler="euler",
+    default_scheduler="simple",
+    style_lock=(
+        "premium stylized 2D football motion comic, "
+        "clean bold line art, flat color blocks, controlled cel shading, "
+        "expressive Arabic sports-broadcast visual language, "
+        "original fictional football world, cinematic composition, "
+        "sharp face design, consistent character proportions"
+    ),
+    negative_prompt=(
+        "photorealistic, realistic skin texture, live action, photography, "
+        "3D render, CGI, hyperrealistic, celebrity likeness, "
+        "real football player, real football logo, watermark, "
+        "extra fingers, deformed hands, duplicate person, blurry face, "
+        "malformed eyes, distorted jersey"
+    ),
+    prompt_format="qwen_image",
+    extra_settings={
+        "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+        "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+        "clip_type": "qwen_image",
+        "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
+        "shift": 3.1,
+        "workflow_id": "07_qwen_image_t2i",
+    },
+)
+
+
 # ── Model Registry ──────────────────────────────────────────────────────────
 MODELS: dict[str, ModelProfile] = {
     "animagine-xl-4.0": ANIMAGINE_XL_4,
     "flux-1-dev-fp8": FLUX_1_DEV,
+    "qwen-image-2.1-int8": QWEN_IMAGE_21,
 }
 
 DEFAULT_MODEL = "animagine-xl-4.0"

@@ -45,3 +45,9 @@ workflows:
     purpose: "Reframe horizontal to vertical for Shorts"
     stage: "4-post"
     priority: "secondary"
+
+  - id: "qwen_image_t2i"
+    file: "07_qwen_image_t2i.json"
+    purpose: "Hero-quality stills and crests — Qwen-Image 2.1 int8, Arabic-native prompts"
+    stage: "2-shot-production"
+    priority: "secondary"

@@ -163,7 +163,7 @@ async def health_check() -> HealthResponse:
 async def root() -> dict[str, str]:
     """Root endpoint."""
     return {
-        "name": "Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API",
+        "name": "عالم الكورة API",
         "version": __version__,
         "docs": "/docs",
     }

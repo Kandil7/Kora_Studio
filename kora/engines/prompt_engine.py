@@ -596,7 +596,7 @@ class PromptEngine:
         steps: int = 20,
         guidance: float = 3.5,
         seed: int | None = None,
-    ) -> list[dict[str, Any]]:
+    ) -> list[tuple[str, dict[str, Any]]]:
         """Build workflows for expression sheet — one workflow per expression."""
         prompts = self.generate_expression_prompts(character_id, expressions)
 

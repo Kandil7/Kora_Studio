@@ -550,6 +550,130 @@ class ComfyUIVisualEngine(BaseVisualEngine):
 
         return self._execute_workflow(workflow, filename_prefix, output_dir)
 
+    # ── Qwen-Image 2.1 Integration ───────────────────────────────────────────
+
+    @staticmethod
+    def build_qwen_workflow(
+        prompt: str,
+        negative_prompt: str = "",
+        width: int = 1024,
+        height: int = 576,
+        steps: int = 50,
+        cfg: float = 4.0,
+        shift: float = 3.1,
+        seed: int | None = None,
+        filename_prefix: str = "qwen_still",
+    ) -> dict:
+        """Build ComfyUI API workflow for Qwen-Image 2.1 int8 T2I.
+
+        Models: qwen_image_2.1_int8_convrot DiT + qwen3vl_8b_int8_convrot TE
+        + qwen_image_2.1_vae_bf16 VAE (all pre-downloaded in ComfyUI models dir).
+        """
+        import random
+
+        if seed is None:
+            seed = random.randint(0, 2**32)
+        return {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+                    "weight_dtype": "default",
+                },
+            },
+            "2": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+                    "type": "qwen_image",
+                    "device": "default",
+                },
+            },
+            "3": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": "qwen_image_2.1_vae_bf16.safetensors"},
+            },
+            "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": prompt},
+            },
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["2", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "ModelSamplingAuraFlow",
+                "inputs": {"model": ["1", 0], "shift": shift},
+            },
+            "7": {
+                "class_type": "EmptySD3LatentImage",
+                "inputs": {"width": width, "height": height, "batch_size": 1},
+            },
+            "8": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["6", 0],
+                    "positive": ["4", 0],
+                    "negative": ["5", 0],
+                    "latent_image": ["7", 0],
+                    "seed": seed,
+                    "steps": steps,
+                    "cfg": cfg,
+                    "sampler_name": "euler",
+                    "scheduler": "simple",
+                    "denoise": 1.0,
+                },
+            },
+            "9": {
+                "class_type": "VAEDecode",
+                "inputs": {"samples": ["8", 0], "vae": ["3", 0]},
+            },
+            "10": {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["9", 0], "filename_prefix": filename_prefix},
+            },
+        }
+
+    def generate_qwen_image(
+        self,
+        prompt: str,
+        negative_prompt: str | None = None,
+        width: int = 1024,
+        height: int = 576,
+        steps: int = 50,
+        cfg: float = 4.0,
+        seed: int | None = None,
+        output_dir: Path | None = None,
+        filename_prefix: str = "qwen_still",
+        use_style_lock: bool = True,
+    ) -> VisualResult:
+        """Generate an image with Qwen-Image 2.1 (Arabic-native, hero quality).
+
+        Applies the QWEN_IMAGE_21 style lock by default.
+        """
+        from kora.engines.model_profiles import QWEN_IMAGE_21
+
+        if negative_prompt is None:
+            negative_prompt = QWEN_IMAGE_21.negative_prompt
+        if use_style_lock:
+            prompt = f"{QWEN_IMAGE_21.style_lock}, {prompt}"
+
+        workflow = self.build_qwen_workflow(
+            prompt=prompt,
+            negative_prompt=negative_prompt,
+            width=width,
+            height=height,
+            steps=steps,
+            cfg=cfg,
+            seed=seed,
+            filename_prefix=filename_prefix,
+        )
+
+        if output_dir is None:
+            output_dir = Path("output/assets/scenes")
+        output_dir.mkdir(parents=True, exist_ok=True)
+        return self._execute_workflow(workflow, filename_prefix, output_dir)
+
     def _execute_workflow(
         self, workflow: dict, filename_prefix: str, output_dir: Path
     ) -> VisualResult:
