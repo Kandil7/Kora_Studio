@@ -151,7 +151,12 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                     if result:
                         output_path = output_dir / f"{request.id}.png"
                         output_dir.mkdir(parents=True, exist_ok=True)
-                        self._download_image(result, output_path)
+                        if not self._download_image(result, output_path):
+                            return VisualResult(
+                                request_id=request.id,
+                                success=False,
+                                error="Generation completed but image download failed",
+                            )
                         return VisualResult(
                             request_id=request.id,
                             output_path=str(output_path),
@@ -214,7 +219,13 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                         for img_info in result.get("images", []):
                             filename = img_info.get("filename", "output.png")
                             output_path = output_dir / filename
-                            self._download_image(img_info, output_path)
+                            if not self._download_image(img_info, output_path):
+                                return WorkflowRunResult(
+                                    workflow_id=request.workflow_id,
+                                    output_files=output_files,
+                                    success=False,
+                                    error="Generation completed but image download failed",
+                                )
                             output_files.append(str(output_path))
 
                         return WorkflowRunResult(
@@ -345,7 +356,9 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         return None
 
     def _download_image(self, image_info: dict, output_path: Path) -> bool:
-        """Download image from ComfyUI."""
+        """Download image from ComfyUI with retries (server can 400 transiently)."""
+        import time
+
         import httpx
 
         filename = image_info.get("filename", "")
@@ -353,14 +366,16 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         img_type = image_info.get("type", "output")
 
         params = {"filename": filename, "subfolder": subfolder, "type": img_type}
-        try:
-            r = httpx.get(f"{self._base_url}/view", params=params, timeout=30.0)
-            if r.status_code == 200:
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_bytes(r.content)
-                return True
-        except Exception:
-            pass
+        for attempt in range(5):
+            try:
+                r = httpx.get(f"{self._base_url}/view", params=params, timeout=30.0)
+                if r.status_code == 200:
+                    output_path.parent.mkdir(parents=True, exist_ok=True)
+                    output_path.write_bytes(r.content)
+                    return True
+            except Exception:
+                pass
+            time.sleep(1.0 * (attempt + 1))
         return False
 
     def _load_workflow(self, workflow_id: str) -> dict:
@@ -706,7 +721,12 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                     if result:
                         output_path = output_dir / f"{filename_prefix}.png"
                         output_dir.mkdir(parents=True, exist_ok=True)
-                        self._download_image(result, output_path)
+                        if not self._download_image(result, output_path):
+                            return VisualResult(
+                                request_id=filename_prefix,
+                                success=False,
+                                error="Generation completed but image download failed",
+                            )
                         return VisualResult(
                             request_id=filename_prefix,
                             output_path=str(output_path),
