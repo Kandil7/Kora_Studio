@@ -76,35 +76,47 @@ class TestComfyUILiveWorkflow:
         workflow = comfyui_engine._build_image_workflow(req)
 
         # Check required nodes exist
-        assert "1" in workflow  # CheckpointLoaderSimple
-        assert "2" in workflow  # CLIPTextEncode
-        assert "3" in workflow  # FluxGuidance
-        assert "4" in workflow  # EmptyLatentImage
-        assert "5" in workflow  # BasicGuider
-        assert "6" in workflow  # KSamplerSelect
-        assert "7" in workflow  # BasicScheduler
-        assert "8" in workflow  # SamplerCustomAdvanced
-        assert "9" in workflow  # RandomNoise
-        assert "10" in workflow  # VAEDecode
-        assert "11" in workflow  # SaveImage
+        assert "1" in workflow  # UNETLoader
+        assert "2" in workflow  # DualCLIPLoader
+        assert "3" in workflow  # VAELoader
+        assert "4" in workflow  # CLIPTextEncodeFlux
+        assert "5" in workflow  # FluxGuidance
+        assert "6" in workflow  # EmptyLatentImage
+        assert "7" in workflow  # KSampler
+        assert "8" in workflow  # VAEDecode
+        assert "9" in workflow  # SaveImage
 
         # Check node types
-        assert workflow["1"]["class_type"] == "CheckpointLoaderSimple"
-        assert workflow["3"]["class_type"] == "FluxGuidance"
-        assert workflow["5"]["class_type"] == "BasicGuider"
-        assert workflow["6"]["class_type"] == "KSamplerSelect"
-        assert workflow["7"]["class_type"] == "BasicScheduler"
-        assert workflow["8"]["class_type"] == "SamplerCustomAdvanced"
-        assert workflow["9"]["class_type"] == "RandomNoise"
+        assert workflow["1"]["class_type"] == "UNETLoader"
+        assert workflow["2"]["class_type"] == "DualCLIPLoader"
+        assert workflow["3"]["class_type"] == "VAELoader"
+        assert workflow["4"]["class_type"] == "CLIPTextEncodeFlux"
+        assert workflow["5"]["class_type"] == "FluxGuidance"
+        assert workflow["6"]["class_type"] == "EmptyLatentImage"
+        assert workflow["7"]["class_type"] == "KSampler"
+        assert workflow["8"]["class_type"] == "VAEDecode"
+        assert workflow["9"]["class_type"] == "SaveImage"
 
         # Check prompt is set
-        assert workflow["2"]["inputs"]["text"] == "test image"
-
-        # Check guidance
-        assert workflow["3"]["inputs"]["guidance"] == 7.0  # default cfg_scale
+        assert workflow["4"]["inputs"]["clip_l"] == "test image"
+        assert workflow["4"]["inputs"]["t5xxl"] == "test image"
 
         # Check seed
-        assert workflow["9"]["inputs"]["noise_seed"] == 42
+        assert workflow["7"]["inputs"]["seed"] == 42
+
+    def test_build_qwen_workflow_structure(self, comfyui_engine):
+        """Qwen-Image 2.1 workflow has correct nodes and local model files."""
+        workflow = comfyui_engine.build_qwen_workflow(prompt="test image", seed=42)
+
+        assert workflow["1"]["class_type"] == "UNETLoader"
+        assert workflow["1"]["inputs"]["unet_name"] == "qwen_image_2.1_int8_convrot.safetensors"
+        assert workflow["2"]["class_type"] == "CLIPLoader"
+        assert workflow["2"]["inputs"]["type"] == "qwen_image"
+        assert workflow["3"]["class_type"] == "VAELoader"
+        assert workflow["6"]["class_type"] == "ModelSamplingAuraFlow"
+        assert workflow["8"]["class_type"] == "KSampler"
+        assert workflow["8"]["inputs"]["seed"] == 42
+        assert workflow["10"]["class_type"] == "SaveImage"
 
     def test_workflow_api_format(self, comfyui_engine):
         """Workflow is in ComfyUI API format (dict with string keys)."""
