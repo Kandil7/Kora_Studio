@@ -227,6 +227,7 @@ WAN_I2V_TEMPLATE: dict[str, Any] = {
         "inputs": {
             "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
             "type": "wan",
+            "device": "default",
         },
     },
     "3": {
@@ -241,50 +242,71 @@ WAN_I2V_TEMPLATE: dict[str, Any] = {
         },
     },
     "5": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+            "text": "low quality, blurry, distorted, static, watermark, text",
+            "clip": ["2", 0],
+        },
+    },
+    "6": {
         "class_type": "LoadImage",
         "inputs": {
             "image": "{{input_image}}",
         },
     },
-    "6": {
-        "class_type": "WanImageToVideo",
+    "7": {
+        "class_type": "ModelSamplingSD3",
         "inputs": {
             "model": ["1", 0],
-            "positive": ["4", 0],
-            "vae": ["3", 0],
-            "image": ["5", 0],
-            "width": 832,
-            "height": 480,
-            "length": 81,
-        },
-    },
-    "7": {
-        "class_type": "KSampler",
-        "inputs": {
-            "model": ["6", 0],
-            "positive": ["6", 1],
-            "negative": ["6", 2],
-            "latent_image": ["6", 3],
-            "seed": "{{seed}}",
-            "steps": 30,
-            "cfg": 6.0,
-            "sampler_name": "uni_pc",
-            "scheduler": "normal",
-            "denoise": 1.0,
+            "shift": 8.0,
         },
     },
     "8": {
-        "class_type": "VAEDecode",
+        "class_type": "Wan22ImageToVideoLatent",
         "inputs": {
-            "samples": ["7", 0],
             "vae": ["3", 0],
+            "start_image": ["6", 0],
+            "width": 832,
+            "height": 480,
+            "length": 81,
+            "batch_size": 1,
         },
     },
     "9": {
-        "class_type": "SaveImage",
+        "class_type": "KSampler",
         "inputs": {
-            "images": ["8", 0],
+            "model": ["7", 0],
+            "positive": ["4", 0],
+            "negative": ["5", 0],
+            "latent_image": ["8", 0],
+            "seed": "{{seed}}",
+            "steps": 30,
+            "cfg": 5.0,
+            "sampler_name": "uni_pc",
+            "scheduler": "simple",
+            "denoise": 1.0,
+        },
+    },
+    "10": {
+        "class_type": "VAEDecode",
+        "inputs": {
+            "samples": ["9", 0],
+            "vae": ["3", 0],
+        },
+    },
+    "11": {
+        "class_type": "CreateVideo",
+        "inputs": {
+            "images": ["10", 0],
+            "fps": 16.0,
+        },
+    },
+    "12": {
+        "class_type": "SaveVideo",
+        "inputs": {
+            "video": ["11", 0],
             "filename_prefix": "{{filename_prefix}}",
+            "format": "mp4",
         },
     },
 }

@@ -220,7 +220,10 @@ class WanVideoEngine(BaseVideoGenEngine):
         import random
 
         seed = request.seed if request.seed != 42 else random.randint(0, 2**32)
-        length = ((request.num_frames - 1) // 4) + 1  # latent frames
+        # Wan22ImageToVideoLatent expects a frame count and compresses it
+        # internally (latent_frames = ((length - 1) // 4) + 1), so pass the
+        # requested frame count snapped to the required 4n+1 shape.
+        length = ((request.num_frames - 1) // 4) * 4 + 1
 
         is_i2v = request.mode == VideoGenMode.IMAGE_TO_VIDEO and request.input_image
 

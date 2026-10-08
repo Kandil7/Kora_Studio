@@ -133,8 +133,9 @@ class TestWanVideoEngine:
         # Verify latent dimensions
         assert workflow["55"]["inputs"]["width"] == 832
         assert workflow["55"]["inputs"]["height"] == 480
-        # length = ((num_frames - 1) // 4) + 1 = ((41-1)//4)+1 = 11
-        assert workflow["55"]["inputs"]["length"] == 11
+        # Wan22ImageToVideoLatent expects the frame count (snapped to 4n+1);
+        # 41 frames -> length 41 (it compresses to 11 latent frames internally).
+        assert workflow["55"]["inputs"]["length"] == 41
 
         # Verify prompt
         assert workflow["6"]["inputs"]["text"] == "A cat walking"
@@ -160,7 +161,7 @@ class TestWanVideoEngine:
         )
         workflow = engine._build_workflow(request)
         assert workflow["6"]["inputs"]["text"] == "A cat walking"
-        assert workflow["55"]["inputs"]["length"] == 11
+        assert workflow["55"]["inputs"]["length"] == 41
 
     def test_build_workflow_custom_model(self):
         config = VideoGenConfig(model_path="custom_model.safetensors")
