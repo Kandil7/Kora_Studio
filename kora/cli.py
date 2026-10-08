@@ -11,7 +11,7 @@ from pathlib import Path
 
 import click
 from rich.console import Console
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
+from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn
 from rich.table import Table
 
 from kora import __version__
@@ -1269,26 +1269,6 @@ def character_validate(character_id: str) -> None:
 # ── Dashboard commands ────────────────────────────────────────────────────────
 
 
-@cli.command()
-def analytics() -> None:
-    """Show analytics summary across all episodes."""
-    from kora.engines.analytics import AnalyticsEngine
-
-    engine = AnalyticsEngine()
-    stats = engine.get_aggregate_stats()
-
-    if not stats:
-        console.print("[yellow]No analytics data found. Publish episodes first.[/yellow]")
-        return
-
-    console.print("[bold]Analytics Summary[/bold]\n")
-    console.print(f"  Episodes: {stats.get('total_episodes', 0)}")
-    console.print(f"  Total Views: {stats.get('total_views', 0):,}")
-    console.print(f"  Avg CTR: {stats.get('avg_ctr', 0):.1f}%")
-    console.print(f"  Avg Retention: {stats.get('avg_retention', 0):.1f}%")
-    console.print(f"  Avg Engagement: {stats.get('avg_engagement_rate', 0):.1f}%")
-
-
 @cli.group()
 def video() -> None:
     """Video generation with Wan 2.2 AI model."""
@@ -1375,7 +1355,7 @@ def video_generate(
         progress.update(task, completed=1, description="[green]✓[/green] Complete")
 
     if result.success:
-        console.print(f"\n[bold green]Video generated![/bold green]")
+        console.print("\n[bold green]Video generated![/bold green]")
         console.print(f"  Output: {result.output_path}")
         console.print(f"  Duration: {result.duration_seconds:.1f}s")
         console.print(f"  Generation time: {result.generation_time:.1f}s")
@@ -1391,8 +1371,6 @@ def video_generate(
 @click.option("--height", "-H", default=480, help="Video height")
 def video_batch(prompts_file, output_dir: str, width: int, height: int) -> None:
     """Batch generate videos from a file (one prompt per line)."""
-    import json
-
     from kora.engines.wan_video import VideoGenConfig, VideoGenRequest, WanVideoEngine
 
     prompts = [line.strip() for line in prompts_file if line.strip()]
@@ -2185,7 +2163,8 @@ def trends_analyze(query: str, platforms: tuple[str, ...], output: str, as_json:
     else:
         console.print(f"[bold green]Analysis complete for:[/bold green] {query}")
         console.print(
-            f"[dim]Raw results: {result.raw_results} | Duration: {result.analysis_duration_ms:.0f}ms[/dim]\n"
+            f"[dim]Raw results: {result.raw_results}"
+            f" | Duration: {result.analysis_duration_ms:.0f}ms[/dim]\n"
         )
 
         if result.topics:

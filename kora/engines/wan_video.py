@@ -13,7 +13,7 @@ from abc import ABC, abstractmethod
 from enum import StrEnum
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class VideoGenProvider(StrEnum):
@@ -214,7 +214,8 @@ class WanVideoEngine(BaseVideoGenEngine):
         - T2V: Empty latent, motion from prompt only
         - I2V: LoadImage -> Wan22ImageToVideoLatent with reference image
 
-        Workflow: UNETLoader -> ModelSamplingSD3 -> KSampler -> VAEDecode -> CreateVideo -> SaveVideo
+        Workflow: UNETLoader -> ModelSamplingSD3 -> KSampler -> VAEDecode ->
+        CreateVideo -> SaveVideo
         Reference: https://comfyanonymous.github.io/ComfyUI_examples/wan22/
         """
         import random

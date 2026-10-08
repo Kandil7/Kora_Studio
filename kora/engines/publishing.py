@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -321,6 +320,7 @@ class ExportFormat(BaseModel):
     max_description_length: int = 5000
     max_tags: int = 30
 
+
 # Default export formats per platform
 PLATFORM_FORMATS: dict[Platform, ExportFormat] = {
     Platform.YOUTUBE: ExportFormat(
@@ -384,6 +384,7 @@ PLATFORM_FORMATS: dict[Platform, ExportFormat] = {
     ),
 }
 
+
 class EpisodeMetadata(BaseModel):
     """Metadata for publishing an episode."""
 
@@ -398,6 +399,7 @@ class EpisodeMetadata(BaseModel):
     monetization: bool = True
     custom_thumbnail_path: str | None = None
 
+
 class ExportResult(BaseModel):
     """Result of an export operation."""
 
@@ -409,6 +411,7 @@ class ExportResult(BaseModel):
     resolution: tuple[int, int] = (0, 0)
     error: str | None = None
     warnings: list[str] = Field(default_factory=list)
+
 
 class PublishingEngine:
     """Handles episode export for different platforms.

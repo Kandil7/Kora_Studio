@@ -66,7 +66,7 @@
       "class_type": "Wan22ImageToVideoLatent",
       "inputs": {
         "vae": ["39", 0],
-        "image": ["100", 0],
+        "start_image": ["100", 0],
         "width": 832,
         "height": 480,
         "length": 19,
