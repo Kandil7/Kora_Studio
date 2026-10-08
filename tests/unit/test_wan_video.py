@@ -159,9 +159,16 @@ class TestWanVideoEngine:
             input_image="/path/to/image.png",
             num_frames=41,
         )
-        workflow = engine._build_workflow(request)
+        with patch.object(engine, "_upload_image", return_value="image.png"):
+            workflow = engine._build_workflow(request)
         assert workflow["6"]["inputs"]["text"] == "A cat walking"
         assert workflow["55"]["inputs"]["length"] == 41
+        # Reference image must feed the node's start_image input (the only
+        # image input it accepts); a wrong name silently drops the image.
+        assert workflow["100"]["class_type"] == "LoadImage"
+        assert workflow["100"]["inputs"]["image"] == "image.png"
+        assert workflow["55"]["inputs"]["start_image"] == ["100", 0]
+        assert "image" not in workflow["55"]["inputs"]
 
     def test_build_workflow_custom_model(self):
         config = VideoGenConfig(model_path="custom_model.safetensors")

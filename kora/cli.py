@@ -1,4 +1,4 @@
-"""Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© (ALAM EL KORA) CLI â€” entry point for all commands.
+"""عالم الكورة (ALAM EL KORA) CLI — entry point for all commands.
 
 Reference: docs/05-system-definition.md
 """
@@ -33,7 +33,7 @@ console = Console()
 @click.group()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
-    """Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” AI-assisted motion-comic production."""
+    """عالم الكورة — AI-assisted motion-comic production."""
     # Force UTF-8 on Windows for Arabic text support
     if sys.platform == "win32":
         import io
@@ -51,7 +51,7 @@ def cli() -> None:
 def doctor(verbose: bool, as_json: bool, save: bool) -> None:
     """Check system health and component availability."""
     if not as_json:
-        console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Doctor[/bold]\n")
+        console.print("[bold]عالم الكورة — Doctor[/bold]\n")
 
     checks = _run_all_checks()
 
@@ -128,7 +128,7 @@ def _run_all_checks() -> list[dict[str, object]]:
             f"{gpu.name} | Driver {gpu.driver_version} | "
             f"CC {gpu.compute_capability} | "
             f"VRAM {gpu.vram_used_gb:.1f}/{gpu.vram_total_gb:.1f} GB | "
-            f"{gpu.temperature_c}Â°C | {gpu.utilization_pct}% util"
+            f"{gpu.temperature_c}°C | {gpu.utilization_pct}% util"
         )
         checks.append(
             {
@@ -232,11 +232,11 @@ def _save_report(checks: list[dict[str, object]]) -> None:
 
 @cli.command()
 def version() -> None:
-    """Show Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© version."""
+    """Show عالم الكورة version."""
     console.print(f"kora {__version__}")
 
 
-# â”€â”€ Model registry commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Model registry commands ──────────────────────────────────────────────────
 
 
 @cli.group()
@@ -276,9 +276,9 @@ def model_list(status: str | None, as_json: bool) -> None:
     table.add_column("Quality")
 
     for m in models:
-        archs = ", ".join(m.target_architectures) if m.target_architectures else "â€”"
-        vram = str(m.peak_vram_mb) if m.peak_vram_mb else "â€”"
-        quality = f"{m.quality_score:.1f}" if m.quality_score else "â€”"
+        archs = ", ".join(m.target_architectures) if m.target_architectures else "—"
+        vram = str(m.peak_vram_mb) if m.peak_vram_mb else "—"
+        quality = f"{m.quality_score:.1f}" if m.quality_score else "—"
         table.add_row(m.id, m.provider, m.benchmark_status.value, archs, vram, quality)
 
     console.print(table)
@@ -298,21 +298,17 @@ def model_status(model_id: str) -> None:
     console.print(f"[bold]{m.id}[/bold]")
     console.print(f"  Provider:     {m.provider}")
     console.print(f"  Source:       {m.source}")
-    console.print(f"  Revision:     {m.revision or 'â€”'}")
+    console.print(f"  Revision:     {m.revision or '—'}")
     console.print(f"  Status:       {m.benchmark_status.value}")
-    console.print(f"  Architectures: {', '.join(m.target_architectures) or 'â€”'}")
-    console.print(f"  VRAM class:   {m.expected_vram_class or 'â€”'}")
-    console.print(
-        f"  Peak VRAM:    {m.peak_vram_mb} MB" if m.peak_vram_mb else "  Peak VRAM:    â€”"
-    )
-    console.print(
-        f"  Quality:      {m.quality_score}" if m.quality_score else "  Quality:      â€”"
-    )
-    console.print(f"  License:      {m.license_notes or 'â€”'}")
-    console.print(f"  Validated:    {m.validated_at}" if m.validated_at else "  Validated:    â€”")
+    console.print(f"  Architectures: {', '.join(m.target_architectures) or '—'}")
+    console.print(f"  VRAM class:   {m.expected_vram_class or '—'}")
+    console.print(f"  Peak VRAM:    {m.peak_vram_mb} MB" if m.peak_vram_mb else "  Peak VRAM:    —")
+    console.print(f"  Quality:      {m.quality_score}" if m.quality_score else "  Quality:      —")
+    console.print(f"  License:      {m.license_notes or '—'}")
+    console.print(f"  Validated:    {m.validated_at}" if m.validated_at else "  Validated:    —")
 
 
-# â”€â”€ Workflow registry commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Workflow registry commands ───────────────────────────────────────────────
 
 
 @cli.group()
@@ -380,14 +376,14 @@ def workflow_status(workflow_id: str) -> None:
     console.print(f"  Revision:     {w.revision}")
     console.print(f"  Status:       {w.benchmark_status.value}")
     console.print(f"  Hardware:     {w.target_hardware}")
-    console.print(f"  Models:       {', '.join(w.model_refs) or 'â€”'}")
-    console.print(f"  VRAM class:   {w.expected_vram_class or 'â€”'}")
-    console.print(f"  Known issues: {', '.join(w.known_issues) or 'â€”'}")
-    console.print(f"  License:      {w.license_notes or 'â€”'}")
-    console.print(f"  Validated:    {w.validated_at}" if w.validated_at else "  Validated:    â€”")
+    console.print(f"  Models:       {', '.join(w.model_refs) or '—'}")
+    console.print(f"  VRAM class:   {w.expected_vram_class or '—'}")
+    console.print(f"  Known issues: {', '.join(w.known_issues) or '—'}")
+    console.print(f"  License:      {w.license_notes or '—'}")
+    console.print(f"  Validated:    {w.validated_at}" if w.validated_at else "  Validated:    —")
 
 
-# â”€â”€ Character bible commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Character bible commands ─────────────────────────────────────────────────
 
 
 @cli.group()
@@ -406,8 +402,8 @@ def kory_show(bible_path: str) -> None:
         sys.exit(1)
 
     bible = load_bible(path)
-    console.print(f"[bold]{bible.name}[/bold] ({bible.name_arabic or 'â€”'})")
-    console.print(f"  Tagline:  {bible.tagline or 'â€”'}")
+    console.print(f"[bold]{bible.name}[/bold] ({bible.name_arabic or '—'})")
+    console.print(f"  Tagline:  {bible.tagline or '—'}")
     console.print(f"  Version:  {bible.bible_version}")
     console.print("\n  [bold]Personality:[/bold]")
     console.print(f"  {bible.personality.strip()[:200]}")
@@ -459,7 +455,7 @@ def kory_validate(bible_path: str) -> None:
         sys.exit(1)
 
 
-# â”€â”€ Asset commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Asset commands ────────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -504,8 +500,8 @@ def asset_list(asset_type: str | None, episode: str | None, as_json: bool) -> No
         table.add_row(
             a.id,
             a.type.value,
-            a.episode_id or "â€”",
-            a.character_id or "â€”",
+            a.episode_id or "—",
+            a.character_id or "—",
             a.status.value,
             a.path,
         )
@@ -513,7 +509,7 @@ def asset_list(asset_type: str | None, episode: str | None, as_json: bool) -> No
     console.print(table)
 
 
-# â”€â”€ Script commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Script commands ───────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -558,7 +554,7 @@ def script_review(episode: str) -> None:
     console.print(f"  Approved:    {'Yes' if review.approved else 'No'}")
 
 
-# â”€â”€ Timeline commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Timeline commands ─────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -672,7 +668,7 @@ def timeline_validate(episode: str) -> None:
             console.print(f"  [{f.severity.value}] {f.rule_id}: {f.message}")
 
 
-# â”€â”€ QC commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── QC commands ───────────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -728,7 +724,7 @@ def qc_rules(category: str | None) -> None:
     console.print(table)
 
 
-# â”€â”€ Episode assembly commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Episode assembly commands ─────────────────────────────────────────────────
 
 
 @cli.group()
@@ -747,16 +743,16 @@ def episode() -> None:
 def episode_assemble(
     brief: str, episode_id: str, speaker: str, output: str, video: bool, dry_run: bool
 ) -> None:
-    """Assemble an episode from a brief (script â†’ TTS â†’ video â†’ timeline)."""
+    """Assemble an episode from a brief (script → TTS → video → timeline)."""
     from kora.pipeline.assembler import AssemblyConfig, EpisodeAssembler
 
     if dry_run:
-        console.print(f"[bold yellow]DRY RUN[/bold yellow] â€” would assemble episode {episode_id}")
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would assemble episode {episode_id}")
         console.print(f"  Brief:      {brief}")
         console.print(f"  Speaker:    {speaker}")
         console.print(f"  Output dir: {output}")
         console.print(f"  Video gen:  {'enabled' if video else 'disabled'}")
-        console.print("  Steps:      script â†’ review â†’ tts â†’ video â†’ timeline")
+        console.print("  Steps:      script → review → tts → video → timeline")
         return
 
     console.print(f"[bold]Assembling episode {episode_id}...[/bold]\n")
@@ -786,13 +782,13 @@ def episode_assemble(
         def _tts_progress(completed: int, total: int) -> None:
             pct = completed / total if total > 0 else 0
             progress.update(
-                task, completed=2 + pct, description=f"[green]âœ“[/green] TTS ({completed}/{total})"
+                task, completed=2 + pct, description=f"[green]✓[/green] TTS ({completed}/{total})"
             )
 
         # Wire video generation progress callback
         def _video_progress(pct: float) -> None:
             progress.update(
-                task, completed=3 + pct, description=f"[green]âœ“[/green] Video ({int(pct * 100)}%)"
+                task, completed=3 + pct, description=f"[green]✓[/green] Video ({int(pct * 100)}%)"
             )
 
         assembler.on_tts_progress = _tts_progress
@@ -805,7 +801,7 @@ def episode_assemble(
     # Report results
     console.print("[bold]Pipeline Steps:[/bold]")
     for step in result.steps_completed:
-        console.print(f"  [green]âœ“[/green] {step}")
+        console.print(f"  [green]✓[/green] {step}")
 
     if result.script:
         console.print("\n[bold]Script:[/bold]")
@@ -910,7 +906,7 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry
     codec_label = "h264_nvenc (GPU)" if use_gpu else "libx264 (CPU)"
 
     if dry_run:
-        console.print(f"[bold yellow]DRY RUN[/bold yellow] â€” would render episode {episode_id}")
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — would render episode {episode_id}")
         console.print(f"  Audio files: {len(audio_files)}")
         for f in audio_files:
             console.print(f"    - {f.name}")
@@ -949,7 +945,7 @@ def episode_render(episode_id: str, output: str | None, fps: int, gpu: bool, dry
                 output_path=output,
                 progress_callback=_render_progress,
             )
-        progress.update(task, completed=100, description="[green]âœ“[/green] Render complete")
+        progress.update(task, completed=100, description="[green]✓[/green] Render complete")
 
     if result.success:
         console.print("[bold green]Video rendered![/bold green]")
@@ -986,7 +982,7 @@ def _render_with_compiler(
     compiler = TimelineCompiler(config)
 
     if dry_run:
-        console.print(f"[bold yellow]DRY RUN[/bold yellow] â€” TimelineCompiler for {episode_id}")
+        console.print(f"[bold yellow]DRY RUN[/bold yellow] — TimelineCompiler for {episode_id}")
         console.print(f"  Tracks:     {len(timeline.tracks)}")
         console.print(f"  Resolution: {timeline.resolution}")
         console.print(f"  Duration:   {timeline.duration_seconds:.1f}s")
@@ -1012,7 +1008,7 @@ def _render_with_compiler(
             progress.update(task, completed=int(pct * 100))
 
         result = compiler.compile(timeline, output)
-        progress.update(task, completed=100, description="[green]âœ“[/green] Compile complete")
+        progress.update(task, completed=100, description="[green]✓[/green] Compile complete")
 
     if result.success:
         console.print("[bold green]Timeline compiled![/bold green]")
@@ -1105,7 +1101,17 @@ def episode_subtitle(
     "-p",
     "platforms",
     multiple=True,
-    type=click.Choice(["youtube", "tiktok", "instagram", "twitter", "facebook"]),
+    type=click.Choice(
+        [
+            "youtube",
+            "tiktok",
+            "instagram_reels",
+            "instagram_post",
+            "twitter",
+            "threads",
+            "snapchat",
+        ]
+    ),
     help="Target platforms (default: all)",
 )
 @click.option("--title", "-t", default=None, help="Episode title")
@@ -1142,12 +1148,12 @@ def episode_publish(
     for platform in target_platforms:
         result = engine.export_for_platform(video_path, platform, metadata)
         if result.success:
-            console.print(f"  [green]âœ“[/green] {platform.value}: {result.output_path}")
+            console.print(f"  [green]✓[/green] {platform.value}: {result.output_path}")
         else:
-            console.print(f"  [red]âœ—[/red] {platform.value}: {result.error}")
+            console.print(f"  [red]✗[/red] {platform.value}: {result.error}")
 
 
-# â”€â”€ Batch processing commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Batch processing commands ─────────────────────────────────────────────────
 
 
 @cli.group()
@@ -1194,7 +1200,7 @@ def batch_list(output: str) -> None:
         console.print(f"  {b['id']}: {b['name']} - {b['status']} ({b['progress']})")
 
 
-# â”€â”€ Character consistency commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Character consistency commands ────────────────────────────────────────────
 
 
 @cli.group()
@@ -1260,7 +1266,7 @@ def character_validate(character_id: str) -> None:
             console.print(f"  - {issue}")
 
 
-# â”€â”€ Dashboard commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Dashboard commands ────────────────────────────────────────────────────────
 
 
 @cli.command()
@@ -1366,7 +1372,7 @@ def video_generate(
     ) as progress:
         task = progress.add_task("Generating...", total=None)
         result = engine.generate_video(request)
-        progress.update(task, completed=1, description="[green]âœ“[/green] Complete")
+        progress.update(task, completed=1, description="[green]✓[/green] Complete")
 
     if result.success:
         console.print(f"\n[bold green]Video generated![/bold green]")
@@ -1451,12 +1457,12 @@ def video_health() -> None:
     console.print("[bold]Wan 2.2 Video Generation Health[/bold]\n")
 
     if engine.check_health():
-        console.print("[green]âœ“[/green] Wan 2.2 engine available")
+        console.print("[green]✓[/green] Wan 2.2 engine available")
         console.print(f"  Model: {config.model_path}")
         console.print(f"  Device: {config.device}")
         console.print(f"  Default resolution: {config.default_width}x{config.default_height}")
     else:
-        console.print("[red]âœ—[/red] Wan 2.2 engine not available")
+        console.print("[red]✗[/red] Wan 2.2 engine not available")
         console.print("\n[bold]Setup instructions:[/bold]")
         console.print("  1. Start ComfyUI:")
         console.print("     cd D:\\AI\\ComfyUI && python main.py --listen")
@@ -1496,14 +1502,14 @@ def video_health() -> None:
                 console.print(
                     f"  VRAM: [{color}]{vram_used:.0f} / {vram_total:.0f} MB ({pct:.0f}%)[/{color}]"
                 )
-                console.print(f"  Temperature: {temp}Â°C")
+                console.print(f"  Temperature: {temp}°C")
                 console.print(f"  Utilization: {util}%")
             else:
                 console.print("  [yellow]Could not parse nvidia-smi output[/yellow]")
         else:
             console.print("  [yellow]nvidia-smi not available[/yellow]")
     except FileNotFoundError:
-        console.print("  [yellow]nvidia-smi not found â€” install NVIDIA drivers[/yellow]")
+        console.print("  [yellow]nvidia-smi not found — install NVIDIA drivers[/yellow]")
     except Exception as e:
         console.print(f"  [yellow]Error running nvidia-smi: {e}[/yellow]")
 
@@ -1533,10 +1539,10 @@ def analytics() -> None:
 @click.option("--port", default=8000, help="Port to bind to")
 @click.option("--reload", is_flag=True, help="Enable auto-reload")
 def serve(host: str, port: int, reload: bool) -> None:
-    """Start the Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API server."""
+    """Start the عالم الكورة API server."""
     import uvicorn
 
-    console.print(f"[bold]Starting Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API on {host}:{port}...[/bold]\n")
+    console.print(f"[bold]Starting عالم الكورة API on {host}:{port}...[/bold]\n")
     console.print(f"  Docs: http://{host}:{port}/docs")
     console.print(f"  Health: http://{host}:{port}/health\n")
 
@@ -1550,11 +1556,11 @@ def serve(host: str, port: int, reload: bool) -> None:
 
 @cli.command()
 def dashboard() -> None:
-    """Show system dashboard â€” overview of all components."""
+    """Show system dashboard — overview of all components."""
     from kora.core.hardware import detect_system_info
     from kora.core.providers import check_comfyui, check_ollama
 
-    console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© Dashboard[/bold]\n")
+    console.print("[bold]عالم الكورة Dashboard[/bold]\n")
 
     # System
     info = detect_system_info()
@@ -1596,7 +1602,7 @@ def dashboard() -> None:
         console.print("  Episodes: 0")
 
 
-# â”€â”€ Validate commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Validate commands ─────────────────────────────────────────────────────────
 
 
 @cli.command()
@@ -1613,7 +1619,7 @@ def validate(as_json: bool) -> None:
         import json
 
         data = [p.model_dump() for p in providers]
-        console.print(json.dumps(data, indent=2))
+        click.echo(json.dumps(data, indent=2))
         return
 
     console.print("[bold]Provider Validation[/bold]\n")
@@ -1640,13 +1646,13 @@ def validate(as_json: bool) -> None:
         console.print("[bold yellow]Some providers unhealthy.[/bold yellow]")
 
 
-# â”€â”€ Install commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Install commands ──────────────────────────────────────────────────────────
 
 
 @cli.command()
 @click.option("--json", "as_json", is_flag=True, help="Output as JSON")
 def install(as_json: bool) -> None:
-    """Check system prerequisites for Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø©."""
+    """Check system prerequisites for عالم الكورة."""
     from kora.core.installer import check_prerequisites
 
     result = check_prerequisites()
@@ -1660,16 +1666,16 @@ def install(as_json: bool) -> None:
         console.print(json.dumps(data, indent=2))
         return
 
-        console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© Installation Check[/bold]\n")
+        console.print("[bold]عالم الكورة Installation Check[/bold]\n")
 
     for check in result.checks:
         status = check["status"]
         if status == "ok":
-            icon = "[green]âœ“[/green]"
+            icon = "[green]✓[/green]"
         elif status == "warning":
             icon = "[yellow]![/yellow]"
         else:
-            icon = "[red]âœ—[/red]"
+            icon = "[red]✗[/red]"
 
         console.print(f"  {icon} {check['name']}: {check.get('version', 'unknown')}")
 
@@ -1685,7 +1691,7 @@ def install(as_json: bool) -> None:
 @click.option("--set", "set_key", help="Set a config value (key=value)")
 @click.option("--get", "get_key", help="Get a config value")
 def config(set_key: str | None, get_key: str | None) -> None:
-    """View or modify Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© configuration."""
+    """View or modify عالم الكورة configuration."""
     from kora.core.installer import KoraConfig
 
     cfg = KoraConfig.load()
@@ -1710,12 +1716,12 @@ def config(set_key: str | None, get_key: str | None) -> None:
             console.print(f"[red]Unknown config key: {get_key}[/red]")
             sys.exit(1)
     else:
-        console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© Configuration[/bold]\n")
+        console.print("[bold]عالم الكورة Configuration[/bold]\n")
         for key, value in cfg.model_dump().items():
             console.print(f"  {key}: {value}")
 
 
-# â”€â”€ Visual commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Visual commands ───────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -1794,12 +1800,12 @@ def visual_workflow(workflow_id: str, output: str) -> None:
         sys.exit(1)
 
 
-# â”€â”€ World Bible Commands â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── World Bible Commands ──────────────────────────────────────────────────────
 
 
 @cli.group()
 def world() -> None:
-    """World Bible â€” query Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© universe data."""
+    """World Bible — query عالم الكورة universe data."""
     pass
 
 
@@ -1810,7 +1816,7 @@ def world_summary() -> None:
 
     bible = load_world_bible()
     s = bible.summary()
-    console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” World Bible Summary[/bold]\n")
+    console.print("[bold]عالم الكورة — World Bible Summary[/bold]\n")
     console.print(f"  Clubs:        {s['clubs']}")
     console.print(f"  Characters:   {s['characters']}")
     console.print(f"  Coaches:      {s['coaches']}")
@@ -1837,7 +1843,7 @@ def world_clubs(region: str | None, country: str | None) -> None:
     else:
         clubs = list(bible.clubs.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Clubs")
+    table = Table(title="عالم الكورة — Clubs")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -1889,7 +1895,7 @@ def world_characters(role: str | None, char_type: str | None) -> None:
     else:
         chars = list(bible.characters.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Characters")
+    table = Table(title="عالم الكورة — Characters")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -1939,7 +1945,7 @@ def world_tournaments(t_type: str | None) -> None:
     else:
         tours = list(bible.tournaments.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Tournaments")
+    table = Table(title="عالم الكورة — Tournaments")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -1962,7 +1968,7 @@ def world_coaches(club: str | None) -> None:
     else:
         coaches = list(bible.coaches.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Coaches")
+    table = Table(title="عالم الكورة — Coaches")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -2013,7 +2019,7 @@ def world_media(media_type: str | None) -> None:
     else:
         media = list(bible.media.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Media")
+    table = Table(title="عالم الكورة — Media")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -2036,7 +2042,7 @@ def world_stadiums(country: str | None) -> None:
     else:
         stadiums = list(bible.stadiums.values())
 
-    table = Table(title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” Stadiums")
+    table = Table(title="عالم الكورة — Stadiums")
     table.add_column("ID", style="cyan")
     table.add_column("Arabic", style="green")
     table.add_column("English")
@@ -2054,11 +2060,11 @@ def world_map() -> None:
 
     bible = load_world_bible()
     world_map = bible.get_world_map()
-    console.print("[bold]Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© â€” World Map[/bold]\n")
+    console.print("[bold]عالم الكورة — World Map[/bold]\n")
     for country, clubs in world_map.items():
         console.print(f"  [yellow]{country}[/yellow]")
         for c in clubs:
-            console.print(f"    - {c['name_ar']} ({c['name_en']}) â€” {c['city']}")
+            console.print(f"    - {c['name_ar']} ({c['name_en']}) — {c['city']}")
         console.print()
 
 
@@ -2074,7 +2080,7 @@ def world_pipeline() -> None:
         console.print(f"  {desc}")
 
 
-# â”€â”€ Trend Research â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Trend Research ────────────────────────────────────────────────────────────
 
 
 @cli.group()
@@ -2091,7 +2097,7 @@ def trends_search(query: str, platforms: tuple[str, ...], max_results: int, as_j
     """Search trends across platforms.
 
     Examples:
-        kora trends search "ÙƒØ±Ø© Ø§Ù„Ù‚Ø¯Ù…"
+        kora trends search "كرة القدم"
         kora trends search "VAR controversy" -p twitter -p youtube
     """
     from kora.providers.agent_reach import AgentReachProvider
@@ -2147,7 +2153,7 @@ def trends_analyze(query: str, platforms: tuple[str, ...], output: str, as_json:
     """Search and analyze trends, generate episode briefs.
 
     Examples:
-        kora trends analyze "ÙƒØ±Ø© Ø§Ù„Ù‚Ø¯Ù…"
+        kora trends analyze "كرة القدم"
         kora trends analyze "VAR controversy" -o episodes/trends
     """
     from kora.engines.trends import TrendsEngine
@@ -2219,7 +2225,7 @@ def trends_brief(topic: str, angle: str, characters: tuple[str, ...], as_json: b
     """Generate an episode brief from a topic.
 
     Examples:
-        kora trends brief " Ù…Ø­Ù…Ø¯ ØµÙ„Ø§Ø­ ÙŠØ®Ø³Ø± ÙƒØ£Ø³ Ø§Ù„Ø¹Ø§Ù„Ù…"
+        kora trends brief " محمد صلاح يخسر كأس العالم"
         kora trends brief "AlAhly wins CAF" -c Kory -c "$(whoami)"
     """
     from kora.engines.trends import TrendsEngine
@@ -2732,11 +2738,6 @@ def subtitle_stats(episode_id: str, input_path: str) -> None:
 
 
 # --- Visual QC Commands ---
-
-
-@cli.group()
-def qc() -> None:
-    """Visual quality control."""
 
 
 @qc.command("check-image")

@@ -5,6 +5,7 @@ TI2V 5B model, umt5 text encoder and wan2.2 VAE installed.
 
 Override defaults with environment variables, e.g.:
     WAN_TEST_WIDTH=384 WAN_TEST_HEIGHT=384 WAN_TEST_FRAMES=17 WAN_TEST_STEPS=6
+Set WAN_TEST_IMAGE=<path> to test image-to-video (I2V) mode.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ COMFYUI_URL = os.environ.get("COMFYUI_URL", "http://127.0.0.1:8188")
 
 
 def main() -> int:
+    input_image = os.environ.get("WAN_TEST_IMAGE")
     request = VideoGenRequest(
         id=os.environ.get("WAN_TEST_ID", "kora_wan_test"),
         prompt=os.environ.get(
@@ -31,7 +33,8 @@ def main() -> int:
             "cinematic lighting, slow camera pan, highly detailed",
         ),
         negative_prompt="blurry, low quality, distorted, static, watermark, text",
-        mode=VideoGenMode.TEXT_TO_VIDEO,
+        mode=VideoGenMode.IMAGE_TO_VIDEO if input_image else VideoGenMode.TEXT_TO_VIDEO,
+        input_image=input_image,
         width=int(os.environ.get("WAN_TEST_WIDTH", "832")),
         height=int(os.environ.get("WAN_TEST_HEIGHT", "480")),
         num_frames=int(os.environ.get("WAN_TEST_FRAMES", "41")),
@@ -49,9 +52,10 @@ def main() -> int:
         print(f"ComfyUI not reachable or Wan 2.2 nodes not loaded at {COMFYUI_URL}")
         return 1
 
+    mode_label = "I2V" if input_image else "T2V"
     print(
         f"Generating {request.num_frames} frames at "
-        f"{request.width}x{request.height} ({request.num_inference_steps} steps)..."
+        f"{request.width}x{request.height} ({request.num_inference_steps} steps, {mode_label})..."
     )
     result = engine.generate_video(request)
     if not result.success:

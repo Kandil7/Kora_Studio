@@ -453,6 +453,21 @@ Return ONLY the revised script as JSON (same format as original)."""
 
         try:
             data = json.loads(json_match.group())
+            score_keys = (
+                "hook_within_5s",
+                "hook_effectiveness",
+                "character_voice_differentiation",
+                "comedy_density",
+                "clarity_for_first_time_viewer",
+                "canon_consistency",
+                "originality",
+                "cultural_safety",
+                "production_feasibility",
+                "ending_hook",
+                "comedy_score",
+                "relatability_score",
+            )
+            has_scores = any(key in data for key in score_keys)
             hook = data.get("hook_within_5s", data.get("hook_effectiveness", 5.0))
             voice = data.get("character_voice_differentiation", 5.0)
             density = data.get("comedy_density", 5.0)
@@ -487,7 +502,7 @@ Return ONLY the revised script as JSON (same format as original)."""
                 production_feasibility=production,
                 ending_hook=ending,
                 pacing_notes=data.get("pacing_notes", ""),
-                approved=data.get("approved", total >= 30),
+                approved=data.get("approved", has_scores and total >= 30),
                 reviewer_notes=data.get("reviewer_notes", ""),
                 lines_to_cut=data.get("lines_to_cut", []),
                 stronger_opening=data.get("stronger_opening", ""),

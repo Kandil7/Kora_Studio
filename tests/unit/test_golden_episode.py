@@ -132,6 +132,7 @@ class TestGoldenEpisodeCriteria:
                 episode_id="golden-001",
                 output_dir=tmpdir,
                 min_comedy_score=0.0,
+                resolution=(1280, 720),
             )
             assembler = EpisodeAssembler(config)
             result = assembler.assemble_from_brief("كوري لقى كرة سحرية في الشارع")

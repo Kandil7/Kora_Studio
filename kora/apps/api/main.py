@@ -1,4 +1,4 @@
-"""Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API â€” FastAPI backend for web dashboard.
+"""عالم الكورة API — FastAPI backend for web dashboard.
 
 Provides:
 - Episode management (list, get, assemble, render)
@@ -23,7 +23,7 @@ from kora import __version__
 from kora.apps.api.brand_routes import router as brand_router
 from kora.apps.api.world_routes import router as world_router
 
-# â”€â”€ Response Models â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Response Models ───────────────────────────────────────────────────────────
 
 
 class HealthResponse(BaseModel):
@@ -86,26 +86,26 @@ class BatchSummary(BaseModel):
     progress: str = "0%"
 
 
-# â”€â”€ App Setup â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── App Setup ─────────────────────────────────────────────────────────────────
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """App lifespan â€” startup/shutdown events."""
+    """App lifespan — startup/shutdown events."""
     # Startup
     yield
     # Shutdown
 
 
 app = FastAPI(
-    title="Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø© API",
+    title="عالم الكورة API",
     description="Arabic comedy episode production system",
     version=__version__,
     lifespan=lifespan,
 )
 
 
-# â”€â”€ Static Files â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Static Files ──────────────────────────────────────────────────────────────
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -120,13 +120,13 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-# â”€â”€ Routers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Routers ──────────────────────────────────────────────────────────────────
 
 app.include_router(brand_router)
 app.include_router(world_router)
 
 
-# â”€â”€ Health Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Health Endpoints ──────────────────────────────────────────────────────────
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -169,7 +169,7 @@ async def root() -> dict[str, str]:
     }
 
 
-# â”€â”€ Episode Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Episode Endpoints ─────────────────────────────────────────────────────────
 
 
 @app.get("/api/episodes", response_model=list[EpisodeSummary])
@@ -262,7 +262,7 @@ async def delete_episode(episode_id: str) -> dict[str, str]:
     return {"status": "deleted", "episode_id": episode_id}
 
 
-# â”€â”€ Character Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Character Endpoints ───────────────────────────────────────────────────────
 
 
 @app.get("/api/characters", response_model=list[CharacterSummary])
@@ -327,7 +327,7 @@ async def validate_character(character_id: str) -> dict[str, str | list[str] | b
     }
 
 
-# â”€â”€ Analytics Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Analytics Endpoints ───────────────────────────────────────────────────────
 
 
 @app.get("/api/analytics", response_model=AnalyticsSummary)
@@ -347,7 +347,7 @@ async def get_analytics() -> AnalyticsSummary:
     )
 
 
-# â”€â”€ Batch Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Batch Endpoints ───────────────────────────────────────────────────────────
 
 
 @app.get("/api/batches", response_model=list[BatchSummary])
@@ -371,7 +371,7 @@ async def list_batches() -> list[BatchSummary]:
     ]
 
 
-# â”€â”€ System Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── System Endpoints ──────────────────────────────────────────────────────────
 
 
 @app.get("/api/system/status")
@@ -421,7 +421,7 @@ async def test_providers() -> dict[str, dict]:
         results["comfyui"] = {
             "available": healthy,
             "url": engine._base_url,
-            "error": "" if healthy else "Not reachable â€” ComfyUI not installed",
+            "error": "" if healthy else "Not reachable — ComfyUI not installed",
         }
     except Exception as e:
         results["comfyui"] = {
@@ -462,7 +462,7 @@ async def test_providers() -> dict[str, dict]:
     return results
 
 
-# â”€â”€ WebSocket Endpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── WebSocket Endpoints ───────────────────────────────────────────────────────
 
 
 @app.websocket("/ws")
@@ -475,7 +475,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         # Send welcome
         welcome = WSMessage(
             type=MessageType.PONG,
-            data={"connection_id": conn_id, "message": "Connected to Ø¹Ø§Ù„Ù… Ø§Ù„ÙƒÙˆØ±Ø©"},
+            data={"connection_id": conn_id, "message": "Connected to عالم الكورة"},
         )
         await websocket.send_text(welcome.to_json())
 
@@ -496,7 +496,7 @@ async def ws_stats() -> dict[str, int]:
     return ws_manager.get_stats()
 
 
-# â”€â”€ Music API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Music API ─────────────────────────────────────────────────────────────────
 
 
 @app.get("/api/music/tracks")
@@ -530,7 +530,7 @@ async def remove_music_track(track_id: str) -> dict:
     raise HTTPException(status_code=404, detail="Track not found")
 
 
-# â”€â”€ SFX API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── SFX API ───────────────────────────────────────────────────────────────────
 
 
 @app.get("/api/sfx/entries")
@@ -564,7 +564,7 @@ async def remove_sfx_entry(sfx_id: str) -> dict:
     raise HTTPException(status_code=404, detail="SFX not found")
 
 
-# â”€â”€ Thumbnail API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Thumbnail API ─────────────────────────────────────────────────────────────
 
 
 @app.post("/api/thumbnails/generate")
@@ -582,7 +582,7 @@ async def generate_thumbnail(episode_id: str, title: str, platform: str = "youtu
     return result.model_dump()
 
 
-# â”€â”€ Calendar API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Calendar API ──────────────────────────────────────────────────────────────
 
 
 @app.get("/api/calendar/pieces")
@@ -618,7 +618,7 @@ async def calendar_stats() -> dict:
     return cal.get_stats()
 
 
-# â”€â”€ Scheduling API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Scheduling API ────────────────────────────────────────────────────────────
 
 
 @app.get("/api/schedule/episodes")

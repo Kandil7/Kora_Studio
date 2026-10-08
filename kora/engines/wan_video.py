@@ -369,7 +369,7 @@ class WanVideoEngine(BaseVideoGenEngine):
                 "class_type": "Wan22ImageToVideoLatent",
                 "inputs": {
                     "vae": ["39", 0],
-                    "image": ["100", 0],  # reference frame from loaded image
+                    "start_image": ["100", 0],  # reference frame from loaded image
                     "width": request.width,
                     "height": request.height,
                     "length": length,
