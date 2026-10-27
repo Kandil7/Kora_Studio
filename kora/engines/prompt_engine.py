@@ -1,12 +1,19 @@
-"""Prompt engine for ALAM EL KORA — model-aware prompt generation.
+"""Prompt engine for ALAM EL KORA - model-aware prompt generation.
 
-Supports multiple visual generation models:
-- Animagine XL 4.0 (default) — stylized 2D motion comic
-- FLUX.1 dev FP8 — photorealistic (fallback)
+Supported visual generation models:
+- Qwen-Image 2.1 int8 (default) - stylized 2D motion comic, Arabic-aware
+- Animagine XL 4.0 - stylized 2D (checkpoint not installed on this machine)
+- FLUX.1 dev FP8 - retired on this stack (ComfyUI 0.39 + torch 2.11 crash)
 
 Prompt strategy varies by model:
-- Animagine XL 4.0: SDXL-style, negative prompts, cfg=5
-- FLUX: Natural language, no negatives, cfg=1.0
+- Qwen-Image 2.1: English visual prompts, cfg 1.0, res_multistep/simple
+- Animagine XL 4.0: SDXL-style, negative prompts, cfg 5
+- FLUX: natural language, no negatives, cfg 1.0
+
+Arabic input is accepted everywhere. Scene descriptions, expressions, and
+short Arabic discussion notes are converted to English visual prompts by
+:mod:`kora.engines.prompt_translate` before they reach the sampler, since
+the generators on this stack follow English far better than Arabic.
 """
 
 from __future__ import annotations
@@ -18,6 +25,12 @@ from typing import Any
 import yaml
 
 from kora.engines.model_profiles import ModelProfile, get_model
+from kora.engines.prompt_translate import (
+    ArabicPromptTranslator,
+    TranslationResult,
+    contains_arabic,
+    fold_arabic,
+)
 from kora.engines.prompt_styles import (
     CLUB_COLORS,
     COMPOSITION_PRESETS,
@@ -35,6 +48,25 @@ from kora.engines.prompt_styles import (
 )
 
 WORLD_BIBLE_DIR = Path(__file__).parent.parent.parent / "ALAM_EL_KORA"
+
+# Arabic build adjectives mapped to one-word English descriptors. Matched
+# on folded text so spelling variants (alef forms, ta marbuta) still hit.
+BUILD_GLOSSARY: dict[str, str] = {
+    "نحيف": "lean",
+    "نحيفة": "lean",
+    "رياضى": "athletic",
+    "رياضي": "athletic",
+    "قوى": "muscular",
+    "قوي": "muscular",
+    "متوسط": "average",
+    "سمين": "heavy-set",
+    "بدين": "heavy-set",
+    "ضخم": "large",
+    "طويل": "tall",
+    "قصير": "short",
+    "بنا": "muscular",
+    "بدينة": "heavy-set",
+}
 
 
 class CharacterVisual:
@@ -81,17 +113,22 @@ class PromptEngine:
     """Central prompt generation engine for ALAM EL KORA.
 
     Loads character YAMLs from ALAM_EL_KORA/CHARACTERS/ and generates
-    prompts for the configured model (Animagine XL 4.0 by default).
+    prompts for the configured model (Qwen-Image 2.1 int8 by default).
+    Arabic descriptions and discussion notes are translated to English
+    visual prompts automatically.
     """
 
     def __init__(
         self,
         base_dir: Path | None = None,
         model_id: str | None = None,
+        use_llm_translation: bool = True,
     ) -> None:
         self._base_dir = base_dir or WORLD_BIBLE_DIR
         self._model = get_model(model_id)
         self._characters: dict[str, CharacterVisual] = {}
+        self._use_llm_translation = use_llm_translation
+        self._translator: ArabicPromptTranslator | None = None
         self._load_characters()
 
     @property
@@ -105,6 +142,20 @@ class PromptEngine:
     @property
     def negative_prompt(self) -> str:
         return self._model.negative_prompt
+
+    @property
+    def translator(self) -> ArabicPromptTranslator:
+        """Lazy translator so offline use never touches the network."""
+        if self._translator is None:
+            self._translator = ArabicPromptTranslator(
+                world_bible_dir=self._base_dir,
+                use_llm=self._use_llm_translation,
+            )
+        return self._translator
+
+    def translate_prompt(self, text: str, context: str = "visual") -> TranslationResult:
+        """Translate an Arabic prompt or discussion note to English."""
+        return self.translator.translate(text, context=context)
 
     def _load_characters(self) -> None:
         """Load all character YAML files."""
@@ -128,10 +179,12 @@ class PromptEngine:
         """List all loaded character IDs."""
         return sorted(self._characters.keys())
 
-    # ── Character Description Builder ──────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Character description builder
+    # ------------------------------------------------------------------
 
     def _build_character_desc(self, character_id: str) -> str:
-        """Build a SHORT character description for FLUX.
+        """Build a SHORT character description for image prompts.
 
         Focus on visual distinctiveness, not generic adjectives.
         """
@@ -144,24 +197,18 @@ class PromptEngine:
 
         parts = []
 
-        # Name
         parts.append(char.name_en)
 
-        # Build — one word
         build = model.get("build") or app.get("build", "")
         if build:
-            build_en = self._translate_build(build)
-            parts.append(build_en)
+            parts.append(self._translate_build(build))
 
-        # Hair — short
         hair = model.get("hair", "")
         if hair:
             parts.append(f"{hair} hair")
 
-        # Eyes — short
         eyes = model.get("eyes", "")
         if eyes:
-            # Remove duplicate "eyes" if already in the description
             eyes_clean = eyes.replace("eyes", "").strip()
             if eyes_clean:
                 parts.append(f"{eyes_clean} eyes")
@@ -171,19 +218,57 @@ class PromptEngine:
         return ", ".join(parts)
 
     def _translate_build(self, arabic_build: str) -> str:
-        """Translate Arabic build descriptions to English."""
-        mapping = {
-            "نحيف": "lean",
-            "نحيفة": "lean",
-            "رياضي": "athletic",
-            "رياضي قوي": "strong athletic",
-            "متوسط": "average",
-            "بدين": "heavy-set",
-            "ضخم": "large",
-        }
-        return mapping.get(arabic_build, arabic_build)
+        """Translate Arabic build descriptions to English.
 
-    # ── Workflow 01: Character Keyframe ───────────────────────────────────
+        English input passes through unchanged. Arabic input is matched
+        word by word against BUILD_GLOSSARY on folded text, then handed to
+        the translator as a fallback.
+        """
+        if not contains_arabic(arabic_build):
+            return arabic_build
+
+        folded = fold_arabic(arabic_build)
+        for key, english in BUILD_GLOSSARY.items():
+            if fold_arabic(key) in folded.split():
+                return english
+
+        return self.translator.translate(arabic_build, allow_llm=False).english or arabic_build
+
+    def _to_english(self, text: str, context: str = "visual") -> str:
+        """Return English visual text for any input, Arabic or English."""
+        if not text or not contains_arabic(text):
+            return text
+        return self.translator.translate(text, context=context).english
+
+    def _resolve_expression(self, expression: str) -> str:
+        """Map an expression key (Arabic or English) to its modifier phrase."""
+        if expression in EXPRESSION_MODIFIERS:
+            desc = EXPRESSION_MODIFIERS[expression]
+            return desc.split(",")[0] if desc else ""
+
+        english_key = self._to_english(expression)
+        if english_key in EXPRESSION_MODIFIERS:
+            desc = EXPRESSION_MODIFIERS[english_key]
+            return desc.split(",")[0] if desc else ""
+
+        return english_key.split(",")[0] if english_key else ""
+
+    def _resolve_motion(self, motion_type: str) -> str:
+        """Map a motion key (Arabic or English) to its motion phrase."""
+        if motion_type in MOTION_PRESETS:
+            desc = MOTION_PRESETS[motion_type]
+            return desc.split(",")[0] if desc else motion_type
+
+        english_key = self._to_english(motion_type)
+        if english_key in MOTION_PRESETS:
+            desc = MOTION_PRESETS[english_key]
+            return desc.split(",")[0] if desc else english_key
+
+        return english_key or motion_type
+
+    # ------------------------------------------------------------------
+    # Workflow 01: Character keyframe
+    # ------------------------------------------------------------------
 
     def generate_keyframe_prompt(
         self,
@@ -197,31 +282,22 @@ class PromptEngine:
         """Generate prompt for character keyframe.
 
         Structure: style_lock + character_desc + expression + outfit + background.
-        Target: 50-100 words depending on model.
+        Expression and background accept Arabic or English.
         """
         char = self._characters.get(character_id)
         if char is None:
             return f"{self.style_lock}, {character_id} character portrait"
 
-        # Character description (short)
         char_desc = self._build_character_desc(character_id)
-
-        # Expression (one phrase)
-        expr_desc = EXPRESSION_MODIFIERS.get(expression, "")
-        # Take only the first phrase of expression
-        expr_short = expr_desc.split(",")[0] if expr_desc else ""
-
-        # Outfit (short)
+        expr_short = self._resolve_expression(expression)
         outfit_desc = self._resolve_outfit(char, outfit)
 
-        # Background — character-specific default
         if background is None:
             background = self._get_default_background(char)
-        env_desc = ENVIRONMENT_PRESETS.get(background, background)
-        # Take only first phrase of environment
+        background_en = self._to_english(background)
+        env_desc = ENVIRONMENT_PRESETS.get(background_en, background_en)
         env_short = env_desc.split(",")[0] if env_desc else ""
 
-        # Build prompt
         parts = [
             f"{self.style_lock},",
             char_desc + ",",
@@ -233,7 +309,6 @@ class PromptEngine:
         parts.append(f"wearing {outfit_desc},")
 
         if env_short:
-            # Avoid "in on" — just use the environment directly
             if env_short.startswith("on ") or env_short.startswith("in "):
                 parts.append(f"{env_short},")
             else:
@@ -277,7 +352,9 @@ class PromptEngine:
         }
         return role_lighting.get(char.role, "stadium")
 
-    # ── Workflow 02: Expression Sheet ─────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Workflow 02: Expression sheet
+    # ------------------------------------------------------------------
 
     def generate_expression_prompts(
         self,
@@ -286,8 +363,8 @@ class PromptEngine:
     ) -> dict[str, str]:
         """Generate prompts for expression sheet.
 
-        Each prompt: style_lock + character_desc + expression + "portrait"
-        Target: 30-60 words per expression.
+        Each prompt: style_lock + character_desc + expression + portrait.
+        Expression keys accept Arabic or English; keys stay as given.
         """
         if expressions is None:
             char = self._characters.get(character_id)
@@ -300,8 +377,7 @@ class PromptEngine:
         char_desc = self._build_character_desc(character_id)
 
         for expr in expressions:
-            expr_desc = EXPRESSION_MODIFIERS.get(expr, "")
-            expr_short = expr_desc.split(",")[0] if expr_desc else expr
+            expr_short = self._resolve_expression(expr) or expr
 
             prompt = (
                 f"{self.style_lock}, "
@@ -314,7 +390,9 @@ class PromptEngine:
 
         return prompts
 
-    # ── Workflow 03: Scene Still ──────────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Workflow 03: Scene still
+    # ------------------------------------------------------------------
 
     def generate_scene_prompt(
         self,
@@ -329,9 +407,10 @@ class PromptEngine:
         """Generate prompt for scene still.
 
         Structure: style_lock + scene_description + characters + environment.
-        Target: 60-100 words.
+        scene_description, environment, and time_of_day accept Arabic.
         """
-        # Build character descriptions (very short — just names + key features)
+        scene_en = self._to_english(scene_description)
+
         char_parts = []
         for char_info in characters:
             char_id = char_info.get("id", "")
@@ -339,26 +418,25 @@ class PromptEngine:
             char = self._characters.get(char_id)
             if char:
                 char_name = char.name_en
-                expr_short = EXPRESSION_MODIFIERS.get(expression, "").split(",")[0]
+                expr_short = self._resolve_expression(expression) if expression else ""
                 if expr_short:
                     char_parts.append(f"{char_name}, {expr_short}")
                 else:
                     char_parts.append(char_name)
 
-        char_desc = " and ".join(char_parts) if char_parts else scene_description
+        char_desc = " and ".join(char_parts) if char_parts else scene_en
 
-        # Environment (first phrase only)
-        env_desc = ENVIRONMENT_PRESETS.get(environment, environment)
-        env_short = env_desc.split(",")[0] if env_desc else environment
+        environment_en = self._to_english(environment)
+        env_desc = ENVIRONMENT_PRESETS.get(environment_en, environment_en)
+        env_short = env_desc.split(",")[0] if env_desc else environment_en
 
-        # Time of day (first phrase only)
-        time_desc = TIME_MODIFIERS.get(time_of_day, "")
+        time_en = self._to_english(time_of_day)
+        time_desc = TIME_MODIFIERS.get(time_en, "")
         time_short = time_desc.split(",")[0] if time_desc else ""
 
-        # Build prompt
         parts = [
             f"{self.style_lock},",
-            f"{scene_description},",
+            f"{scene_en},",
             char_desc + ",",
             f"in {env_short},",
         ]
@@ -370,7 +448,9 @@ class PromptEngine:
 
         return " ".join(parts)
 
-    # ── Workflow 04: I2V Micro Motion ─────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Workflow 04: I2V micro motion
+    # ------------------------------------------------------------------
 
     def generate_i2v_motion_prompt(
         self,
@@ -380,14 +460,13 @@ class PromptEngine:
     ) -> str:
         """Generate motion prompt for Wan I2V workflow.
 
-        Wan needs action-oriented prompts — motion verbs, not static descriptions.
+        Wan needs action-oriented prompts: motion verbs, not static
+        descriptions. motion_type accepts Arabic or English.
         """
         char = self._characters.get(character_id)
         char_name = char.name_en if char else character_id
 
-        motion_desc = MOTION_PRESETS.get(motion_type, MOTION_PRESETS["idle"])
-        # Take first phrase only
-        motion_short = motion_desc.split(",")[0] if motion_desc else motion_type
+        motion_short = self._resolve_motion(motion_type) or motion_type
 
         return (
             f"{WAN_STYLE_LOCK}, "
@@ -395,12 +474,14 @@ class PromptEngine:
             f"smooth natural movement, consistent character"
         )
 
-    # ── Workflow 05: Lip-Sync ─────────────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Workflow 05: Lip-sync
+    # ------------------------------------------------------------------
 
     def generate_lipsync_prompt(self, character_id: str) -> str:
-        """Generate prompt for Wan lip-sync workflow.
+        """Generate prompt for the single-speaker dialogue clip.
 
-        Minimal prompt — audio drives the motion.
+        Minimal prompt: audio drives the motion in post-processing.
         """
         char = self._characters.get(character_id)
         char_name = char.name_en if char else character_id
@@ -411,7 +492,9 @@ class PromptEngine:
             f"stable character, static background"
         )
 
-    # ── ComfyUI Workflow Builders ─────────────────────────────────────────
+    # ------------------------------------------------------------------
+    # ComfyUI workflow builders
+    # ------------------------------------------------------------------
 
     def build_keyframe_workflow(
         self,
@@ -426,7 +509,7 @@ class PromptEngine:
     ) -> dict[str, Any]:
         """Build ComfyUI API workflow for character keyframe generation.
 
-        Automatically selects the correct workflow based on model architecture.
+        Selects the correct graph from the model architecture.
         """
         if steps is None:
             steps = self._model.default_steps
@@ -440,14 +523,9 @@ class PromptEngine:
 
         prompt = self.generate_keyframe_prompt(character_id, expression=expression)
 
-        if self._model.architecture == "sdxl":
-            return self._build_sdxl_workflow(
-                prompt, width, height, steps, guidance, seed, filename_prefix
-            )
-        else:
-            return self._build_flux_workflow(
-                prompt, width, height, steps, guidance, seed, filename_prefix
-            )
+        return self._build_workflow_for_model(
+            prompt, width, height, steps, guidance, seed, filename_prefix
+        )
 
     def build_expression_sheet_workflow(
         self,
@@ -458,8 +536,8 @@ class PromptEngine:
         steps: int | None = None,
         guidance: float | None = None,
         seed: int | None = None,
-    ) -> list[dict[str, Any]]:
-        """Build workflows for expression sheet — one workflow per expression."""
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Build workflows for expression sheet: one workflow per expression."""
         prompts = self.generate_expression_prompts(character_id, expressions)
 
         if steps is None:
@@ -471,17 +549,234 @@ class PromptEngine:
 
         results = []
         for i, (expr, prompt) in enumerate(prompts.items()):
-            if self._model.architecture == "sdxl":
-                workflow = self._build_sdxl_workflow(
-                    prompt, width, height, steps, guidance, seed + i, f"{character_id}_{expr}"
-                )
-            else:
-                workflow = self._build_flux_workflow(
-                    prompt, width, height, steps, guidance, seed + i, f"{character_id}_{expr}"
-                )
+            workflow = self._build_workflow_for_model(
+                prompt,
+                width,
+                height,
+                steps,
+                guidance,
+                seed + i,
+                f"{character_id}_{expr}",
+            )
             results.append((expr, workflow))
 
         return results
+
+    def _build_workflow_for_model(
+        self,
+        prompt: str,
+        width: int,
+        height: int,
+        steps: int,
+        guidance: float,
+        seed: int,
+        filename_prefix: str,
+        negative_prompt: str | None = None,
+    ) -> dict[str, Any]:
+        """Dispatch to the graph builder for the configured model."""
+        if self._model.architecture == "qwen_image21":
+            return self._build_qwen_workflow(
+                prompt,
+                width,
+                height,
+                steps,
+                guidance,
+                seed,
+                filename_prefix,
+                negative_prompt=negative_prompt,
+            )
+        if self._model.architecture == "sdxl":
+            return self._build_sdxl_workflow(
+                prompt, width, height, steps, guidance, seed, filename_prefix
+            )
+        return self._build_flux_workflow(
+            prompt, width, height, steps, guidance, seed, filename_prefix
+        )
+
+    # -- Qwen-Image 2.1 (production) -----------------------------------
+
+    def build_qwen_keyframe_workflow(
+        self,
+        character_id: str,
+        expression: str = "neutral",
+        width: int = 1024,
+        height: int = 1024,
+        steps: int | None = None,
+        guidance: float | None = None,
+        seed: int | None = None,
+        filename_prefix: str = "",
+    ) -> dict[str, Any]:
+        """Build a Qwen-Image 2.1 keyframe workflow regardless of default model."""
+        if seed is None:
+            seed = random.randint(0, 2**32)
+        if not filename_prefix:
+            filename_prefix = f"{character_id}_keyframe"
+
+        prompt = self.generate_keyframe_prompt(character_id, expression=expression)
+        return self._build_qwen_workflow(
+            prompt,
+            width,
+            height,
+            steps if steps is not None else self._model.default_steps,
+            guidance if guidance is not None else self._model.default_cfg,
+            seed,
+            filename_prefix,
+        )
+
+    def build_qwen_expression_sheet_workflow(
+        self,
+        character_id: str,
+        expressions: list[str] | None = None,
+        width: int = 1024,
+        height: int = 1024,
+        steps: int | None = None,
+        guidance: float | None = None,
+        seed: int | None = None,
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Build Qwen-Image 2.1 expression sheet workflows, one per expression."""
+        prompts = self.generate_expression_prompts(character_id, expressions)
+
+        if seed is None:
+            seed = random.randint(0, 2**32)
+
+        results = []
+        for i, (expr, prompt) in enumerate(prompts.items()):
+            workflow = self._build_qwen_workflow(
+                prompt,
+                width,
+                height,
+                steps if steps is not None else self._model.default_steps,
+                guidance if guidance is not None else self._model.default_cfg,
+                seed + i,
+                f"{character_id}_{expr}",
+            )
+            results.append((expr, workflow))
+
+        return results
+
+    def build_qwen_scene_workflow(
+        self,
+        scene_description: str,
+        characters: list[dict[str, Any]] | None = None,
+        environment: str = "stadium",
+        lighting: str = "stadium",
+        time_of_day: str = "evening",
+        universe: str = "prime",
+        composition: str = "medium_shot",
+        width: int = 1024,
+        height: int = 576,
+        steps: int | None = None,
+        guidance: float | None = None,
+        seed: int | None = None,
+        filename_prefix: str = "scene_still",
+    ) -> dict[str, Any]:
+        """Build a Qwen-Image 2.1 scene still workflow from any-language brief.
+
+        The scene description is translated to English first, then the
+        prompt engine assembles style lock, characters, and environment.
+        """
+        if seed is None:
+            seed = random.randint(0, 2**32)
+
+        prompt = self.generate_scene_prompt(
+            scene_description,
+            characters or [],
+            environment=environment,
+            lighting=lighting,
+            time_of_day=time_of_day,
+            universe=universe,
+            composition=composition,
+        )
+        return self._build_qwen_workflow(
+            prompt,
+            width,
+            height,
+            steps if steps is not None else self._model.default_steps,
+            guidance if guidance is not None else self._model.default_cfg,
+            seed,
+            filename_prefix,
+        )
+
+    def _build_qwen_workflow(
+        self,
+        prompt: str,
+        width: int,
+        height: int,
+        steps: int,
+        guidance: float,
+        seed: int,
+        filename_prefix: str,
+        negative_prompt: str | None = None,
+    ) -> dict[str, Any]:
+        """Build a Qwen-Image 2.1 int8 graph with the locked recipe.
+
+        Chain matches the verified baseline workflow:
+        UNETLoader -> ModelSamplingAuraFlow(shift 3.0, flow) -> KSampler
+        (res_multistep/simple/cfg 1.0) -> VAEDecode -> SaveImage, with the
+        qwen3vl_8b encoder loaded under CLIP type qwen_image.
+        """
+        from kora.engines.workflow_loader import substitute
+
+        if negative_prompt is None:
+            negative_prompt = self._model.negative_prompt
+
+        base = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {
+                    "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+                    "weight_dtype": "default",
+                },
+            },
+            "2": {
+                "class_type": "ModelSamplingAuraFlow",
+                "inputs": {"model": ["1", 0], "shift": 3.0, "sampling": "flow"},
+            },
+            "3": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+                    "type": "qwen_image",
+                    "device": "default",
+                },
+            },
+            "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["3", 0], "text": prompt}},
+            "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["3", 0], "text": negative_prompt},
+            },
+            "6": {
+                "class_type": "EmptySD3LatentImage",
+                "inputs": {"width": width, "height": height, "batch_size": 1},
+            },
+            "7": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["2", 0],
+                    "positive": ["4", 0],
+                    "negative": ["5", 0],
+                    "latent_image": ["6", 0],
+                    "seed": seed,
+                    "steps": steps,
+                    "cfg": guidance,
+                    "sampler_name": "res_multistep",
+                    "scheduler": "simple",
+                    "denoise": 1.0,
+                },
+            },
+            "8": {
+                "class_type": "VAELoader",
+                "inputs": {"vae_name": "qwen_image_2.1_vae_bf16.safetensors"},
+            },
+            "9": {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["8", 0]}},
+            "10": {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["9", 0], "filename_prefix": filename_prefix},
+            },
+        }
+        return substitute(base, {}, strict=True)
+
+    # -- SDXL / Animagine ----------------------------------------------
 
     def _build_sdxl_workflow(
         self,
@@ -493,7 +788,11 @@ class PromptEngine:
         seed: int,
         filename_prefix: str,
     ) -> dict[str, Any]:
-        """Build a standard SDXL ComfyUI workflow (for Animagine XL 4.0)."""
+        """Build a standard SDXL ComfyUI workflow (for Animagine XL 4.0).
+
+        CLIPSetLastLayer (node 4) is wired into both text encoders so the
+        clip-skip setting actually takes effect.
+        """
         clip_skip = self._model.extra_settings.get("clip_skip", 2)
 
         return {
@@ -507,14 +806,14 @@ class PromptEngine:
                 "class_type": "CLIPTextEncode",
                 "inputs": {
                     "text": prompt,
-                    "clip": ["1", 1],
+                    "clip": ["4", 0],
                 },
             },
             "3": {
                 "class_type": "CLIPTextEncode",
                 "inputs": {
                     "text": self._model.negative_prompt,
-                    "clip": ["1", 1],
+                    "clip": ["4", 0],
                 },
             },
             "4": {
@@ -563,6 +862,8 @@ class PromptEngine:
             },
         }
 
+    # -- FLUX (retired on this stack, kept for reference) ---------------
+
     def build_flux_keyframe_workflow(
         self,
         character_id: str,
@@ -597,7 +898,7 @@ class PromptEngine:
         guidance: float = 3.5,
         seed: int | None = None,
     ) -> list[tuple[str, dict[str, Any]]]:
-        """Build workflows for expression sheet — one workflow per expression."""
+        """Build FLUX workflows for expression sheet, one per expression."""
         prompts = self.generate_expression_prompts(character_id, expressions)
 
         if seed is None:
@@ -628,21 +929,21 @@ class PromptEngine:
             "1": {
                 "class_type": "UNETLoader",
                 "inputs": {
-                    "unet_name": self._model.checkpoint_filename,
-                    "weight_dtype": extra.get("unet_weight_dtype", "default"),
+                    "unet_name": "flux1-dev-fp8.safetensors",
+                    "weight_dtype": "default",
                 },
             },
             "2": {
                 "class_type": "DualCLIPLoader",
                 "inputs": {
-                    "clip_name1": extra.get("clip_name1", "clip_l.safetensors"),
-                    "clip_name2": extra.get("clip_name2", "t5xxl_fp8_e4m3fn.safetensors"),
-                    "type": extra.get("clip_type", "flux"),
+                    "clip_name1": "clip_l.safetensors",
+                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
+                    "type": "flux",
                 },
             },
             "3": {
                 "class_type": "VAELoader",
-                "inputs": {"vae_name": extra.get("vae_name", "ae.safetensors")},
+                "inputs": {"vae_name": "ae.safetensors"},
             },
             "4": {
                 "class_type": "CLIPTextEncodeFlux",
@@ -671,8 +972,8 @@ class PromptEngine:
                     "seed": seed,
                     "steps": steps,
                     "cfg": 1.0,
-                    "sampler_name": self._model.default_sampler,
-                    "scheduler": self._model.default_scheduler,
+                    "sampler_name": "euler",
+                    "scheduler": "normal",
                     "denoise": 1.0,
                 },
             },
@@ -686,13 +987,14 @@ class PromptEngine:
             },
         }
 
-    # ── Utility Methods ───────────────────────────────────────────────────
+    # ------------------------------------------------------------------
+    # Utility methods
+    # ------------------------------------------------------------------
 
     def _resolve_outfit(self, char: CharacterVisual, outfit: str) -> str:
         """Resolve outfit description from character data."""
         model = char.character_model
 
-        # If character has jersey description, use it
         jersey = model.get("jersey", "")
         if jersey:
             return jersey
@@ -701,7 +1003,6 @@ class PromptEngine:
         if outfit_desc:
             return outfit_desc
 
-        # Fallback to club colors
         club_id = char.club_id
         if club_id and club_id in CLUB_COLORS:
             colors = CLUB_COLORS[club_id]

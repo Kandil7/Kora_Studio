@@ -607,3 +607,88 @@ class TestBatchCreateCommand:
             )
             assert result.exit_code == 0
             assert "created" in result.output.lower() or "batch" in result.output.lower()
+
+
+class TestScriptShotListCommand:
+    def test_shot_list_help(self, runner) -> None:
+        result = runner.invoke(cli, ["script", "shot-list", "--help"])
+        assert result.exit_code == 0
+
+    def test_shot_list_from_script_json(self, runner) -> None:
+        with runner.isolated_filesystem():
+            script_data = {
+                "episode_id": "ep_test",
+                "hook": "Opening gag",
+                "scenes": [
+                    {
+                        "id": "s01",
+                        "dialogue": "hamza: Let us watch the match\nkory: I am ready",
+                        "visual_notes": "stadium exterior",
+                        "characters": ["hamza", "kory"],
+                    }
+                ],
+            }
+            Path("ep_test.json").write_text(json.dumps(script_data), encoding="utf-8")
+
+            result = runner.invoke(cli, ["script", "shot-list", "ep_test.json"])
+            assert result.exit_code == 0
+
+            out_path = Path("ep_test.shots.json")
+            assert out_path.exists()
+            data = json.loads(out_path.read_text(encoding="utf-8"))
+            assert data["episode_id"] == "ep_test"
+            assert len(data["shots"]) >= 2  # establishing + dialogue lines + reaction
+            methods = {s["visual_method"] for s in data["shots"]}
+            assert methods  # at least one method assigned
+
+    def test_shot_list_invalid_json(self, runner) -> None:
+        with runner.isolated_filesystem():
+            Path("bad.json").write_text("{not json", encoding="utf-8")
+            result = runner.invoke(cli, ["script", "shot-list", "bad.json"])
+            assert result.exit_code == 1
+
+    def test_shot_list_missing_file(self, runner) -> None:
+        result = runner.invoke(cli, ["script", "shot-list", "does_not_exist.json"])
+        assert result.exit_code != 0
+
+
+class TestVisualSubcommands:
+    def test_expression_sheet_help(self, runner) -> None:
+        result = runner.invoke(cli, ["visual", "expression-sheet", "--help"])
+        assert result.exit_code == 0
+
+    def test_scene_still_help(self, runner) -> None:
+        result = runner.invoke(cli, ["visual", "scene-still", "--help"])
+        assert result.exit_code == 0
+
+    def test_keyframe_help(self, runner) -> None:
+        result = runner.invoke(cli, ["visual", "keyframe", "--help"])
+        assert result.exit_code == 0
+
+
+class TestVideoI2VBatchCommand:
+    def test_i2v_batch_help(self, runner) -> None:
+        result = runner.invoke(cli, ["video", "i2v-batch", "--help"])
+        assert result.exit_code == 0
+
+    def test_i2v_batch_missing_fields(self, runner) -> None:
+        with runner.isolated_filesystem():
+            manifest = [{"id": "clip1", "prompt": "subtle motion"}]  # no image
+            Path("manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = runner.invoke(cli, ["video", "i2v-batch", "manifest.json"])
+            assert result.exit_code == 1
+            assert "missing" in result.output.lower()
+
+    def test_i2v_batch_image_not_found(self, runner) -> None:
+        with runner.isolated_filesystem():
+            manifest = [{"id": "clip1", "image": "nope.png", "prompt": "subtle motion"}]
+            Path("manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = runner.invoke(cli, ["video", "i2v-batch", "manifest.json"])
+            assert result.exit_code == 1
+            assert "not found" in result.output.lower()
+
+    def test_i2v_batch_empty_manifest(self, runner) -> None:
+        with runner.isolated_filesystem():
+            Path("manifest.json").write_text(json.dumps([]), encoding="utf-8")
+            result = runner.invoke(cli, ["video", "i2v-batch", "manifest.json"])
+            assert result.exit_code == 1

@@ -77,20 +77,21 @@ class TestComfyUIVisualEngine:
         workflow = engine._build_image_workflow(req)
         assert "seed" in workflow["7"]["inputs"]
 
-    def test_build_image_workflow_flux_guidance(self) -> None:
+    def test_build_image_workflow_cfg_mapping(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = VisualRequest(id="test1", prompt="a cartoon", cfg_scale=3.5)
         workflow = engine._build_image_workflow(req)
-        assert workflow["5"]["class_type"] == "FluxGuidance"
-        assert workflow["5"]["inputs"]["guidance"] == 3.5
+        assert workflow["7"]["class_type"] == "KSampler"
+        assert workflow["7"]["inputs"]["cfg"] == 3.5
 
-    def test_build_image_workflow_flux_nodes(self) -> None:
+    def test_build_image_workflow_qwen_nodes(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = VisualRequest(id="test1", prompt="a cartoon")
         workflow = engine._build_image_workflow(req)
         assert workflow["1"]["class_type"] == "UNETLoader"
-        assert workflow["2"]["class_type"] == "DualCLIPLoader"
-        assert workflow["4"]["class_type"] == "CLIPTextEncodeFlux"
+        assert workflow["2"]["class_type"] == "ModelSamplingAuraFlow"
+        assert workflow["3"]["class_type"] == "CLIPLoader"
+        assert workflow["3"]["inputs"]["type"] == "qwen_image"
         assert workflow["7"]["class_type"] == "KSampler"
 
     def test_download_image(self) -> None:
@@ -110,21 +111,23 @@ class TestComfyUIVisualEngine:
         with TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "test.png"
             with patch("httpx.get", side_effect=Exception("fail")):
-                result = engine._download_image(
-                    {"filename": "test.png", "subfolder": "", "type": "output"}, output
-                )
-                assert result is False
+                with patch("time.sleep"):
+                    result = engine._download_image(
+                        {"filename": "test.png", "subfolder": "", "type": "output"}, output
+                    )
+                    assert result is False
 
     def test_download_image_non_200(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         with TemporaryDirectory() as tmpdir:
             output = Path(tmpdir) / "test.png"
             with patch("httpx.get") as mock_get:
-                mock_get.return_value = MagicMock(status_code=404)
-                result = engine._download_image(
-                    {"filename": "test.png", "subfolder": "", "type": "output"}, output
-                )
-                assert result is False
+                with patch("time.sleep"):
+                    mock_get.return_value = MagicMock(status_code=404)
+                    result = engine._download_image(
+                        {"filename": "test.png", "subfolder": "", "type": "output"}, output
+                    )
+                    assert result is False
 
     def test_load_workflow_missing(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
@@ -155,7 +158,7 @@ class TestComfyUIVisualEngine:
         with patch("httpx.get", return_value=mock_resp):
             result = engine._wait_for_completion("prompt-123", timeout=5.0)
             assert result is not None
-            assert "images" in result
+            assert result["filename"] == "test.png"
 
     def test_wait_for_completion_not_found(self) -> None:
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
@@ -259,18 +262,18 @@ class TestComfyUIVisualEngine:
                 assert mock_gen.call_count == 2
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
-    @patch.object(ComfyUIVisualEngine, "_wait_for_completion")
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
+    @patch.object(ComfyUIVisualEngine, "_wait_for_completion_images")
     @patch("httpx.post")
-    def test_run_workflow_success(self, mock_post, mock_wait, mock_health) -> None:
+    def test_run_workflow_success(self, mock_post, mock_wait, mock_load, mock_health) -> None:
+        mock_load.return_value = {"1": {"class_type": "SaveImage", "inputs": {"images": ["2", 0]}}}
         mock_post.return_value = MagicMock(
             status_code=200, json=MagicMock(return_value={"prompt_id": "w123"})
         )
-        mock_wait.return_value = {
-            "images": [
-                {"filename": "out1.png", "subfolder": "", "type": "output"},
-                {"filename": "out2.png", "subfolder": "", "type": "output"},
-            ]
-        }
+        mock_wait.return_value = [
+            {"filename": "out1.png", "subfolder": "", "type": "output"},
+            {"filename": "out2.png", "subfolder": "", "type": "output"},
+        ]
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = WorkflowRunRequest(workflow_id="test_wf", output_dir="/tmp/comfy_out")
         with patch.object(engine, "_download_image", return_value=True):
@@ -279,8 +282,19 @@ class TestComfyUIVisualEngine:
             assert len(result.output_files) == 2
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
+    def test_run_workflow_missing_workflow(self, mock_health) -> None:
+        """A workflow id with no file fails fast with a clear error."""
+        engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
+        req = WorkflowRunRequest(workflow_id="no_such_workflow_id")
+        result = engine.run_workflow(req)
+        assert result.success is False
+        assert "not found" in result.error
+
+    @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
     @patch("httpx.post")
-    def test_run_workflow_api_error(self, mock_post, mock_health) -> None:
+    def test_run_workflow_api_error(self, mock_post, mock_load, mock_health) -> None:
+        mock_load.return_value = {"1": {"class_type": "SaveImage", "inputs": {}}}
         mock_post.return_value = MagicMock(status_code=500)
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = WorkflowRunRequest(workflow_id="test_wf_err")
@@ -289,8 +303,10 @@ class TestComfyUIVisualEngine:
         assert "500" in result.error
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
     @patch("httpx.post")
-    def test_run_workflow_no_prompt_id(self, mock_post, mock_health) -> None:
+    def test_run_workflow_no_prompt_id(self, mock_post, mock_load, mock_health) -> None:
+        mock_load.return_value = {"1": {"class_type": "SaveImage", "inputs": {}}}
         mock_post.return_value = MagicMock(status_code=200, json=MagicMock(return_value={}))
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = WorkflowRunRequest(workflow_id="test_wf_nopid")
@@ -298,9 +314,11 @@ class TestComfyUIVisualEngine:
         assert result.success is False
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
-    @patch.object(ComfyUIVisualEngine, "_wait_for_completion", return_value=None)
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
+    @patch.object(ComfyUIVisualEngine, "_wait_for_completion_images", return_value=None)
     @patch("httpx.post")
-    def test_run_workflow_wait_timeout(self, mock_post, mock_wait, mock_health) -> None:
+    def test_run_workflow_wait_timeout(self, mock_post, mock_wait, mock_load, mock_health) -> None:
+        mock_load.return_value = {"1": {"class_type": "SaveImage", "inputs": {}}}
         mock_post.return_value = MagicMock(
             status_code=200, json=MagicMock(return_value={"prompt_id": "w123"})
         )
@@ -310,8 +328,10 @@ class TestComfyUIVisualEngine:
         assert result.success is False
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
     @patch("httpx.post")
-    def test_run_workflow_exception(self, mock_post, mock_health) -> None:
+    def test_run_workflow_exception(self, mock_post, mock_load, mock_health) -> None:
+        mock_load.return_value = {"1": {"class_type": "SaveImage", "inputs": {}}}
         mock_post.side_effect = RuntimeError("boom")
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = WorkflowRunRequest(workflow_id="test_wf_exc")
@@ -320,20 +340,31 @@ class TestComfyUIVisualEngine:
         assert "boom" in result.error
 
     @patch.object(ComfyUIVisualEngine, "_check_health", return_value=True)
-    @patch.object(ComfyUIVisualEngine, "_load_workflow", return_value={"1": {"class_type": "Test"}})
-    @patch.object(ComfyUIVisualEngine, "_wait_for_completion")
+    @patch.object(ComfyUIVisualEngine, "_load_workflow")
+    @patch.object(ComfyUIVisualEngine, "_wait_for_completion_images")
     @patch("httpx.post")
     def test_run_workflow_with_parameters(
         self, mock_post, mock_wait, mock_load, mock_health
     ) -> None:
+        """Parameters fill {{placeholders}} with typed coercion.
+
+        seed lands as an int inside the KSampler node, not as a top-level
+        key of the prompt payload.
+        """
+        mock_load.return_value = {
+            "1": {
+                "class_type": "KSampler",
+                "inputs": {"seed": "{{seed}}", "steps": "{{steps}}"},
+            }
+        }
         mock_post.return_value = MagicMock(
             status_code=200, json=MagicMock(return_value={"prompt_id": "w456"})
         )
-        mock_wait.return_value = {"images": [{"filename": "p.png"}]}
+        mock_wait.return_value = [{"filename": "p.png"}]
         engine = ComfyUIVisualEngine(base_url="http://localhost:8188")
         req = WorkflowRunRequest(
             workflow_id="test_wf_params",
-            parameters={"seed": 123},
+            parameters={"seed": 123, "steps": 24},
             output_dir="/tmp/wf_out",
         )
         with patch.object(engine, "_download_image", return_value=True):
@@ -341,7 +372,9 @@ class TestComfyUIVisualEngine:
             assert result.success is True
             call_kwargs = mock_post.call_args
             sent_workflow = call_kwargs[1]["json"]["prompt"]
-            assert sent_workflow.get("seed") == 123
+            assert sent_workflow["1"]["inputs"]["seed"] == 123
+            assert isinstance(sent_workflow["1"]["inputs"]["seed"], int)
+            assert sent_workflow["1"]["inputs"]["steps"] == 24
 
 
 class TestPlaceholderVisualEngine:

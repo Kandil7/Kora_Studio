@@ -1,18 +1,23 @@
 {
-  "description": "Club crest / badge generation using Qwen-Image 2.1 int8 — original fictional football club emblems.",
-  "purpose": "Generate club crests and badge assets for ALAM EL KORA clubs per CLUB_ASSETS_SPEC.md. All crests must be original fictional designs — never real club logos.",
+  "description": "Club crest / badge generation using Qwen-Image 2.1 int8. Original fictional football club emblems only.",
+  "purpose": "Generate club crests and badge assets for ALAM EL KORA clubs (workflow 08_qwen_image_crest).",
+  "model_id": "qwen-image-2.1-int8",
   "settings": {
     "resolution": "1024x1024",
-    "steps": 30,
-    "cfg": 4.0,
-    "shift": 3.1,
-    "sampler": "euler",
+    "width": 1024,
+    "height": 1024,
+    "steps": 24,
+    "cfg": 1.0,
+    "shift": 3.0,
+    "sampling": "flow",
+    "sampler": "res_multistep",
     "scheduler": "simple",
     "batch_size": 1,
     "output_format": "png",
     "vram_class": "fits_16gb_int8",
     "qc_note": "Mandatory visual_qc logo check: output must not resemble any real club crest (Real Madrid, Barcelona, Ahly, Zamalek, etc.)"
   },
+  "placeholders": ["prompt", "negative_prompt", "seed", "filename_prefix"],
   "nodes": {
     "1": {
       "class_type": "UNETLoader",
@@ -22,6 +27,10 @@
       }
     },
     "2": {
+      "class_type": "ModelSamplingAuraFlow",
+      "inputs": { "model": ["1", 0], "shift": 3.0, "sampling": "flow" }
+    },
+    "3": {
       "class_type": "CLIPLoader",
       "inputs": {
         "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
@@ -29,69 +38,44 @@
         "device": "default"
       }
     },
-    "3": {
-      "class_type": "VAELoader",
-      "inputs": {
-        "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
-      }
-    },
     "4": {
       "class_type": "CLIPTextEncode",
-      "inputs": {
-        "clip": ["2", 0],
-        "text": "{{prompt}}"
-      }
+      "inputs": { "clip": ["3", 0], "text": "{{prompt}}" }
     },
     "5": {
       "class_type": "CLIPTextEncode",
-      "inputs": {
-        "clip": ["2", 0],
-        "text": "{{negative_prompt}}"
-      }
+      "inputs": { "clip": ["3", 0], "text": "{{negative_prompt}}" }
     },
     "6": {
-      "class_type": "ModelSamplingAuraFlow",
-      "inputs": {
-        "model": ["1", 0],
-        "shift": 3.1
-      }
+      "class_type": "EmptySD3LatentImage",
+      "inputs": { "width": 1024, "height": 1024, "batch_size": 1 }
     },
     "7": {
-      "class_type": "EmptySD3LatentImage",
-      "inputs": {
-        "width": 1024,
-        "height": 1024,
-        "batch_size": 1
-      }
-    },
-    "8": {
       "class_type": "KSampler",
       "inputs": {
-        "model": ["6", 0],
+        "model": ["2", 0],
         "positive": ["4", 0],
         "negative": ["5", 0],
-        "latent_image": ["7", 0],
+        "latent_image": ["6", 0],
         "seed": "{{seed}}",
-        "steps": 30,
-        "cfg": 4.0,
-        "sampler_name": "euler",
+        "steps": 24,
+        "cfg": 1.0,
+        "sampler_name": "res_multistep",
         "scheduler": "simple",
         "denoise": 1.0
       }
     },
+    "8": {
+      "class_type": "VAELoader",
+      "inputs": { "vae_name": "qwen_image_2.1_vae_bf16.safetensors" }
+    },
     "9": {
       "class_type": "VAEDecode",
-      "inputs": {
-        "samples": ["8", 0],
-        "vae": ["3", 0]
-      }
+      "inputs": { "samples": ["7", 0], "vae": ["8", 0] }
     },
     "10": {
       "class_type": "SaveImage",
-      "inputs": {
-        "images": ["9", 0],
-        "filename_prefix": "{{club_id}}_crest"
-      }
+      "inputs": { "images": ["9", 0], "filename_prefix": "{{filename_prefix}}" }
     }
   }
 }

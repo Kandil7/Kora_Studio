@@ -31,7 +31,11 @@ class ImageStyle(StrEnum):
 
 
 class VisualRequest(BaseModel):
-    """Request to generate a visual asset."""
+    """Request to generate a visual asset.
+
+    steps and cfg_scale default to the locked Qwen-Image 2.1 recipe
+    (24 steps, cfg 1.0, res_multistep/simple).
+    """
 
     id: str
     prompt: str
@@ -39,8 +43,8 @@ class VisualRequest(BaseModel):
     style: ImageStyle = ImageStyle.CARTOON
     width: int = 1920
     height: int = 1080
-    steps: int = 30
-    cfg_scale: float = 7.0
+    steps: int = 24
+    cfg_scale: float = 1.0
     seed: int | None = None
     character_id: str | None = None
     scene_id: str | None = None
@@ -76,6 +80,16 @@ class WorkflowRunResult(BaseModel):
     execution_time: float = 0.0
     success: bool = False
     error: str = ""
+
+
+def _find_seed(workflow: dict) -> int:
+    """Return the seed used by the first KSampler in a graph."""
+    for node in workflow.values():
+        if isinstance(node, dict) and node.get("class_type") == "KSampler":
+            seed = node.get("inputs", {}).get("seed", 0)
+            if isinstance(seed, int):
+                return seed
+    return 0
 
 
 class BaseVisualEngine(ABC):
@@ -195,9 +209,32 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             )
 
         try:
-            workflow = self._load_workflow(request.workflow_id)
-            if request.parameters:
-                workflow.update(request.parameters)
+            from kora.engines.workflow_loader import substitute
+
+            nodes = self._load_workflow(request.workflow_id)
+            if not nodes:
+                return WorkflowRunResult(
+                    workflow_id=request.workflow_id,
+                    success=False,
+                    error=f"workflow not found: {request.workflow_id}",
+                )
+
+            # Typed substitution: {{seed}} and {{batch_size}} land as
+            # numbers, {{prompt}} is wired from the request prompt.
+            params: dict[str, Any] = {}
+            if request.prompt:
+                params["prompt"] = request.prompt
+                params["positive_prompt"] = request.prompt
+            for key, value in (request.parameters or {}).items():
+                if not isinstance(value, dict):
+                    params[key] = value
+
+            workflow = substitute(nodes, params, strict=True)
+
+            # Node-level overrides: parameters like {"7": {"inputs": {...}}}
+            for key, value in (request.parameters or {}).items():
+                if isinstance(value, dict) and key in workflow:
+                    workflow[key] = {**workflow[key], **value}
 
             start = time.time()
             r = httpx.post(
@@ -211,12 +248,12 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                 prompt_id = data.get("prompt_id")
 
                 if prompt_id:
-                    result = self._wait_for_completion(prompt_id, timeout=120.0)
-                    if result:
+                    images = self._wait_for_completion_images(prompt_id, timeout=120.0)
+                    if images:
                         output_dir = Path(request.output_dir)
                         output_dir.mkdir(parents=True, exist_ok=True)
                         output_files = []
-                        for img_info in result.get("images", []):
+                        for img_info in images:
                             filename = img_info.get("filename", "output.png")
                             output_path = output_dir / filename
                             if not self._download_image(img_info, output_path):
@@ -248,10 +285,13 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             )
 
     def _build_image_workflow(self, request: VisualRequest) -> dict:
-        """Build ComfyUI API workflow for FLUX FP8 image generation.
+        """Build ComfyUI API workflow for Qwen-Image 2.1 int8 stills.
 
-        Uses separate model loading: UNETLoader + DualCLIPLoader + CLIPTextEncodeFlux.
-        FLUX uses cfg=1.0 (FluxGuidance node handles prompt adherence).
+        Production model on this stack. Chain matches the verified
+        baseline: UNETLoader -> ModelSamplingAuraFlow(shift 3.0, flow) ->
+        KSampler(res_multistep/simple) -> VAEDecode -> SaveImage, with the
+        qwen3vl_8b encoder under CLIP type qwen_image. FLUX was retired
+        here (ComfyUI 0.39 + torch 2.11 crash on weight load).
         """
         import random
 
@@ -260,42 +300,42 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             "1": {
                 "class_type": "UNETLoader",
                 "inputs": {
-                    "unet_name": "flux1-dev-fp8.safetensors",
+                    "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
                     "weight_dtype": "default",
                 },
             },
             "2": {
-                "class_type": "DualCLIPLoader",
+                "class_type": "ModelSamplingAuraFlow",
                 "inputs": {
-                    "clip_name1": "clip_l.safetensors",
-                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
-                    "type": "flux",
+                    "model": ["1", 0],
+                    "shift": 3.0,
+                    "sampling": "flow",
                 },
             },
             "3": {
-                "class_type": "VAELoader",
+                "class_type": "CLIPLoader",
                 "inputs": {
-                    "vae_name": "ae.safetensors",
+                    "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+                    "type": "qwen_image",
+                    "device": "default",
                 },
             },
             "4": {
-                "class_type": "CLIPTextEncodeFlux",
+                "class_type": "CLIPTextEncode",
                 "inputs": {
-                    "clip": ["2", 0],
-                    "clip_l": request.prompt,
-                    "t5xxl": request.prompt,
-                    "guidance": request.cfg_scale,
+                    "clip": ["3", 0],
+                    "text": request.prompt,
                 },
             },
             "5": {
-                "class_type": "FluxGuidance",
+                "class_type": "CLIPTextEncode",
                 "inputs": {
-                    "conditioning": ["4", 0],
-                    "guidance": request.cfg_scale,
+                    "clip": ["3", 0],
+                    "text": request.negative_prompt,
                 },
             },
             "6": {
-                "class_type": "EmptyLatentImage",
+                "class_type": "EmptySD3LatentImage",
                 "inputs": {
                     "width": request.width,
                     "height": request.height,
@@ -305,29 +345,35 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             "7": {
                 "class_type": "KSampler",
                 "inputs": {
-                    "model": ["1", 0],
-                    "positive": ["5", 0],
+                    "model": ["2", 0],
+                    "positive": ["4", 0],
                     "negative": ["5", 0],
                     "latent_image": ["6", 0],
                     "seed": seed,
                     "steps": request.steps,
-                    "cfg": 1.0,
-                    "sampler_name": "euler",
-                    "scheduler": "normal",
+                    "cfg": request.cfg_scale,
+                    "sampler_name": "res_multistep",
+                    "scheduler": "simple",
                     "denoise": 1.0,
                 },
             },
             "8": {
-                "class_type": "VAEDecode",
+                "class_type": "VAELoader",
                 "inputs": {
-                    "samples": ["7", 0],
-                    "vae": ["3", 0],
+                    "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
                 },
             },
             "9": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                    "samples": ["7", 0],
+                    "vae": ["8", 0],
+                },
+            },
+            "10": {
                 "class_type": "SaveImage",
                 "inputs": {
-                    "images": ["8", 0],
+                    "images": ["9", 0],
                     "filename_prefix": request.id,
                 },
             },
@@ -349,7 +395,31 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                         outputs = data[prompt_id].get("outputs", {})
                         for node_id, node_output in outputs.items():
                             if "images" in node_output:
-                                return node_output
+                                return node_output["images"][0]
+            except Exception:
+                pass
+            time.sleep(1.0)
+        return None
+
+    def _wait_for_completion_images(
+        self, prompt_id: str, timeout: float = 120.0
+    ) -> list[dict] | None:
+        """Wait for workflow completion and return the list of image metadata dicts."""
+        import time
+
+        import httpx
+
+        start = time.time()
+        while time.time() - start < timeout:
+            try:
+                r = httpx.get(f"{self._base_url}/history/{prompt_id}", timeout=5.0)
+                if r.status_code == 200:
+                    data = r.json()
+                    if prompt_id in data:
+                        outputs = data[prompt_id].get("outputs", {})
+                        for node_output in outputs.values():
+                            if "images" in node_output:
+                                return node_output["images"]
             except Exception:
                 pass
             time.sleep(1.0)
@@ -379,14 +449,18 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         return False
 
     def _load_workflow(self, workflow_id: str) -> dict:
-        """Load workflow from file."""
-        import json
+        """Load a workflow's node graph from file.
 
-        workflow_path = Path(f"workflows/{workflow_id}.json")
-        if workflow_path.exists():
-            with open(workflow_path) as f:
-                return json.load(f)
-        return {}
+        Resolution is repo-rooted via workflow_loader, and wrapper-format
+        files are unwrapped to their API graph. Returns {} when the
+        workflow does not exist (callers check for emptiness).
+        """
+        from kora.engines.workflow_loader import WorkflowError, load_workflow
+
+        try:
+            return load_workflow(workflow_id).nodes
+        except WorkflowError:
+            return {}
 
     # ── PromptEngine Integration ─────────────────────────────────────────────
 
@@ -396,14 +470,16 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         expression: str = "neutral",
         width: int = 1024,
         height: int = 1024,
-        steps: int = 20,
-        guidance: float = 3.5,
+        steps: int | None = None,
+        guidance: float | None = None,
         seed: int | None = None,
         output_dir: Path | None = None,
     ) -> VisualResult:
         """Generate a character keyframe using PromptEngine.
 
-        Uses PromptEngine to build optimized prompt and workflow.
+        Uses the default model profile (Qwen-Image 2.1 int8) with the
+        locked sampler recipe. Arabic expressions are translated to
+        English visual phrases before assembly.
         """
         from kora.engines.prompt_engine import PromptEngine
 
@@ -412,7 +488,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         output_dir.mkdir(parents=True, exist_ok=True)
 
         engine = PromptEngine()
-        workflow = engine.build_flux_keyframe_workflow(
+        workflow = engine.build_keyframe_workflow(
             character_id=character_id,
             expression=expression,
             width=width,
@@ -430,13 +506,14 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         expressions: list[str] | None = None,
         width: int = 1024,
         height: int = 1024,
-        steps: int = 20,
-        guidance: float = 3.5,
+        steps: int | None = None,
+        guidance: float | None = None,
         output_dir: Path | None = None,
     ) -> list[VisualResult]:
         """Generate expression sheet for a character using PromptEngine.
 
-        Generates one image per expression.
+        Generates one image per expression, routed through the default
+        model profile (Qwen-Image 2.1 int8).
         """
         from kora.engines.prompt_engine import PromptEngine
 
@@ -445,7 +522,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         output_dir.mkdir(parents=True, exist_ok=True)
 
         engine = PromptEngine()
-        workflows = engine.build_flux_expression_sheet_workflow(
+        workflows = engine.build_expression_sheet_workflow(
             character_id=character_id,
             expressions=expressions,
             width=width,
@@ -472,18 +549,17 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         composition: str = "medium_shot",
         width: int = 832,
         height: int = 480,
-        steps: int = 20,
-        guidance: float = 3.5,
+        steps: int | None = None,
+        guidance: float | None = None,
         seed: int | None = None,
         output_dir: Path | None = None,
         filename_prefix: str = "scene",
     ) -> VisualResult:
         """Generate a scene still using PromptEngine.
 
-        Multi-character scene with optimized prompt.
+        Multi-character scene with the locked Qwen-Image 2.1 recipe.
+        Arabic scene descriptions are translated to English first.
         """
-        import random as _random
-
         from kora.engines.prompt_engine import PromptEngine
 
         if output_dir is None:
@@ -491,7 +567,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         output_dir.mkdir(parents=True, exist_ok=True)
 
         engine = PromptEngine()
-        prompt = engine.generate_scene_prompt(
+        workflow = engine.build_qwen_scene_workflow(
             scene_description=scene_description,
             characters=characters,
             environment=environment,
@@ -499,69 +575,13 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             time_of_day=time_of_day,
             universe=universe,
             composition=composition,
+            width=width,
+            height=height,
+            steps=steps,
+            guidance=guidance,
+            seed=seed,
+            filename_prefix=filename_prefix,
         )
-
-        if seed is None:
-            seed = _random.randint(0, 2**32)
-
-        workflow = {
-            "1": {
-                "class_type": "UNETLoader",
-                "inputs": {"unet_name": "flux1-dev-fp8.safetensors", "weight_dtype": "default"},
-            },
-            "2": {
-                "class_type": "DualCLIPLoader",
-                "inputs": {
-                    "clip_name1": "clip_l.safetensors",
-                    "clip_name2": "t5xxl_fp8_e4m3fn.safetensors",
-                    "type": "flux",
-                },
-            },
-            "3": {
-                "class_type": "VAELoader",
-                "inputs": {"vae_name": "ae.safetensors"},
-            },
-            "4": {
-                "class_type": "CLIPTextEncodeFlux",
-                "inputs": {
-                    "clip": ["2", 0],
-                    "clip_l": prompt,
-                    "t5xxl": prompt,
-                    "guidance": guidance,
-                },
-            },
-            "5": {
-                "class_type": "FluxGuidance",
-                "inputs": {"conditioning": ["4", 0], "guidance": guidance},
-            },
-            "6": {
-                "class_type": "EmptyLatentImage",
-                "inputs": {"width": width, "height": height, "batch_size": 1},
-            },
-            "7": {
-                "class_type": "KSampler",
-                "inputs": {
-                    "model": ["1", 0],
-                    "positive": ["5", 0],
-                    "negative": ["5", 0],
-                    "latent_image": ["6", 0],
-                    "seed": seed,
-                    "steps": steps,
-                    "cfg": 1.0,
-                    "sampler_name": "euler",
-                    "scheduler": "normal",
-                    "denoise": 1.0,
-                },
-            },
-            "8": {
-                "class_type": "VAEDecode",
-                "inputs": {"samples": ["7", 0], "vae": ["3", 0]},
-            },
-            "9": {
-                "class_type": "SaveImage",
-                "inputs": {"images": ["8", 0], "filename_prefix": filename_prefix},
-            },
-        }
 
         return self._execute_workflow(workflow, filename_prefix, output_dir)
 
@@ -573,9 +593,9 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         negative_prompt: str = "",
         width: int = 1024,
         height: int = 576,
-        steps: int = 50,
-        cfg: float = 4.0,
-        shift: float = 3.1,
+        steps: int = 24,
+        cfg: float = 1.0,
+        shift: float = 3.0,
         seed: int | None = None,
         filename_prefix: str = "qwen_still",
     ) -> dict:
@@ -583,6 +603,11 @@ class ComfyUIVisualEngine(BaseVisualEngine):
 
         Models: qwen_image_2.1_int8_convrot DiT + qwen3vl_8b_int8_convrot TE
         + qwen_image_2.1_vae_bf16 VAE (all pre-downloaded in ComfyUI models dir).
+
+        Locked recipe: ModelSamplingAuraFlow(shift 3.0, flow) and KSampler
+        (res_multistep / simple / cfg 1.0 / 24 steps; 8 steps for drafts).
+        CLIP type must be qwen_image: the qwen3vl_8b encoder only loads the
+        Qwen-Image 2.1 text-encoder path under that type.
         """
         import random
 
@@ -618,7 +643,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
             },
             "6": {
                 "class_type": "ModelSamplingAuraFlow",
-                "inputs": {"model": ["1", 0], "shift": shift},
+                "inputs": {"model": ["1", 0], "shift": shift, "sampling": "flow"},
             },
             "7": {
                 "class_type": "EmptySD3LatentImage",
@@ -634,7 +659,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                     "seed": seed,
                     "steps": steps,
                     "cfg": cfg,
-                    "sampler_name": "euler",
+                    "sampler_name": "res_multistep",
                     "scheduler": "simple",
                     "denoise": 1.0,
                 },
@@ -655,21 +680,27 @@ class ComfyUIVisualEngine(BaseVisualEngine):
         negative_prompt: str | None = None,
         width: int = 1024,
         height: int = 576,
-        steps: int = 50,
-        cfg: float = 4.0,
+        steps: int = 24,
+        cfg: float = 1.0,
         seed: int | None = None,
         output_dir: Path | None = None,
         filename_prefix: str = "qwen_still",
         use_style_lock: bool = True,
     ) -> VisualResult:
-        """Generate an image with Qwen-Image 2.1 (Arabic-native, hero quality).
+        """Generate an image with Qwen-Image 2.1 (Arabic-aware, hero quality).
 
-        Applies the QWEN_IMAGE_21 style lock by default.
+        Applies the QWEN_IMAGE_21 style lock by default. The prompt may be
+        Arabic: it is translated to an English visual prompt first.
         """
         from kora.engines.model_profiles import QWEN_IMAGE_21
+        from kora.engines.prompt_translate import contains_arabic
 
         if negative_prompt is None:
             negative_prompt = QWEN_IMAGE_21.negative_prompt
+        if contains_arabic(prompt):
+            from kora.engines.prompt_engine import PromptEngine
+
+            prompt = PromptEngine().translate_prompt(prompt).english
         if use_style_lock:
             prompt = f"{QWEN_IMAGE_21.style_lock}, {prompt}"
 
@@ -730,7 +761,7 @@ class ComfyUIVisualEngine(BaseVisualEngine):
                         return VisualResult(
                             request_id=filename_prefix,
                             output_path=str(output_path),
-                            seed_used=workflow.get("7", {}).get("inputs", {}).get("seed", 0),
+                            seed_used=_find_seed(workflow),
                             generation_time=time.time() - start,
                             success=True,
                         )

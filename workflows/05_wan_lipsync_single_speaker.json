@@ -1,40 +1,47 @@
 {
-  "description": "Wan 2.2 audio-driven lip-sync for single speaker. Uses InfiniteTalk or WanAnimate audio conditioning.",
-  "purpose": "Generate talking head clips for dialogue scenes. One speaker per clip, 2-6 seconds.",
+  "description": "Single-speaker dialogue clip: Wan 2.2 I2V base motion, then LatentSync 1.5 lip-sync as post-processing. One speaker per clip, 2-6 seconds.",
+  "purpose": "Talking-head clips for dialogue scenes (workflow 05_wan_lipsync_single_speaker). Cut between speakers in the edit.",
+  "model_id": "wan2.2-ti2v-5b",
+  "kind": "wan_i2v_plus_lipsync_postprocess",
   "settings": {
     "resolution": "832x480",
+    "width": 832,
+    "height": 480,
     "fps": 24,
     "duration_seconds": 3,
+    "length": 73,
     "batch_size": 1,
-    "steps": 15,
-    "notes": "One speaker per clip. Cut between speakers in montage."
+    "steps": 20,
+    "cfg": 5.0,
+    "sampler": "uni_pc",
+    "scheduler": "simple",
+    "motion_strength": "low",
+    "rtx5000_preset": "RTX5000_SAFE",
+    "note": "Wan cannot condition on audio in this graph. Generate a subtle-motion base clip here, then lip-sync it in post."
   },
-  "prerequisites": [
-    "Audio WAV file: 48kHz, 16-bit, cleaned",
-    "Character reference image: close-up or medium close-up",
-    "Approved keyframe from workflow 01 or 03"
-  ],
+  "postprocess": {
+    "type": "latentsync",
+    "version": "1.5",
+    "provider": "kora.engines.lipsync.LatentSyncProvider",
+    "runtime": "standalone venv at D:\\AI\\tools\\LatentSync (torch 2.5.1 cu121)",
+    "input": "the mp4 produced by this workflow plus the per-shot narration wav",
+    "fallback": "on per-scene failure (for example no face detected) keep the unsynced clip and log a warning",
+    "why_external": "LatentSync 1.5 needs 8 GB VRAM and runs in its own venv; a ComfyUI node would couple the studio to ComfyUI's torch 2.11 environment (content-studio ADR-010)."
+  },
+  "placeholders": ["input_image", "prompt", "seed", "filename_prefix"],
   "nodes": {
-    "100": {
+    "1": {
       "class_type": "LoadImage",
-      "inputs": {
-        "image": "{{character_closeup_filename}}"
-      }
+      "inputs": { "image": "{{input_image}}" }
     },
-    "101": {
-      "class_type": "LoadAudio",
-      "inputs": {
-        "audio": "{{dialogue_wav_filename}}"
-      }
-    },
-    "37": {
+    "2": {
       "class_type": "UNETLoader",
       "inputs": {
         "unet_name": "wan2.2_ti2v_5B_fp16.safetensors",
         "weight_dtype": "default"
       }
     },
-    "38": {
+    "3": {
       "class_type": "CLIPLoader",
       "inputs": {
         "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
@@ -42,71 +49,64 @@
         "device": "default"
       }
     },
-    "39": {
+    "4": {
       "class_type": "VAELoader",
-      "inputs": {
-        "vae_name": "wan2.2_vae.safetensors"
-      }
+      "inputs": { "vae_name": "wan2.2_vae.safetensors" }
+    },
+    "5": {
+      "class_type": "ModelSamplingSD3",
+      "inputs": { "model": ["2", 0], "shift": 8.0 }
     },
     "6": {
       "class_type": "CLIPTextEncode",
-      "inputs": {
-        "text": "character speaking naturally, subtle lip sync, stable identity, static background, no scene changes, no text",
-        "clip": ["38", 0]
-      }
+      "inputs": { "clip": ["3", 0], "text": "{{prompt}}" }
     },
     "7": {
       "class_type": "CLIPTextEncode",
       "inputs": {
-        "text": "low quality, blurry, distorted, exaggerated movement, scene changes, multiple people",
-        "clip": ["38", 0]
+        "clip": ["3", 0],
+        "text": "low quality, blurry, distorted, exaggerated movement, scene changes, multiple people, text, morphing"
       }
     },
-    "55": {
+    "8": {
       "class_type": "Wan22ImageToVideoLatent",
       "inputs": {
-        "vae": ["39", 0],
-        "start_image": ["100", 0],
+        "vae": ["4", 0],
+        "start_image": ["1", 0],
         "width": 832,
         "height": 480,
-        "length": 19,
+        "length": 73,
         "batch_size": 1
       }
     },
-    "3": {
+    "9": {
       "class_type": "KSampler",
       "inputs": {
-        "model": ["37", 0],
+        "model": ["5", 0],
         "positive": ["6", 0],
         "negative": ["7", 0],
-        "latent_image": ["55", 0],
+        "latent_image": ["8", 0],
         "seed": "{{seed}}",
-        "steps": 15,
-        "cfg": 1.0,
+        "steps": 20,
+        "cfg": 5.0,
         "sampler_name": "uni_pc",
         "scheduler": "simple",
         "denoise": 1.0
       }
     },
-    "8": {
+    "10": {
       "class_type": "VAEDecode",
-      "inputs": {
-        "samples": ["3", 0],
-        "vae": ["39", 0]
-      }
+      "inputs": { "samples": ["9", 0], "vae": ["4", 0] }
     },
-    "29": {
+    "11": {
       "class_type": "CreateVideo",
-      "inputs": {
-        "images": ["8", 0],
-        "fps": 24.0
-      }
+      "inputs": { "images": ["10", 0], "fps": 24.0 }
     },
-    "30": {
+    "12": {
       "class_type": "SaveVideo",
       "inputs": {
-        "video": ["29", 0],
-        "filename_prefix": "{{shot_id}}_lipsync",
+        "video": ["11", 0],
+        "filename_prefix": "{{filename_prefix}}",
         "format": "mp4"
       }
     }

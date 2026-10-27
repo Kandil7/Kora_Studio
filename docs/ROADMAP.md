@@ -72,13 +72,13 @@
 ## Phase 3: First Episode (In Progress 🔄)
 
 ### Character Keyframes
-- [ ] Generate Hamza keyframe (workflow 01)
+- [x] Generate Hamza keyframe (workflow 01)
 - [ ] Generate Hamza expression sheet (workflow 02)
-- [ ] Generate Kory keyframe
+- [x] Generate Kory keyframe
 - [ ] Generate Kory expression sheet
-- [ ] Generate Abu Dahka keyframe
+- [x] Generate Abu Dahka keyframe
 - [ ] Generate Abu Dahka expression sheet
-- [ ] Generate Farida keyframe
+- [x] Generate Farida keyframe
 - [ ] Generate Farida expression sheet
 
 ### Scene Production
@@ -115,10 +115,11 @@
 - [ ] Test 720p with block swap
 
 ### Automation
-- [ ] Add shot list generation command
-- [ ] Add expression sheet generation command
-- [ ] Add scene still generation command
-- [ ] Add I2V batch generation command
+- [x] Add shot list generation command (`kora script shot-list`)
+- [x] Add expression sheet generation command (`kora visual expression-sheet`)
+- [x] Add scene still generation command (`kora visual scene-still`)
+- [x] Add I2V batch generation command (`kora video i2v-batch`)
+- [x] Add keyframe generation command (`kora visual keyframe`)
 
 ---
 

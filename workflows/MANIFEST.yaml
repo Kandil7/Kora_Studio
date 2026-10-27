@@ -57,3 +57,9 @@ workflows:
     purpose: "Original fictional club crests and badges — Qwen-Image 2.1 int8"
     stage: "1-character-lock"
     priority: "secondary"
+
+  - id: "qwen_image_draft"
+    file: "09_qwen_image_draft.json"
+    purpose: "8-step draft mode for fast composition and prompt iteration"
+    stage: "2-shot-production"
+    priority: "secondary"

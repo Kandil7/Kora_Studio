@@ -239,7 +239,8 @@ snapshot_download('CohereLabs/cohere-transcribe-arabic-07-2026')
 ### Cache Location
 
 ```
-~/.cache/huggingface/hub/models--CohereLabs--cohere-transcribe-arabic-07-2026/
+D:\AI\Models\HuggingFace\hub\models--CohereLabs--cohere-transcribe-arabic-07-2026\   (HF_HUB_CACHE)
+WSL: /mnt/d/AI/Models/HuggingFace/hub/models--CohereLabs--cohere-transcribe-arabic-07-2026/
 ```
 
 ---
@@ -295,7 +296,8 @@ snapshot_download('mohammedaly22/QwenCleo-ASR', cache_dir='models/qwencleo')
 ### Cache Location
 
 ```
-~/.cache/huggingface/hub/models--mohammedaly22--QwenCleo-ASR/
+D:\AI\Models\HuggingFace\hub\models--mohammedaly22--QwenCleo-ASR\   (HF_HUB_CACHE)
+WSL: /mnt/d/AI/Models/HuggingFace/hub/models--mohammedaly22--QwenCleo-ASR/
 ```
 
 ---

@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "width": 1024,
+  "height": 1024,
+  "prompt": "premium stylized 2D football motion comic, clean bold line art, flat color blocks, controlled cel shading, young Egyptian man with short black hair and dark brown eyes, wearing a red and white football kit, standing on a floodlit stadium pitch at night, confident determined expression, medium shot, detailed, vibrant colors",
+  "results": [
+    {
+      "label": "reference_8_step",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "res_multistep",
+      "elapsed_s": 3.0,
+      "images": [
+        "output\\bakeoff\\bakeoff_reference_8_step_00002_.png"
+      ],
+      "status": "success",
+      "errors": []
+    },
+    {
+      "label": "verified_24_step",
+      "steps": 24,
+      "cfg": 1.0,
+      "sampler": "res_multistep",
+      "elapsed_s": 207.2,
+      "images": [
+        "output\\bakeoff\\bakeoff_verified_24_step_00001_.png"
+      ],
+      "status": "success",
+      "errors": []
+    },
+    {
+      "label": "kora_40_step",
+      "steps": 40,
+      "cfg": 4.0,
+      "sampler": "res_multistep",
+      "elapsed_s": 469.8,
+      "images": [
+        "output\\bakeoff\\bakeoff_kora_40_step_00001_.png"
+      ],
+      "status": "success",
+      "errors": []
+    }
+  ]
+}

@@ -23,9 +23,14 @@ class ModelProfile:
     model_id: str
     display_name: str
     checkpoint_filename: str
-    architecture: str  # "sdxl" or "flux"
+    architecture: str  # "sdxl", "flux", or "qwen_image21"
     vram_gb: float
     is_default: bool = False
+
+    # Availability on this workstation. A profile can exist as a reference
+    # while its weights are missing or its stack is known-broken.
+    available: bool = True
+    notes: str = ""
 
     # ComfyUI loader nodes
     checkpoint_loader: str = "CheckpointLoaderSimple"
@@ -64,7 +69,13 @@ ANIMAGINE_XL_4 = ModelProfile(
     checkpoint_filename="animagine-xl-4.0-opt.safetensors",
     architecture="sdxl",
     vram_gb=6.0,
-    is_default=True,
+    is_default=False,
+    available=False,
+    notes=(
+        "Checkpoint not installed on this workstation (only a stale download "
+        "lock file exists). Install animagine-xl-4.0-opt.safetensors into "
+        "ComfyUI models/checkpoints before use."
+    ),
     default_steps=28,
     default_cfg=5.0,
     default_sampler="euler_ancestral",
@@ -99,6 +110,12 @@ FLUX_1_DEV = ModelProfile(
     architecture="flux",
     vram_gb=12.0,
     is_default=False,
+    available=False,
+    notes=(
+        "Retired on this stack: ComfyUI 0.39 + torch 2.11 cu128 crashes in "
+        "FLUX weight loading (c10.dll access violation). Weights remain on "
+        "disk. Revisit only after a CUDA-matched ComfyUI environment."
+    ),
     checkpoint_loader="UNETLoader",
     clip_loader="DualCLIPLoader",
     vae_loader="VAELoader",
@@ -131,13 +148,20 @@ QWEN_IMAGE_21 = ModelProfile(
     checkpoint_filename="qwen_image_2.1_int8_convrot.safetensors",
     architecture="qwen_image21",
     vram_gb=8.0,
-    is_default=False,
+    is_default=True,
+    available=True,
+    notes=(
+        "Production stills model. Recipe locked from the verified render "
+        "baseline in D:\\AI\\ComfyUI\\workflows\\qwen image generation.json "
+        "and content-studio ADR-009: res_multistep / simple / cfg 1.0 / "
+        "AuraFlow shift 3.0 / CLIP type qwen_image. Draft mode uses 8 steps."
+    ),
     checkpoint_loader="UNETLoader",
     clip_loader="CLIPLoader",
     vae_loader="VAELoader",
-    default_steps=50,
-    default_cfg=4.0,
-    default_sampler="euler",
+    default_steps=24,
+    default_cfg=1.0,
+    default_sampler="res_multistep",
     default_scheduler="simple",
     style_lock=(
         "premium stylized 2D football motion comic, "
@@ -150,8 +174,9 @@ QWEN_IMAGE_21 = ModelProfile(
         "photorealistic, realistic skin texture, live action, photography, "
         "3D render, CGI, hyperrealistic, celebrity likeness, "
         "real football player, real football logo, watermark, "
+        "brand logos, sportswear brand marks, nike swoosh, adidas stripes, "
         "extra fingers, deformed hands, duplicate person, blurry face, "
-        "malformed eyes, distorted jersey"
+        "malformed eyes, distorted jersey, readable text"
     ),
     prompt_format="qwen_image",
     extra_settings={
@@ -159,7 +184,9 @@ QWEN_IMAGE_21 = ModelProfile(
         "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
         "clip_type": "qwen_image",
         "vae_name": "qwen_image_2.1_vae_bf16.safetensors",
-        "shift": 3.1,
+        "shift": 3.0,
+        "sampling": "flow",
+        "draft_steps": 8,
         "workflow_id": "07_qwen_image_t2i",
     },
 )
@@ -167,12 +194,12 @@ QWEN_IMAGE_21 = ModelProfile(
 
 # ── Model Registry ──────────────────────────────────────────────────────────
 MODELS: dict[str, ModelProfile] = {
+    "qwen-image-2.1-int8": QWEN_IMAGE_21,
     "animagine-xl-4.0": ANIMAGINE_XL_4,
     "flux-1-dev-fp8": FLUX_1_DEV,
-    "qwen-image-2.1-int8": QWEN_IMAGE_21,
 }
 
-DEFAULT_MODEL = "animagine-xl-4.0"
+DEFAULT_MODEL = "qwen-image-2.1-int8"
 
 
 def get_model(model_id: str | None = None) -> ModelProfile:
@@ -193,3 +220,8 @@ def list_models() -> list[ModelProfile]:
 def get_default_model() -> ModelProfile:
     """Get the default model profile."""
     return MODELS[DEFAULT_MODEL]
+
+
+def list_available_models() -> list[ModelProfile]:
+    """List only profiles usable on this workstation right now."""
+    return [m for m in MODELS.values() if m.available]

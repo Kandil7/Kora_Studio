@@ -29,19 +29,24 @@ from kora.core.workflow_registry import (
 
 console = Console()
 
+# Force UTF-8 on Windows for Arabic text support.
+# Module level so `kora --help` works too — the group callback never runs for --help.
+if sys.platform == "win32":
+    import io
+
+    for _name in ("stdout", "stderr"):
+        _stream = getattr(sys, _name)
+        _enc = (getattr(_stream, "encoding", "") or "").lower().replace("_", "-")
+        if hasattr(_stream, "buffer") and _enc not in ("utf-8", "utf8"):
+            setattr(
+                sys, _name, io.TextIOWrapper(_stream.buffer, encoding="utf-8", errors="replace")
+            )
+
 
 @click.group()
 @click.version_option(version=__version__, prog_name="kora")
 def cli() -> None:
     """عالم الكورة — AI-assisted motion-comic production."""
-    # Force UTF-8 on Windows for Arabic text support
-    if sys.platform == "win32":
-        import io
-
-        if hasattr(sys.stdout, "buffer"):
-            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-        if hasattr(sys.stderr, "buffer"):
-            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 
 @cli.command()
@@ -386,6 +391,143 @@ def workflow_status(workflow_id: str) -> None:
 # ── Character bible commands ─────────────────────────────────────────────────
 
 
+@workflow.command("validate")
+@click.argument("workflow_id", required=False)
+@click.option("--comfyui-url", default="http://127.0.0.1:8188")
+@click.option("--live", is_flag=True, help="Also check node classes against ComfyUI /object_info")
+def workflow_validate(workflow_id: str | None, comfyui_url: str, live: bool) -> None:
+    """Validate workflow files against the ComfyUI contract.
+
+    Checks link integrity, settings-vs-node consistency, and model files
+    on disk. With --live, also checks node classes and input names via
+    ComfyUI /object_info.
+    """
+    import httpx
+
+    from kora.engines.workflow_loader import (
+        WORKFLOWS_DIR,
+        WorkflowError,
+        load_workflow,
+        validate_workflow,
+    )
+
+    if workflow_id:
+        candidates = [workflow_id]
+    else:
+        candidates = sorted(p.stem for p in WORKFLOWS_DIR.glob("*.json"))
+
+    models_root = Path(r"D:\AI\ComfyUI\models")
+    object_info = None
+    if live:
+        try:
+            resp = httpx.get(f"{comfyui_url}/object_info", timeout=10.0)
+            resp.raise_for_status()
+            object_info = resp.json()
+        except Exception as exc:  # noqa: BLE001
+            console.print(f"[red]Cannot reach ComfyUI at {comfyui_url}: {exc}[/red]")
+            sys.exit(1)
+
+    total_problems = 0
+    for wid in candidates:
+        try:
+            spec = load_workflow(wid)
+        except WorkflowError as exc:
+            console.print(f"[red]FAIL[/red] {wid}: {exc}")
+            total_problems += 1
+            continue
+
+        problems = validate_workflow(spec, object_info=object_info, models_root=models_root)
+        if problems:
+            total_problems += len(problems)
+            console.print(f"[red]FAIL[/red] {wid}")
+            for problem in problems:
+                console.print(f"    - {problem}")
+        else:
+            nodes = len(spec.nodes)
+            kind = spec.metadata.get("kind", "comfyui_graph")
+            console.print(f"[green]OK[/green]   {wid} ({nodes} nodes, {kind})")
+
+    if total_problems:
+        console.print(f"\n[red]{total_problems} problem(s) found.[/red]")
+        sys.exit(1)
+    console.print(f"\n[green]All {len(candidates)} workflow(s) valid.[/green]")
+
+
+@workflow.command("export-ui")
+@click.option("--out-dir", default=r"D:\AI\ComfyUI\workflows\kora")
+@click.option("--comfyui-dir", default=r"D:\AI\ComfyUI")
+def workflow_export_ui(out_dir: str, comfyui_dir: str) -> None:
+    """Export UI-format twins so ComfyUI opens the same graphs as the pipeline."""
+    from kora.engines.workflow_loader import (
+        WORKFLOWS_DIR,
+        load_workflow,
+        to_ui_format,
+    )
+
+    comfy_root = Path(comfyui_dir)
+    target_dir = Path(out_dir)
+    if not comfy_root.exists():
+        console.print(f"[red]ComfyUI directory not found: {comfy_root}[/red]")
+        sys.exit(1)
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    written = 0
+    for path in sorted(WORKFLOWS_DIR.glob("*.json")):
+        spec = load_workflow(path.stem)
+        if not spec.nodes:
+            console.print(f"[dim]skip {path.name}: no ComfyUI nodes[/dim]")
+            continue
+        ui = to_ui_format(spec, {}, title=spec.description or path.stem)
+        target = target_dir / path.name
+        target.write_text(json.dumps(ui, indent=2, ensure_ascii=False), encoding="utf-8")
+        written += 1
+        console.print(f"[green]wrote[/green] {target}")
+
+    console.print(f"\n[bold]{written} UI workflow(s) exported.[/bold]")
+
+
+@cli.group()
+def prompt() -> None:
+    """Prompt translation and inspection."""
+    pass
+
+
+@prompt.command("translate")
+@click.argument("text")
+@click.option(
+    "--context",
+    type=click.Choice(["visual", "scene", "dialogue"]),
+    default="visual",
+)
+@click.option("--no-llm", is_flag=True, help="Glossary only, never call Ollama")
+def prompt_translate(text: str, context: str, no_llm: bool) -> None:
+    """Translate an Arabic prompt or discussion note to an English prompt.
+
+    Character and club names are kept canonical, football and cinematic
+    vocabulary is mapped through the glossary, and leftover text goes to
+    Ollama unless --no-llm is set.
+    """
+    from kora.engines.prompt_translate import ArabicPromptTranslator
+
+    translator = ArabicPromptTranslator(use_llm=not no_llm)
+    result = translator.translate(text, context=context)
+
+    console.print(f"\n[bold]Method:[/bold] {result.method}")
+    console.print(f"[bold]English:[/bold] {result.english}")
+    if result.names:
+        console.print("\n[bold]Names preserved:[/bold]")
+        for arabic, english in result.names:
+            console.print(f"    {arabic} -> {english}")
+    if result.terms:
+        console.print("\n[bold]Glossary hits:[/bold]")
+        for arabic, english in result.terms[:20]:
+            console.print(f"    {arabic} -> {english}")
+    if result.untranslated:
+        console.print(f"\n[yellow]Untranslated:[/yellow] {', '.join(result.untranslated)}")
+    for warning in result.warnings:
+        console.print(f"[yellow]warning:[/yellow] {warning}")
+
+
 @cli.group()
 def kory() -> None:
     """Character bible management."""
@@ -552,6 +694,57 @@ def script_review(episode: str) -> None:
     console.print(f"  Hook:        {review.hook_effectiveness}/10")
     console.print(f"  Brand fit:   {'Yes' if review.brand_fit else 'No'}")
     console.print(f"  Approved:    {'Yes' if review.approved else 'No'}")
+
+
+@script.command("shot-list")
+@click.argument("script_file", type=click.Path(exists=True, dir_okay=False))
+@click.option("--max-wan", default=5, help="Max WAN I2V clips in the shot list")
+@click.option("--max-locations", default=5, help="Max unique locations")
+@click.option("--output", "-o", default=None, help="Output JSON (default: alongside script)")
+def script_shot_list(
+    script_file: str, max_wan: int, max_locations: int, output: str | None
+) -> None:
+    """Generate a production shot list from a script JSON file.
+
+    SCRIPT_FILE is an EpisodeScript JSON document. The shot list assigns a
+    visual method (still_motion, wan_i2v, lip_sync) and timing per shot.
+    """
+    from kora.engines.script import EpisodeScript
+    from kora.engines.shot_list import ShotListGenerator, ShotListRequest
+
+    try:
+        script_obj = EpisodeScript.model_validate_json(
+            Path(script_file).read_text(encoding="utf-8")
+        )
+    except Exception as e:
+        console.print(f"[red]Failed to load script: {e}[/red]")
+        sys.exit(1)
+
+    generator = ShotListGenerator(max_wan_clips=max_wan, max_locations=max_locations)
+    result = generator.generate(
+        ShotListRequest(script=script_obj, max_wan_clips=max_wan, max_locations=max_locations)
+    )
+
+    out_path = Path(output) if output else Path(script_file).with_suffix(".shots.json")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+
+    table = Table(title=f"Shot list — {result.episode_id}")
+    table.add_column("Shot", style="cyan")
+    table.add_column("Beat")
+    table.add_column("Method", style="magenta")
+    table.add_column("Dur", justify="right")
+    for shot in result.shots:
+        table.add_row(shot.id, shot.beat, shot.visual_method.value, f"{shot.duration_seconds:.1f}s")
+    console.print(table)
+    console.print(
+        f"  Shots: {len(result.shots)}  WAN I2V: {result.wan_clip_count}  "
+        f"Lip-sync: {result.lip_sync_count}"
+    )
+    console.print(f"  Total duration: {result.total_duration:.1f}s")
+    for risk in result.risks:
+        console.print(f"  [yellow]risk:[/yellow] {risk}")
+    console.print(f"[bold green]Saved:[/bold green] {out_path}")
 
 
 # ── Timeline commands ─────────────────────────────────────────────────────────
@@ -1422,6 +1615,128 @@ def video_batch(prompts_file, output_dir: str, width: int, height: int) -> None:
     console.print(f"\n[bold green]{success}/{len(results)} videos generated![/bold green]")
 
 
+@video.command("i2v-batch")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option(
+    "--output-dir", "-o", default="projects/.kora/outputs/video/i2v", help="Output directory"
+)
+@click.option("--width", "-W", default=832, help="Video width")
+@click.option("--height", "-H", default=480, help="Video height")
+@click.option("--frames", "-f", default=49, help="Frames per clip (~2s at 24fps)")
+@click.option("--steps", "-s", default=15, help="Inference steps")
+@click.option("--seed", default=42, help="Base seed (items may override)")
+@click.option("--fps", default=24, help="Output FPS")
+@click.option(
+    "--negative",
+    default=(
+        "low quality, blurry, distorted, exaggerated movement, scene changes, "
+        "flicker, jitter, deformed anatomy"
+    ),
+    help="Negative prompt",
+)
+def video_i2v_batch(
+    manifest: str,
+    output_dir: str,
+    width: int,
+    height: int,
+    frames: int,
+    steps: int,
+    seed: int,
+    fps: int,
+    negative: str,
+) -> None:
+    """Batch image-to-video from a JSON manifest.
+
+    MANIFEST is a JSON list (or {"items": [...]}) of entries:
+
+    \b
+      {"id": "ep01_s01_shot02",
+       "image": "path/to/keyframe.png",
+       "prompt": "subtle breathing, slight head turn",
+       "seed": 7}
+
+    The image should be an approved keyframe; the prompt describes MOVEMENT only.
+    """
+    from kora.engines.wan_video import VideoGenConfig, VideoGenMode, VideoGenRequest, WanVideoEngine
+
+    try:
+        raw = json.loads(Path(manifest).read_text(encoding="utf-8"))
+    except Exception as e:
+        console.print(f"[red]Invalid manifest JSON: {e}[/red]")
+        sys.exit(1)
+    items = raw.get("items") if isinstance(raw, dict) else raw
+    if not isinstance(items, list) or not items:
+        console.print("[red]Manifest must be a non-empty list of items[/red]")
+        sys.exit(1)
+
+    errors = []
+    for idx, item in enumerate(items):
+        if not isinstance(item, dict):
+            errors.append(f"item {idx}: not an object")
+            continue
+        missing = [k for k in ("id", "image", "prompt") if not item.get(k)]
+        if missing:
+            errors.append(f"item {idx}: missing {', '.join(missing)}")
+        elif not Path(str(item["image"])).exists():
+            errors.append(f"item {idx}: image not found: {item['image']}")
+    if errors:
+        for err in errors:
+            console.print(f"[red]{err}[/red]")
+        sys.exit(1)
+
+    engine = WanVideoEngine(
+        config=VideoGenConfig(default_width=width, default_height=height, default_fps=fps)
+    )
+    if not engine.check_health():
+        console.print("[red]Wan 2.2 engine not available. Start ComfyUI first.[/red]")
+        sys.exit(1)
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    console.print(
+        f"[bold]I2V batch: {len(items)} clips ({width}x{height}, {frames} frames)…[/bold]\n"
+    )
+
+    results = []
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        TaskProgressColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("Generating...", total=len(items))
+        for idx, item in enumerate(items):
+            item_seed = int(item.get("seed", seed))
+            request = VideoGenRequest(
+                id=str(item["id"]),
+                prompt=str(item["prompt"]),
+                negative_prompt=str(item.get("negative", negative)),
+                mode=VideoGenMode.IMAGE_TO_VIDEO,
+                input_image=str(item["image"]),
+                width=width,
+                height=height,
+                num_frames=int(item.get("frames", frames)),
+                num_inference_steps=steps,
+                cfg_scale=5.0,
+                seed=item_seed,
+                fps=fps,
+                output_path=str(out_dir / f"{item['id']}.mp4"),
+            )
+            result = engine.generate_video(request)
+            results.append((str(item["id"]), result))
+            mark = "[green]✓[/green]" if result.success else "[red]✗[/red]"
+            progress.update(task, completed=idx + 1, description=f"{mark} {item['id']}")
+
+    ok = [(item_id, r) for item_id, r in results if r.success]
+    fail = [(item_id, r) for item_id, r in results if not r.success]
+    console.print(f"\n[bold green]{len(ok)}/{len(results)} clips generated[/bold green]")
+    for item_id, r in fail:
+        console.print(f"  [red]failed:[/red] {item_id}: {r.error}")
+    if not ok:
+        sys.exit(1)
+
+
 @video.command("health")
 def video_health() -> None:
     """Check Wan 2.2 video generation health with VRAM status."""
@@ -1775,6 +2090,161 @@ def visual_workflow(workflow_id: str, output: str) -> None:
         console.print(f"  Time: {result.execution_time:.1f}s")
     else:
         console.print(f"[red]Workflow failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+@visual.command("expression-sheet")
+@click.option("--character", "-c", required=True, help="Character ID")
+@click.option(
+    "--expressions", "-e", default=None, help="Comma-separated (default: standard expression set)"
+)
+@click.option("--width", default=1024, help="Image width")
+@click.option("--height", default=1024, help="Image height")
+@click.option("--steps", default=20, help="Generation steps")
+@click.option("--cfg", default=3.5, help="Guidance scale")
+@click.option("--output", "-o", default=None, help="Output directory")
+def visual_expression_sheet(
+    character: str,
+    expressions: str | None,
+    width: int,
+    height: int,
+    steps: int,
+    cfg: float,
+    output: str | None,
+) -> None:
+    """Generate an expression sheet for a character (one image per expression)."""
+    from kora.engines.visual import ComfyUIVisualEngine
+
+    expr_list = [e.strip() for e in expressions.split(",") if e.strip()] if expressions else None
+    engine = ComfyUIVisualEngine()
+    out_dir = Path(output) if output else None
+
+    console.print(f"[bold]Generating expression sheet for {character}…[/bold]\n")
+    results = engine.generate_expression_sheet(
+        character_id=character,
+        expressions=expr_list,
+        width=width,
+        height=height,
+        steps=steps,
+        guidance=cfg,
+        output_dir=out_dir,
+    )
+
+    for r in results:
+        if r.success:
+            console.print(f"  [green]✓[/green] {r.output_path} ({r.generation_time:.1f}s)")
+        else:
+            console.print(f"  [red]✗[/red] {r.error}")
+    if not any(r.success for r in results):
+        sys.exit(1)
+
+
+@visual.command("scene-still")
+@click.option("--prompt", "-p", required=True, help="Scene description")
+@click.option("--characters", "-c", default="", help="Comma-separated character IDs")
+@click.option("--environment", default="stadium", help="Environment preset")
+@click.option("--lighting", default="stadium", help="Lighting preset")
+@click.option("--time-of-day", default="evening", help="Time of day")
+@click.option("--composition", default="medium_shot", help="Composition")
+@click.option("--width", default=832, help="Image width")
+@click.option("--height", default=480, help="Image height")
+@click.option("--steps", default=20, help="Generation steps")
+@click.option("--cfg", default=3.5, help="Guidance scale")
+@click.option("--seed", default=None, type=int, help="Random seed")
+@click.option(
+    "--output", "-o", default="projects/.kora/outputs/assets/scenes", help="Output directory"
+)
+@click.option("--prefix", default="scene", help="Filename prefix")
+def visual_scene_still(
+    prompt: str,
+    characters: str,
+    environment: str,
+    lighting: str,
+    time_of_day: str,
+    composition: str,
+    width: int,
+    height: int,
+    steps: int,
+    cfg: float,
+    seed: int | None,
+    output: str,
+    prefix: str,
+) -> None:
+    """Generate a scene still (keyframe) with character consistency."""
+    from kora.engines.visual import ComfyUIVisualEngine
+
+    chars = [{"id": c.strip()} for c in characters.split(",") if c.strip()]
+    engine = ComfyUIVisualEngine()
+
+    console.print("[bold]Generating scene still…[/bold]\n")
+    result = engine.generate_scene_still(
+        scene_description=prompt,
+        characters=chars,
+        environment=environment,
+        lighting=lighting,
+        time_of_day=time_of_day,
+        composition=composition,
+        width=width,
+        height=height,
+        steps=steps,
+        guidance=cfg,
+        seed=seed,
+        output_dir=Path(output),
+        filename_prefix=prefix,
+    )
+
+    if result.success:
+        console.print("[bold green]Scene still generated![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Time: {result.generation_time:.1f}s")
+    else:
+        console.print(f"[red]Generation failed: {result.error}[/red]")
+        sys.exit(1)
+
+
+@visual.command("keyframe")
+@click.option("--character", "-c", required=True, help="Character ID")
+@click.option("--expression", "-e", default="neutral", help="Facial expression")
+@click.option("--width", default=1024, help="Image width")
+@click.option("--height", default=1024, help="Image height")
+@click.option("--steps", default=20, help="Generation steps")
+@click.option("--cfg", default=3.5, help="Guidance scale")
+@click.option("--seed", default=None, type=int, help="Random seed")
+@click.option("--output", "-o", default=None, help="Output directory")
+def visual_keyframe(
+    character: str,
+    expression: str,
+    width: int,
+    height: int,
+    steps: int,
+    cfg: float,
+    seed: int | None,
+    output: str | None,
+) -> None:
+    """Generate a character keyframe (approved reference image for I2V)."""
+    from kora.engines.visual import ComfyUIVisualEngine
+
+    engine = ComfyUIVisualEngine()
+    out_dir = Path(output) if output else None
+
+    console.print(f"[bold]Generating keyframe for {character} ({expression})…[/bold]\n")
+    result = engine.generate_keyframe(
+        character_id=character,
+        expression=expression,
+        width=width,
+        height=height,
+        steps=steps,
+        guidance=cfg,
+        seed=seed,
+        output_dir=out_dir,
+    )
+
+    if result.success:
+        console.print("[bold green]Keyframe generated![/bold green]")
+        console.print(f"  Output: {result.output_path}")
+        console.print(f"  Time: {result.generation_time:.1f}s")
+    else:
+        console.print(f"[red]Generation failed: {result.error}[/red]")
         sys.exit(1)
 
 

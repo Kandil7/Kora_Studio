@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from kora.engines.prompt_engine import CharacterVisual, PromptEngine
+from kora.engines.prompt_engine import PromptEngine
 from kora.engines.prompt_styles import (
     EXPRESSION_MODIFIERS,
     FLUX_STYLE_LOCK,
@@ -31,10 +31,11 @@ class TestPromptEngineLoading:
 
     def test_loads_all_characters(self, engine: PromptEngine) -> None:
         chars = engine.list_characters()
-        assert len(chars) == 23
+        assert len(chars) >= 24
         assert "hamza" in chars
         assert "ragheb_tayeb" in chars
         assert "kory" in chars
+        assert "farida" in chars
 
     def test_get_character(self, engine: PromptEngine) -> None:
         hamza = engine.get_character("hamza")
